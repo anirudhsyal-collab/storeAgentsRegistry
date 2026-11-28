@@ -209,7 +209,8 @@ async def main():
     meter = SpendMeter()
     m = await ask_json("Distil this person's agent passport into the standing mandate their one personal shopping agent works to. "
                        "mandate: one sentence, second person ('You buy for Anirudh...'), under 30 words, from their objective, "
-                       "persona and style. in_short: three to four rules of 2-5 words each that the agent will hold to.",
+                       "persona and style. Name the person; never use he, she, his or her. in_short: three to four rules of 2-5 words each "
+                       "that the agent will hold to.",
                        json.dumps({k: v for k, v in PASSPORT.items() if k not in ("home", "want", "must", "breakers")}),
                        MANDATE, model=BUYER_MODEL, meter=meter, max_tokens=400)
     PASSPORT["mandate"], PASSPORT["rules"] = m["mandate"], m["in_short"]
@@ -235,4 +236,18 @@ async def main():
     print("passed", sum(r["passed"] for r in rows), "· shortlist", len(short), "· talked", len(talks),
           "· winner", dec["winner"], "· needs you", dec["needs_you"], "· $", round(meter.dollars, 4))
 
-asyncio.run(main())
+async def mandate_only():
+    """Redo only the passport's mandate in an existing talk.json; the conversations stay as they are."""
+    meter = SpendMeter()
+    d = json.loads(Path("static/proto/talk.json").read_text())
+    m = await ask_json("Distil this person's agent passport into the standing mandate their one personal shopping agent works to. "
+                       "mandate: one sentence, second person ('You buy for Anirudh...'), under 30 words, from their objective, "
+                       "persona and style. Name the person; never use he, she, his or her. in_short: three to four rules of 2-5 words each "
+                       "that the agent will hold to.",
+                       json.dumps({k: v for k, v in PASSPORT.items() if k not in ("home", "want", "must", "breakers")}),
+                       MANDATE, model=BUYER_MODEL, meter=meter, max_tokens=400)
+    d["passport"]["mandate"], d["passport"]["rules"] = m["mandate"], m["in_short"]
+    Path("static/proto/talk.json").write_text(json.dumps(d, ensure_ascii=False, indent=1))
+    print(m, "$", round(meter.dollars, 4))
+
+asyncio.run(mandate_only() if "--mandate" in sys.argv else main())

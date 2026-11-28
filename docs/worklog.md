@@ -142,3 +142,12 @@
 8. Conversation is a web of agents with travelling messages, a followed thread and a live terms table.
 9. Approve and Keep work, with Undo; the ticket and wallet follow the choice. Business copy names exact counts.
 10. Re-ran the conversations: $0.098. Walked every control at 1440 and 390: 0 errors.
+
+## 2026-11-29 — Prototype v2.1: demo-ready for a viewer who isn't Anirudh
+1. Welcome speaks to the viewer: "Watch Anirudh's agent book dinner", plus "Set up your own agent".
+2. Added "Play the run": the 7 scenes play themselves in about 93 s, with Back, Pause and Next.
+3. Agent web labels are now page text in a fixed ring, so names and personalities stay readable.
+4. The conversation thread follows whoever is speaking, with "3 of 6 finished"; a tap pins one restaurant.
+5. Re-distilled the mandate to name Anirudh, with no pronoun: $0.003.
+6. Phone: player buttons no longer wrap, the scan box sits centred, and the step bar fades at its edges.
+7. Walked hands-free and every control at 1440 and 390: 0 errors.

@@ -50,11 +50,11 @@
   "min_rating": 4.0,
   "min_agent_score": 45,
   "radius_km": 1.5,
-  "mandate": "You buy for Anirudh, a busy founder, saving his time: decide fast, choose fair-priced vegetarian Indian options nearby, and negotiate politely but firmly within his budget.",
+  "mandate": "You buy for Anirudh, a time-pressed founder, fast and at fair prices: vegetarian Indian options within 1.5 km, rated 4.0+, politely firm, within budget.",
   "rules": [
-   "Save his time",
-   "Vegetarian Indian first",
-   "Fair price, firm",
+   "Save Anirudh's time",
+   "Vegetarian Indian only",
+   "Fair price, not cheapest",
    "Within 1.5 km"
   ]
  },

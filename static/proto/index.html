@@ -26,11 +26,11 @@
   .who{font-size:12.5px;color:var(--ink-3);white-space:nowrap;display:flex;gap:10px;align-items:center}
   .tag{font:500 10px var(--mono);letter-spacing:.14em;color:var(--ink-3)}
   .stage{display:grid;grid-template-columns:minmax(340px,380px) minmax(0,1fr);min-height:0}
-  .side{border-right:1px solid var(--line);padding:26px 26px 36px;overflow-y:auto;position:relative}
+  .side{border-right:1px solid var(--line);padding:26px 26px 100px;overflow-y:auto;position:relative}
   .side::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 45% at 0% 0%,var(--wash-1),transparent 70%);pointer-events:none}
   .side>*{position:relative}
   .scene{position:relative;min-height:0;overflow:hidden}
-  .pane{position:absolute;inset:0;overflow-y:auto;padding:30px 34px 60px;opacity:0;pointer-events:none;transition:opacity .32s var(--ease)}
+  .pane{position:absolute;inset:0;overflow-y:auto;padding:30px 34px 110px;opacity:0;pointer-events:none;transition:opacity .32s var(--ease)}
   .pane.on{opacity:1;pointer-events:auto}
   #mapPane{padding:0;overflow:hidden}
   #map{position:absolute;inset:0}
@@ -172,7 +172,7 @@
 
   /* conversation web */
   .talk{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);gap:24px}
-  .web{width:100%;height:auto;display:block;max-height:60vh}
+  .web{width:100%;height:auto;display:block}
   .web line{stroke:var(--line-2);stroke-width:1;transition:stroke .3s}
   .web line.live{stroke:rgba(142,166,255,.65)} .web line.won{stroke:var(--green);stroke-width:1.5} .web line.lost{stroke:rgba(242,114,106,.4);stroke-dasharray:4 5}
   .web .pk{fill:var(--accent);filter:drop-shadow(0 0 6px #8ea6ff)} .web .pk.shop{fill:#f2f4ff}
@@ -255,7 +255,24 @@
   .lastrun h3{margin:8px 0 0;font-weight:300;font-size:23px}
   .hello .stats{margin-top:30px}
 
+  .webw{position:relative}
+  .nl{position:absolute;transform:translateX(-50%);text-align:center;cursor:pointer;width:160px;line-height:1.3;padding:2px 6px;border-radius:8px;background:rgba(7,9,15,.72)}
+  .nl.up{transform:translate(-50%,-100%)}
+  .nl b{display:block;font-weight:500;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nl i{display:block;font-family:var(--serif);font-style:italic;font-size:15px;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nl span{display:block;font:500 10px var(--mono);letter-spacing:.08em;color:var(--ink-3);margin-top:2px}
+  .nl:hover b{color:var(--accent)} .nl.hubl{cursor:default;width:auto} .nl.hubl b{font-size:14px}
+  .follow{font-size:12.5px;color:var(--ink-2)} .follow button{all:unset;cursor:pointer;color:var(--accent);margin-left:6px}
+  .player{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);z-index:700;display:flex;align-items:center;gap:4px;padding:6px;border-radius:99px;
+          background:rgba(12,15,26,.92);border:1px solid var(--line-2);backdrop-filter:blur(10px);box-shadow:0 12px 40px rgba(0,0,0,.5);transition:transform .3s var(--ease);overflow:hidden}
+  .player{opacity:0;pointer-events:none} .player.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+  .player button{all:unset;cursor:pointer;white-space:nowrap;padding:8px 14px;border-radius:99px;font-size:13px;color:var(--ink-2)} .player button:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+  .player button#pPlay{background:var(--accent);color:#07090f;font-weight:500;min-width:58px;text-align:center}
+  .player span{font:500 10.5px var(--mono);letter-spacing:.1em;color:var(--ink-3);padding:0 12px;white-space:nowrap}
+  .player i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent);transition:width .4s var(--ease)}
   @media (max-width:900px){
+    .steps{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+    .nl{width:104px} .nl i{display:none} .nl b{font-size:11.5px} .player span{display:none}
     .app{height:auto;min-height:100vh} .stage{grid-template-columns:minmax(0,1fr)} .top{padding:0 12px;gap:10px} .who{display:none}
     .side{border-right:0;border-bottom:1px solid var(--line);padding:22px 16px 28px}
     .scene{min-height:70vh} .pane{position:relative;display:none;padding:22px 16px 40px;overflow:visible} .pane.on{display:block}
@@ -291,6 +308,7 @@
   </main>
 </div>
 <aside class="drawer" id="drawer" aria-label="Details"><div class="dh"><div id="dTitle"></div><button class="x" data-close aria-label="Close">×</button></div><div class="db" id="dBody"></div></aside>
+<div class="player" id="player"><button id="pBack">‹ Back</button><button id="pPlay">Pause</button><button id="pNext">Next ›</button><span id="pStep"></span><i id="pBar"></i></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 (async () => {
@@ -302,7 +320,9 @@
     fetch("/api/me").then((r) => r.json()).catch(() => ({}))]);
   const P = talk.passport, CUR = talk.currency, AG = talk.agents || {};
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
-  const NAME = cap((me.name || P.name || "you").split(" ")[0]);
+  const OWNER = cap(P.name), VIEWER = cap((me.name || "").split(" ")[0]) || OWNER;
+  const IS_OWNER = VIEWER.toLowerCase() === OWNER.toLowerCase();
+  const NAME = OWNER;
   const shops = scan.shops, byId = Object.fromEntries(shops.map((s) => [s.place.place_id, s]));
   const disc = talk.discovery;
   const talked = talk.talks, tById = Object.fromEntries(talked.map((t) => [t.id, t]));
@@ -341,11 +361,11 @@
   const mandate = () => {
     if (!edited()) return { text: P.mandate, rules: P.rules, by: "Written by your agent from your passport" };
     const food = (ME.loves.Food || []).slice(0, 3).join(", ");
-    return { text: `You buy for ${NAME}, a ${ME.persona.toLowerCase()}: ${OBJ[ME.objective].toLowerCase()}. ${ME.style.price}, ${ME.style.pace.toLowerCase()}, ${ME.style.talk.toLowerCase()}${food ? `; food: ${food}` : ""}.`,
-      rules: [ME.objective, ME.style.price, ME.style.talk, `Pays alone up to ${money(ME.limit)}`], by: "Drafted from your changes · this replay ran on the saved passport" };
+    return { text: `You buy for ${VIEWER}, a ${ME.persona.toLowerCase()}: ${OBJ[ME.objective].toLowerCase()}. ${ME.style.price}, ${ME.style.pace.toLowerCase()}, ${ME.style.talk.toLowerCase()}${food ? `; food: ${food}` : ""}.`,
+      rules: [ME.objective, ME.style.price, ME.style.talk, `Pays alone up to ${money(ME.limit)}`], by: `Drafted from your changes · this run used ${OWNER}'s passport` };
   };
-  const idCard = (full) => { const m = mandate();
-    return `<div class="idc" id="idc"><div class="row"><div class="av">${esc(NAME[0])}</div><div><div class="nm">${esc(NAME)}'s agent</div>
+  const idCard = (full) => { const m = mandate(), nm = edited() ? VIEWER : OWNER;
+    return `<div class="idc" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
       <div class="ps">${esc(ME.persona)} · one agent for everything you buy</div></div></div>
       <div class="mandate">${esc(m.text)}<small>${esc(m.by)}</small></div>
       <div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div>
@@ -363,17 +383,35 @@
     $("#steps").innerHTML = SCENES.slice(1).map(([t], i) => `<button class="st ${i + 1 < cur ? "done" : ""}" data-go="${i + 1}" aria-current="${i + 1 === cur}"><i>${i + 1 < cur ? "✓" : String(i + 1).padStart(2, "0")}</i>${t}</button>`).join("");
   }
   function go(n) {
-    if (n < 0 || n >= SCENES.length) return;
-    cur = n; steps(); closeDrawer();
+    if (n < 0 || n >= SCENES.length) return Promise.resolve();
+    cur = n; steps(); closeDrawer(); showPlayer();
     $$(".pane").forEach((p) => p.classList.toggle("on", p.id === SCENES[n][1]));
     $("#feed").classList.toggle("on", n === 3); $("#drawBtn").style.display = n === 2 ? "" : "none";
-    SIDES[n](); PANES[n]?.();
+    SIDES[n](); const done = Promise.resolve(n === 1 && auto ? setupAuto() : PANES[n]?.());
     if (SCENES[n][1] === "mapPane") setTimeout(() => map.invalidateSize(), 60);
-    $(".side").scrollTop = 0;
+    $(".side").scrollTop = 0; return done;
   }
-  document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) go(+g.dataset.go); });
+  /* the run plays itself at reading pace; any manual step keeps playing from there */
+  let auto = false, ptok = 0;
+  const HOLD = [0, 2200, 4500, 3000, 5000, 3000, 7000, 0];
+  async function play(from) { const tok = ++ptok; auto = true;
+    for (let n = Math.max(1, from); n < SCENES.length; n++) {
+      if (tok !== ptok || !auto) return; await go(n); if (tok !== ptok || !auto) return;
+      const t0 = Date.now(); while (Date.now() - t0 < HOLD[n]) { await sleep(200); if (tok !== ptok || !auto) return; }
+    }
+    auto = false; showPlayer(); }
+  const stop = () => { auto = false; ptok++; showPlayer(); };
+  const jump = (n) => auto ? play(n) : go(n);
+  function showPlayer() { $("#player").classList.toggle("on", cur > 0); $("#pPlay").textContent = auto ? "Pause" : "Play";
+    $("#pStep").textContent = `${cur} of ${SCENES.length - 1} · ${SCENES[cur][0]}`; $("#pBar").style.width = (cur / (SCENES.length - 1) * 100) + "%"; }
+  $("#pPlay").onclick = () => auto ? stop() : play(cur >= SCENES.length - 1 ? 1 : cur);
+  $("#pBack").onclick = () => jump(cur - 1 < 1 ? 1 : cur - 1);
+  $("#pNext").onclick = () => jump(Math.min(cur + 1, SCENES.length - 1));
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-play]")) return play(1);
+    const g = e.target.closest("[data-go]"); if (!g) return; const n = +g.dataset.go; n === 0 ? (stop(), go(0)) : jump(n); });
   document.addEventListener("keydown", (e) => { if (e.target.closest("input")) return;
-    if (e.key === "Escape") closeDrawer(); if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); });
+    if (e.key === "Escape") closeDrawer(); if (e.key === "ArrowRight") jump(Math.min(cur + 1, SCENES.length - 1)); if (e.key === "ArrowLeft") jump(Math.max(cur - 1, 0));
+    if (e.key === " " && cur > 0) { e.preventDefault(); $("#pPlay").click(); } });
   const side = (html) => { $("#side").innerHTML = html; };
   const story = (eyebrow, head, lede, cta) => `<div class="story"><div class="eyebrow">${eyebrow}</div><h1 class="h-hero">${head}</h1>
       ${lede ? `<p class="lede">${lede}</p>` : ""}${cta ? `<div class="cta">${cta}</div>` : ""}</div>`;
@@ -456,19 +494,21 @@
   SIDES[0] = () => side(`<div class="idc"><div class="row"><div class="av">${esc(NAME[0])}</div><div><div class="nm">${esc(NAME)}'s agent</div><div class="ps">${esc(P.persona)} · ready</div></div></div>
       <div class="mandate">${esc(P.mandate)}</div></div>
       ${story("Agent Market", "One agent that <em>shops</em> for you", `It knows what you like, finds real businesses, reads them, and negotiates with their agents. You approve only what needs you.`)}`);
-  PANES[0] = () => { $("#welcomePane").innerHTML = `<div class="hello"><div class="eyebrow">Welcome back</div>
-      <h1 class="h-hero">${esc(NAME)}, your agent booked <em>dinner</em></h1>
+  PANES[0] = () => { $("#welcomePane").innerHTML = `<div class="hello"><div class="eyebrow">${IS_OWNER ? "Welcome back" : `Welcome, ${esc(VIEWER)}`}</div>
+      <h1 class="h-hero">${IS_OWNER ? `${esc(OWNER)}, your agent booked <em>dinner</em>` : `Watch ${esc(OWNER)}'s agent <em>book</em> dinner`}</h1>
       <p class="lede" style="max-width:58ch">It scanned ${shops.length} real restaurants in ${esc(scan.area)}, dropped ${gated.length - passed.length} with a reason for each, negotiated with ${talked.length} restaurant agents at once and booked ${winner ? esc(short(winner.name)) : "none"}.</p>
       <div class="lastrun"><div><div class="mono">Last run · ${esc(P.want)}</div><h3>${winner ? `${esc(short(winner.name))} · ${money(winner.last?.price_for_two)} for two` : "No booking"}</h3>
-        <div class="quiet" style="margin-top:6px">Watch how it chose, step by step, at reading pace.</div></div>
-        <button class="btn primary big" data-go="1">Watch the last run</button></div>
+        <div class="quiet" style="margin-top:6px">How it chose, step by step: about two minutes.</div></div>
+        <button class="btn primary big" data-play>Play the run</button></div>
       <div class="stats c4"><div><b>${shops.length}</b><span>Read</span><small>listings, reviews, websites</small></div><div><b>${gated.length - passed.length}</b><span>Dropped</span><small>each with its reason</small></div>
-        <div><b>${talked.length}</b><span>Negotiated</span><small>agent to agent</small></div><div><b>1</b><span>Booked</span><small>without asking you</small></div></div></div>`; };
+        <div><b>${talked.length}</b><span>Negotiated</span><small>agent to agent</small></div><div><b>1</b><span>Booked</span><small>without asking ${IS_OWNER ? "you" : esc(OWNER)}</small></div></div>
+      <div class="cta"><button class="btn ghost" data-go="1">${IS_OWNER ? "Change your agent" : "Set up your own agent"}</button><span class="quiet">The run plays itself at reading pace. Pause, Back and Next any time.</span></div></div>`; };
 
   /* ============ 1 your agent: guided, one step at a time ============ */
   const SETUP = ["Who you are", "What you love", "How you shop", "What it's for", "Money and reach"];
   let sstep = 0;
-  SIDES[1] = () => side(`${idCard(true)}${story("01 · Your agent", `Make it <em>yours</em>`, `One agent buys everything for you. What you tell it here is its passport: it shops only inside these lines.`,
+  SIDES[1] = () => side(`${idCard(true)}${story(IS_OWNER ? "01 · Your agent" : `01 · ${esc(OWNER)}'s agent`, IS_OWNER ? `Make it <em>yours</em>` : `${esc(OWNER)}'s <em>passport</em>`,
+      IS_OWNER ? `One agent buys everything for you. What you tell it here is its passport: it shops only inside these lines.` : `This is how ${esc(OWNER)} set up the agent for this run. Change anything to see how your own agent would read.`,
       sstep >= SETUP.length ? `<button class="btn primary" data-go="2">Next: where and what</button>` : "")}`);
   const summary = (i) => [ME.persona, Object.values(ME.loves).flat().join(", ") || "nothing yet", Object.values(ME.style).join(" · "), ME.objective, `${ME.wallet} SI coins · up to ${money(ME.limit)} alone · ${ME.contact}`][i];
   PANES[1] = () => {
@@ -497,6 +537,11 @@
       : `<div class="ready"><div class="mono" style="color:var(--green)">Your agent is ready</div><p style="font-size:20px;line-height:1.5;margin:10px 0 0;font-weight:300">${esc(m.text)}</p>
         <div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div><p class="quiet" style="margin-top:12px">${esc(m.by)}.</p></div>`}</div>`;
   };
+  async function setupAuto() {
+    if (sstep >= SETUP.length) { PANES[1](); SIDES[1](); return; }
+    while (sstep < SETUP.length) { PANES[1](); await sleep(2000); if (!auto || cur !== 1) return; sstep++; }
+    PANES[1](); SIDES[1]();
+  }
   $("#setupPane").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.persona) { ME.persona = b.dataset.persona; const d = PERSONAS[ME.persona]; ME.objective = d.objective; ME.style = { ...d.style }; }
@@ -505,7 +550,7 @@
     else if (b.dataset.obj) ME.objective = b.dataset.obj;
     else if (b.dataset.contact) ME.contact = b.dataset.contact;
     else if (b.id === "addCoins") ME.wallet += 500;
-    else if (b.id === "snext") sstep++;
+    else if (b.id === "snext") { if (auto) stop(); sstep++; }
     else if (b.dataset.edit) sstep = +b.dataset.edit;
     else return;
     PANES[1](); if (b.id === "snext" || b.dataset.edit) SIDES[1](); else refreshId();
@@ -563,7 +608,7 @@
       <div class="key"><span class="chip ok">read</span> Google, reviews, websites <span class="chip sim">simulated</span> tables, deposits, payment, price stance</div>
       <div class="cta" id="scanCta">${played.has(3) ? `<button class="btn primary" data-go="4">Send my agent to discover</button>` : ""}</div>`);
   PANES[3] = async () => {
-    map.fitBounds(BOX, { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] });
+    map.fitBounds(BOX, innerWidth < 900 ? { paddingTopLeft: [20, 20], paddingBottomRight: [20, $("#mapPane").clientHeight * .55 + 20] } : { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] });
     const counts = (f, r, w, l) => `<div class="counts"><div><b>${f}</b><span>Found</span></div><div><b>${r}</b><span>Reviews read</span></div><div><b>${w}</b><span>Websites</span></div><div><b>${l}</b><span>Top 100 locally</span></div></div>`;
     const birth = (s) => { const p = s.place, a = ag(p.place_id);
       return `<div class="birth" data-shop="${p.place_id}"><div class="n"><span class="bn">${esc(p.name)}</span><span>${p.rating}★ · ${p.review_count.toLocaleString()}</span></div>
@@ -639,23 +684,22 @@
   SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Your agent asks each restaurant's agent the same things: a table at 8 pm, vegetarian, the price for two, deposit and payment. Then it pushes on price, politely and firmly, the way you shop. Each restaurant's agent answers in its own personality.`,
       `<button class="btn primary" data-go="6">See the deal</button>`)}`);
   PANES[5] = async () => {
-    const run = ++talkRun, W = 820, H = 560, cx = W / 2, cy = H / 2, R = 215;
-    const pos = talked.map((t, i) => { const a = -Math.PI / 3 + i * 2 * Math.PI / talked.length; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+    const run = ++talkRun, W = 820, H = 640, cx = W / 2, cy = 300, R = 215;
+    const pos = talked.map((t, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / talked.length; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
     const state = Object.fromEntries(talked.map((t) => [t.id, { n: 0, done: false }]));
     const idx = (id) => talked.findIndex((t) => t.id === id);
-    $("#talkPane").innerHTML = `<div class="talk"><div><svg class="web" viewBox="0 0 ${W} ${H}" id="web">
+    $("#talkPane").innerHTML = `<div class="talk"><div><div class="webw" id="webw"><svg class="web" viewBox="0 0 ${W} ${H}" id="web">
         <defs><radialGradient id="hubg" cx="35%" cy="35%"><stop offset="0" stop-color="#dfe6ff"/><stop offset="1" stop-color="#8ea6ff"/></radialGradient></defs>
         ${talked.map((t, i) => `<line id="ln-${i}" x1="${cx}" y1="${cy}" x2="${pos[i][0]}" y2="${pos[i][1]}"/>`).join("")}
         <g class="hub"><circle class="halo" cx="${cx}" cy="${cy}" r="44"/><circle cx="${cx}" cy="${cy}" r="40" fill="url(#hubg)"/><text x="${cx}" y="${cy + 9}" text-anchor="middle">${esc(NAME[0])}</text></g>
-        <text x="${cx}" y="${cy + 64}" text-anchor="middle" style="fill:var(--ink);font:500 13px var(--sans)">${esc(NAME)}'s agent</text>
-        ${talked.map((t, i) => { const [x, y] = pos[i], up = y < cy - 10, base = up ? y - 40 : y + 50;
+        ${talked.map((t, i) => { const [x, y] = pos[i];
           return `<g class="node" data-node="${t.id}" id="nd-${i}"><circle class="b" cx="${x}" cy="${y}" r="27"/><text class="i" x="${x}" y="${y + 6}" text-anchor="middle">${esc(short(t.name)[0])}</text>
-          <circle class="unread" id="ur-${i}" cx="${x + 20}" cy="${y - 20}" r="0"/>
-          <text x="${x}" y="${base + (up ? -36 : 0)}" text-anchor="middle">${esc(short(t.name).slice(0, 26))}</text>
-          <text class="p" x="${x}" y="${base + (up ? -17 : 19)}" text-anchor="middle">${esc(ag(t.id).persona.replace(/^The /, "").slice(0, 30))}</text>
-          <text class="s" id="ns-${i}" x="${x}" y="${base + (up ? 0 : 37)}" text-anchor="middle">WAITING</text></g>`; }).join("")}
+          <circle class="unread" id="ur-${i}" cx="${x + 20}" cy="${y - 20}" r="0"/></g>`; }).join("")}
         <g id="pk"></g></svg>
-        <div class="ctl"><span class="mono" id="clock">0 s</span><button class="btn ghost sm" id="faster">${speed === 1 ? "Faster" : "Reading pace"}</button><span class="quiet">Tap any restaurant to follow its conversation.</span></div>
+        <div class="nl hubl" style="left:50%;top:${(cy + 50) / H * 100}%"><b>${esc(NAME)}'s agent</b></div>
+        ${talked.map((t, i) => { const [x, y] = pos[i], up = i === 0;
+          return `<div class="nl ${up ? "up" : ""}" data-node="${t.id}" style="left:${x / W * 100}%;top:${(up ? y - 34 : y + 34) / H * 100}%"><b>${esc(short(t.name))}</b><i>${esc(ag(t.id).persona)}</i><span id="ns-${i}">WAITING</span></div>`; }).join("")}</div>
+        <div class="ctl"><span class="mono" id="clock">0 s</span><button class="btn ghost sm" id="faster">${speed === 1 ? "Faster" : "Reading pace"}</button><span class="follow" id="follow"></span></div>
         <div class="mono" style="margin-top:20px">What each agent has offered so far <span class="chip sim" style="margin-left:6px">terms simulated</span></div>
         <div class="matrixw"><table class="matrix"><thead><tr><th>Restaurant</th><th>8 pm table</th><th>Vegetarian</th><th>For two</th><th>Deposit</th><th>Payment</th><th></th></tr></thead>
           <tbody>${talked.map((t, i) => `<tr data-node="${t.id}" id="mx-${i}"><td class="nm">${esc(short(t.name))}</td>${"<td class='quiet'>waiting</td>".repeat(5)}<td></td></tr>`).join("")}</tbody></table></div></div>
@@ -669,7 +713,10 @@
       $(`#mx-${i}`).innerHTML = `<td class="nm">${esc(short(t.name))}</td><td>${mark(x.table)}</td><td>${mark(x.veg)}</td><td>${mark(x.price)}</td><td>${mark(x.deposit)}</td><td>${mark(x.payment)}</td><td>${st.done ? `<span class="chip ${won ? "ok" : "bad"}">${won ? "picked" : "out"}</span>` : ""}</td>`; };
     const ledger = (x) => [["Table at 8 pm", x.table], ["Vegetarian", x.veg], ["Price for two", x.price], ["Deposit", x.deposit], ["Payment", x.payment]].map(([k, v]) => `<div class="r"><span>${k}</span>${mark(v)}</div>`).join("");
     const msg = (who, text) => `<div class="m ${who}"><small>${who === "you" ? `${esc(NAME)}'s agent` : "Restaurant's agent"}</small><span>${esc(text)}</span></div>`;
-    const focus = (id) => { focusId = id; const t = tById[id], i = idx(id), st = state[id], a = ag(id);
+    let pinned = false, busy = false, lastAct = 0;
+    const follow = () => { const f = $("#follow"); if (!f) return; const d = talked.filter((t) => state[t.id].done).length;
+      f.innerHTML = `${d} of ${talked.length} finished · ${pinned ? `following ${esc(short(tById[focusId].name))}<button id="unpin">Follow live</button>` : "following the live conversation · tap a restaurant to stay on it"}`; };
+    const focus = (id) => { focusId = id; busy = false; const t = tById[id], i = idx(id), st = state[id], a = ag(id); follow();
       $$(".web .node").forEach((n) => n.classList.toggle("focus", n.dataset.node === id)); $$(".matrix tr").forEach((r) => r.classList.toggle("focus", r.dataset.node === id));
       $(`#ur-${i}`).setAttribute("r", 0);
       $("#thread").innerHTML = `<div class="th"><b data-shop="${id}" style="cursor:pointer">${esc(t.name)}</b><div class="persona">${esc(a.persona)}</div>
@@ -677,8 +724,9 @@
         <div class="msgs" id="msgs">${t.log.slice(0, st.n).map((m) => msg(m.from, m.text)).join("")}</div>
         <div class="ledger" id="ledger">${ledger(partial(t, st.n))}</div>`;
       $("#msgs").scrollTop = 1e6; };
-    $("#web").addEventListener("click", (e) => { const n = e.target.closest("[data-node]"); if (n) focus(n.dataset.node); });
-    $(".matrix").addEventListener("click", (e) => { const n = e.target.closest("[data-node]"); if (n) focus(n.dataset.node); });
+    $("#webw").addEventListener("click", (e) => { const n = e.target.closest("[data-node]"); if (n) { pinned = true; focus(n.dataset.node); } });
+    $(".matrix").addEventListener("click", (e) => { const n = e.target.closest("[data-node]"); if (n) { pinned = true; focus(n.dataset.node); } });
+    $("#follow").addEventListener("click", (e) => { if (e.target.closest("#unpin")) { pinned = false; follow(); } });
     const packet = (i, fromShop) => { const [x, y] = pos[i]; const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       c.setAttribute("r", 5); c.setAttribute("class", "pk" + (fromShop ? " shop" : "")); $("#pk").appendChild(c);
       const a = fromShop ? [x, y] : [cx, cy], b = fromShop ? [cx, cy] : [x, y], t0 = performance.now(), d = 1000 / speed;
@@ -696,12 +744,14 @@
         if (run !== talkRun) return;
         if (!instant) {
           const wait = m.from === "shop" ? (m.wait || 2) * 700 : 600;
-          if (focusId === t.id && $("#msgs")) { $("#msgs").insertAdjacentHTML("beforeend", `<div class="typing ${m.from}" id="ty">${m.from === "you" ? "your agent is writing…" : "restaurant's agent is typing…"}</div>`); $("#msgs").scrollTop = 1e6; }
+          if (!pinned && focusId !== t.id && !busy && Date.now() - lastAct > 1500) focus(t.id);
+          if (focusId === t.id && $("#msgs")) { busy = true; $("#msgs").insertAdjacentHTML("beforeend", `<div class="typing ${m.from}" id="ty">${m.from === "you" ? "your agent is writing…" : "restaurant's agent is typing…"}</div>`); $("#msgs").scrollTop = 1e6; }
           await sleep(wait / speed); $("#ty")?.remove(); if (run !== talkRun) return; packet(i, m.from === "shop");
           if (focusId === t.id && $("#msgs")) {
             $("#msgs").insertAdjacentHTML("beforeend", msg(m.from, "")); const span = $("#msgs").lastElementChild.querySelector("span");
             for (let c = 0; c < m.text.length; c += 3) { if (run !== talkRun || focusId !== t.id) break; span.textContent = m.text.slice(0, c + 3); $("#msgs").scrollTop = 1e6; await sleep(30 / speed); }
             if (span.isConnected) span.textContent = m.text;
+            if (focusId === t.id) { busy = false; lastAct = Date.now(); }
           } else { await sleep(m.text.length * 10 / speed); $(`#ur-${i}`)?.setAttribute("r", 5); }
         }
         st.n++; drawRow(t); if (focusId === t.id && $("#ledger")) $("#ledger").innerHTML = ledger(partial(t, st.n));
@@ -711,7 +761,7 @@
       const won = winner && winner.id === t.id; st.done = true;
       $(`#nd-${i}`).classList.remove("live"); $(`#nd-${i}`).classList.add(won ? "won" : "lost");
       $(`#ln-${i}`).setAttribute("class", won ? "won" : "lost");
-      $(`#ns-${i}`).textContent = verdict(t).slice(0, 26); $(`#ns-${i}`).style.fill = won ? "var(--green)" : "var(--red)"; drawRow(t);
+      $(`#ns-${i}`).textContent = verdict(t).slice(0, 30); $(`#ns-${i}`).style.color = won ? "var(--green)" : "var(--red)"; drawRow(t); follow();
     };
     await Promise.all(talked.map(one));
   };
