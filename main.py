@@ -793,8 +793,8 @@ async def list_price_for(product: str, meter: SpendMeter, context_id: str) -> Op
     if not hit:
         res = await scanner.lookup_list_price(product, meter)
         hit = {"product": product, "list_price_inr": res.get("list_price_inr"), "source_url": res.get("source_url"),
-               "as_of": res.get("as_of")}
-        if hit["list_price_inr"]:
+               "as_of": res.get("as_of"), "fresh": bool(res.get("fresh"))}
+        if hit["list_price_inr"] and hit["fresh"]:  # a stale price is used once, never kept
             store.put(key, hit)
     store.put(f"ctxprice:{context_id}", hit)
     return hit["list_price_inr"]

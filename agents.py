@@ -32,7 +32,8 @@ def run_view(m: MerchantKnowledgeBase, context_id: Optional[str], run_price: Opt
     lp = (run_price or {}).get("list_price_inr")
     if lp:  # the run asks for another product than the scan read: its official price is the starting point
         m = m.model_copy(update={"start_price": int(lp), "price_state": "estimated",
-                                 "price_source": f"official list price of {run_price.get('product')}, read for this run"})
+                                 "price_source": f"list price of {run_price.get('product')}, read for this run"
+                                 + ("" if run_price.get("fresh", True) else " (no recent page found; may be out of date)")})
     if not context_id or not m.start_price:
         return m
     drawn = draw_for_run(m.place_id or m.slug, int(m.start_price), (m.score or {}).get("total"), context_id)

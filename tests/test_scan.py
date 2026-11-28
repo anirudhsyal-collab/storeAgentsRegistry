@@ -93,3 +93,26 @@ async def test_closing_a_scan_cancels_its_store_builds(fakes, monkeypatch):
     await asyncio.sleep(0.01)
     left = [t for t in asyncio.all_tasks() if not t.done() and "run_scan.<locals>.build" in t.get_coro().__qualname__]
     assert not left
+
+
+async def test_list_price_lookup_retries_a_stale_page_and_labels_it(monkeypatch):
+    from datetime import date
+    asks = []
+    replies = iter([{"product": "P", "list_price_inr": 89900, "source_url": "u1", "as_of": "2025-02-01"},
+                    {"product": "P", "list_price_inr": 69900, "source_url": "u2", "as_of": date.today().isoformat()}])
+
+    async def ask(system, prompt, schema, **kw):
+        asks.append(prompt)
+        return next(replies)
+    monkeypatch.setattr(scan, "ask_json", ask)
+    res = await scan.lookup_list_price("P", SpendMeter())
+    assert len(asks) == 2 and res["list_price_inr"] == 69900 and res["fresh"] is True
+    assert date.today().isoformat() in asks[0]
+
+
+async def test_list_price_still_stale_after_retry_is_kept_but_marked(monkeypatch):
+    async def ask(system, prompt, schema, **kw):
+        return {"product": "P", "list_price_inr": 89900, "source_url": "u1", "as_of": "not dated"}
+    monkeypatch.setattr(scan, "ask_json", ask)
+    res = await scan.lookup_list_price("P", SpendMeter())
+    assert res["list_price_inr"] == 89900 and res["fresh"] is False

@@ -72,3 +72,11 @@
 2. A shop whose website shows only categories ("Mobiles, Tablets") is now asked, not dropped; only another brand's models drop it.
 3. Free check on the iPhone passport: 13 of 30 shops now pass (was 7); the shortlist leads with both Reliance Digital stores (92, 81).
 4. The drawer says stock, lowest price and terms are simulated fresh every run; 92 tests pass.
+
+## 2026-11-28 — Live proofs: each run priced for its own product, from a fresh page
+1. Live iPhone proof run-c0a911ab ($0.037) bought at ₹71,999, but that was the Galaxy's scanned price.
+2. Root: shop prices were read at scan time for the scanned product only.
+3. A run for another product now reads its price once (cached per day) and pins it for every seller.
+4. Live proof run-933aa33e ($0.104) bought, but the price page was 647 days old (₹89,900).
+5. The lookup now gives today's date, demands a page within 60 days, retries once, and marks a stale price.
+6. Only fresh prices are cached; 98 tests pass.
