@@ -94,3 +94,8 @@
 5. Undo restores the previous sheet; the drawer marks each figure "your sheet" or "simulated".
 6. Live proof run-841a97bc ($0.04): Unicorn's agent quoted ₹67,000 with 2 units, as in the sheet, and won.
 7. Test figures cleared afterwards; 106 tests pass; walked at 1440 and 390, no errors or sideways scroll.
+
+## 2026-11-28 — Sheet hardening (security review)
+1. Shop names and addresses from Google are written as text, never formulas, in Excel and CSV.
+2. An Excel upload is refused if it unpacks past 20 MB; any sheet past 2,000 rows is refused.
+3. Three new tests failed first, then passed; 109 tests pass.

@@ -20,6 +20,9 @@ HELP = ("Fill only what you know. A blank cell keeps the simulated value. Prices
         "Terms: yes or no. Leave product blank to apply the row to whatever your agent shops for.")
 TERMS = ["sealed_box", "gst_invoice", "official_warranty", "mandatory_addons"]
 MAX_BYTES = 2_000_000
+MAX_UNPACKED = 20_000_000   # an Excel file is a zip; this bounds what it may expand to
+MAX_ROWS = 2000
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 FAMILY = {"google": "pixel", "apple": "iphone", "samsung": "galaxy"}
 
 
@@ -33,12 +36,17 @@ def same_product(a: str, b: str) -> bool:
 
 # ---------------------------------------------------------------- the template
 
+def _safe(v: Any) -> Any:
+    """Shop names and addresses come from Google listings, which anyone can write: never let one run as a formula."""
+    return "'" + v if isinstance(v, str) and v.startswith(FORMULA_START) else v
+
+
 def template_rows(merchants: list[MerchantKnowledgeBase], given: dict, product: str) -> list[list[Any]]:
     rows = []
     for m in sorted(merchants, key=lambda m: m.name.lower()):
         g = given.get(m.place_id) or {}
         t = g.get("terms") or {}
-        rows.append([m.place_id, m.name, m.address, g.get("product", product), g.get("price_inr"),
+        rows.append([_safe(m.place_id), _safe(m.name), _safe(m.address), _safe(g.get("product", product)), g.get("price_inr"),
                      g.get("lowest_price_inr"), g.get("units_in_stock")]
                     + [("yes" if t[k] else "no") if k in t else None for k in TERMS])
     return rows
@@ -65,6 +73,9 @@ def to_xlsx(rows: list[list[Any]]) -> bytes:
     grey = PatternFill("solid", fgColor="EEEEEE")
     for r in rows:
         ws.append(r)
+        for c in ws[ws.max_row]:
+            if isinstance(c.value, str):
+                c.data_type = "s"  # text, never a formula
     for row in ws.iter_rows(min_row=2, max_col=3):
         for c in row:
             c.fill = grey  # who the row is for: keep as is
@@ -84,18 +95,28 @@ def read_table(data: bytes, filename: str) -> list[dict[str, Any]]:
     if len(data) > MAX_BYTES:
         raise ValueError("The file is over 2 MB; a sheet for one street is far smaller.")
     if filename.lower().endswith((".xlsx", ".xlsm")) or data[:2] == b"PK":
+        import zipfile
         from openpyxl import load_workbook
+        try:
+            unpacked = sum(i.file_size for i in zipfile.ZipFile(io.BytesIO(data)).infolist())
+        except zipfile.BadZipFile:
+            raise ValueError("This Excel file could not be opened.")
+        if unpacked > MAX_UNPACKED:
+            raise ValueError("This Excel file is too large once opened; a sheet for one street is far smaller.")
         try:
             ws = load_workbook(io.BytesIO(data), read_only=True, data_only=True).worksheets[0]
         except Exception:
             raise ValueError("This Excel file could not be opened.")
-        it = ws.iter_rows(values_only=True)
-        head = [str(h or "").strip().lower() for h in next(it, [])]
-        return [dict(zip(head, r)) for r in it]
-    text = data.decode("utf-8-sig", errors="replace")
-    rd = csv.reader(io.StringIO(text))
-    head = [h.strip().lower() for h in next(rd, [])]
-    return [dict(zip(head, r)) for r in rd]
+        it = ws.iter_rows(values_only=True, max_col=len(COLUMNS) + 5)
+    else:
+        it = csv.reader(io.StringIO(data.decode("utf-8-sig", errors="replace")))
+    head = [str(h or "").strip().lower() for h in next(it, [])]
+    out = []
+    for r in it:
+        if len(out) >= MAX_ROWS:
+            raise ValueError(f"This sheet has more than {MAX_ROWS:,} rows; a sheet for one street is far smaller.")
+        out.append(dict(zip(head, r)))
+    return out
 
 
 def _int(v) -> Optional[int]:
@@ -129,8 +150,8 @@ def parse(data: bytes, filename: str, merchants: list[MerchantKnowledgeBase]) ->
     by_id = {m.place_id: m for m in merchants}
     rows, skipped, blank = {}, [], 0
     for i, r in enumerate(table, start=2):
-        sid = str(r.get("shop_id") or "").strip()
-        name = str(r.get("shop_name") or sid or f"row {i}")
+        sid = str(r.get("shop_id") or "").strip().lstrip("'")
+        name = str(r.get("shop_name") or sid or f"row {i}").lstrip("'")
         if not sid:
             if any(str(v or "").strip() for v in r.values()):
                 skipped.append({"row": i, "name": name, "reason": "no shop_id"})
@@ -159,7 +180,7 @@ def parse(data: bytes, filename: str, merchants: list[MerchantKnowledgeBase]) ->
         if sid in rows:
             skipped.append({"row": i, "name": m.name, "reason": "this shop appears twice; the first row is used"})
             continue
-        row = {"name": m.name, "product": str(r.get("product") or "").strip()}
+        row = {"name": m.name, "product": str(r.get("product") or "").strip().lstrip("'")}
         for k, v in (("price_inr", price), ("lowest_price_inr", low), ("units_in_stock", units)):
             if v is not None:
                 row[k] = v
