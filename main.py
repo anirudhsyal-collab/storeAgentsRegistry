@@ -291,8 +291,9 @@ async def merchant_a2a_rpc(
             "id": rpc.id,
             "error": {"code": -32000, "message": str(exc)},
         }
+    finally:  # what the seller spent counts, whether its turn worked or not
+        store.add_spend(today(), seller_meter.dollars)
 
-    store.add_spend(today(), seller_meter.dollars)
     latency_ms = int((time.perf_counter() - t0) * 1000)
     merchant.avg_latency_ms = latency_ms
 
@@ -432,7 +433,17 @@ def waiting_deal() -> Optional[dict]:
 
 # ---------------------------------------------------------------- sign-in gate
 
-LOGIN_PER_IP, LOGIN_WINDOW_S, LOGIN_PER_HOUR = 8, 900, 60  # wrong passcodes allowed per address / overall
+LOGIN_PER_IP, LOGIN_WINDOW_S, LOGIN_PER_HOUR = 8, 900, 60  # wrong passcodes: block per address / slow down overall
+LOGIN_SLOWDOWN_S = 2.0
+
+
+def client_ip(request: Request) -> str:
+    """The caller's address. On Vercel, its own header (which callers can't set); locally, the socket."""
+    if os.getenv("VERCEL"):
+        for h in ("x-vercel-forwarded-for", "x-real-ip", "x-forwarded-for"):
+            if request.headers.get(h):
+                return request.headers[h].split(",")[0].strip()
+    return request.client.host if request.client else "?"
 PUBLIC_PATHS = {"/health", "/api/login", "/si-design.css", "/favicon.ico"}
 
 
@@ -490,12 +501,14 @@ async def gate(request: Request, call_next):
 async def login(body: dict, request: Request):
     passcode = os.getenv("DEMO_PASSCODE", "")
     name = " ".join(str(body.get("name") or "").split())[:40]
-    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+    ip = client_ip(request)
     now = time.time()
     tries = {k: [t for t in (store.get(k) or []) if t > now - w] for k, w in
              ((f"login_fail:{ip}", LOGIN_WINDOW_S), ("login_fail:all", 3600))}
-    if len(tries[f"login_fail:{ip}"]) >= LOGIN_PER_IP or len(tries["login_fail:all"]) >= LOGIN_PER_HOUR:
+    if len(tries[f"login_fail:{ip}"]) >= LOGIN_PER_IP:  # only the guessing address is blocked
         raise HTTPException(status_code=429, detail="Too many wrong passcodes. Try again in 15 minutes.")
+    if len(tries["login_fail:all"]) >= LOGIN_PER_HOUR:  # a flood from many addresses slows answers, never locks anyone out
+        await asyncio.sleep(LOGIN_SLOWDOWN_S)
     if not passcode or not hmac.compare_digest(str(body.get("passcode") or ""), passcode):
         for k, ts in tries.items():
             store.put(k, (ts + [now])[-200:])

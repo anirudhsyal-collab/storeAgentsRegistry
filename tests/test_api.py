@@ -262,3 +262,29 @@ async def test_outside_agent_registration_is_gone(app_env):
     async with client() as c:
         r = await c.post("/registry/register", json={"agent_card_url": "https://x.example/card.json"})
     assert r.status_code in (404, 405)
+
+
+async def test_strangers_guessing_never_lock_out_the_right_passcode(app_env, monkeypatch):
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    monkeypatch.setattr(app_env, "LOGIN_SLOWDOWN_S", 0)
+    import time as _t
+    app_env.store.put("login_fail:all", [_t.time()] * 500)   # a flood of wrong tries from many addresses
+    async with client() as c:
+        r = await c.post("/api/login", json={"name": "Anirudh", "passcode": "open-sesame"})
+    assert r.status_code == 200
+
+
+async def test_seller_spend_is_counted_even_when_its_turn_fails(app_env, monkeypatch):
+    app_env.store.save_merchant(MerchantKnowledgeBase(slug="s1", name="S", zone="Z", address="A", place_id="p",
+                                                      start_price=70000, sim={"stock_units": 2, "floor_price": 68000}))
+
+    async def spends_then_fails(m, text, data, meter, **kw):
+        meter.dollars += 0.02
+        raise RuntimeError("reply was not valid JSON")
+    monkeypatch.setattr(app_env, "run_merchant_agent_turn", spends_then_fails)
+    rpc = {"jsonrpc": "2.0", "id": "1", "method": "SendMessage",
+           "params": {"message": {"messageId": "m", "role": "ROLE_USER", "parts": [{"text": "price?"}]}}}
+    async with client() as c:
+        r = await c.post("/agents/s1/a2a", json=rpc)
+    assert "error" in r.json() and abs(app_env.store.spend_on(app_env.today()) - 0.02) < 1e-9

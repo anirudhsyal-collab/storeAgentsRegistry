@@ -50,3 +50,5 @@
 6. Deleted outside-agent registration, which nothing used; it carried the SSRF and size findings.
 7. Shop-website reads stop at 2 MB and are refused if the connected address is private.
 8. Tests no longer read the real .env; 78 pass, each fix seen failing first.
+9. Second review: a flood of wrong tries now only slows answers (2 s), never blocks the right passcode; per-address block stays.
+10. A seller turn that fails after spending is still counted toward the day's cap; 80 tests pass.
