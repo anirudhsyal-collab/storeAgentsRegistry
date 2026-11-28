@@ -59,6 +59,36 @@ def hour_of(t: str) -> int:
 
 # ---------------------------------------------------------------- passport
 
+RUN_CAP_USD = 1.0  # one live run; a run costs about $0.10
+# What a person may set; anything else is dropped. The page offers exactly these.
+PERSONAS_OK = {"Founder & CEO", "Executive", "Entrepreneur", "Creator", "Parent", "Student"}
+OBJECTIVES_OK = {"Save my time", "Best price", "Best quality", "Discover new things"}
+CONTACTS_OK = {"WhatsApp", "Email", "In the app"}
+STYLE_OK = {"price": {"Cheapest", "Fair price", "Best quality"}, "pace": {"Decides fast", "Weighs it up"},
+            "talk": {"Haggles hard", "Polite, firm", "Never haggles"}, "new": {"Sticks to favourites", "Likes new places"}}
+LOVES_OK = {"Food": {"Indian", "South Indian", "Vegetarian", "Vegan", "Italian", "Japanese", "Street food"},
+            "Movies": {"Thrillers", "Sci-fi", "Drama", "Comedy", "Documentaries"},
+            "Gadgets": {"Apple", "Android", "Audio", "Cameras", "Wearables"},
+            "Travel": {"City breaks", "Beaches", "Mountains"}, "Fitness": {"Running", "Yoga", "Gym"}}
+DAYS_OK, TIMES_OK = {"Tonight", "Friday", "Saturday"}, {"7 pm", "8 pm", "9 pm"}
+
+
+def clean_passport(raw) -> dict:
+    """Keeps only known values: the passport is stored and shown to every viewer of the run."""
+    raw = raw if isinstance(raw, dict) else {}
+    pick = lambda v, ok, d: v if isinstance(v, str) and v in ok else d
+    num = lambda v, lo, hi, d: max(lo, min(hi, int(v))) if isinstance(v, (int, float)) and not isinstance(v, bool) else d
+    style = raw.get("style") if isinstance(raw.get("style"), dict) else {}
+    loves = raw.get("loves") if isinstance(raw.get("loves"), dict) else {}
+    return {"persona": pick(raw.get("persona"), PERSONAS_OK, "Founder & CEO"),
+            "objective": pick(raw.get("objective"), OBJECTIVES_OK, "Save my time"),
+            "contact": pick(raw.get("contact"), CONTACTS_OK, "WhatsApp"),
+            "style": {k: pick(style.get(k), ok, sorted(ok)[0]) for k, ok in STYLE_OK.items()},
+            "loves": {d: [x for x in loves[d] if isinstance(x, str) and x in ok][:7]
+                      for d, ok in LOVES_OK.items() if isinstance(loves.get(d), list) and any(x in ok for x in loves[d] if isinstance(x, str))},
+            "day": pick(raw.get("day"), DAYS_OK, "Friday"), "time": pick(raw.get("time"), TIMES_OK, "8 pm"),
+            "budget_coins": num(raw.get("budget_coins"), 10, 400, 68), "limit_coins": num(raw.get("limit_coins"), 5, 300, 38)}
+
 def build_passport(given: dict, name: str, box, shops: list, area: str) -> tuple[dict, str, Optional[float]]:
     """The run's passport, in the currency of the place scanned. Money given in SI coins is converted at RATES."""
     cur = next((s["place"]["price_range"]["currency"] for s in shops if (s["place"].get("price_range") or {}).get("currency")), None)
@@ -102,7 +132,7 @@ async def write_mandate(pp: dict, meter: SpendMeter) -> None:
                        "persona and style. Name the person; never use he, she, his or her. in_short: three to four rules of 2-5 words "
                        "each that the agent will hold to.",
                        json.dumps({k: v for k, v in pp.items() if k not in ("home", "want", "must", "breakers")}),
-                       MANDATE, model=BUYER_MODEL, meter=meter, max_tokens=400)
+                       MANDATE, model=BUYER_MODEL, meter=meter, cap=RUN_CAP_USD, max_tokens=400)
     pp["mandate"], pp["rules"] = no_pronoun(m["mandate"], pp["name"]), [no_pronoun(r, pp["name"]) for r in m["in_short"]]
 
 
@@ -193,7 +223,7 @@ async def personas(shops: list, pp: dict, cur: str, meter: SpendMeter) -> dict:
                          "only from that business's reviews and listing: persona (a role in 2-4 words, e.g. 'The warm host', "
                          "'The precise chef', 'The busy counter'; never a person's name), traits (exactly 3 words or short phrases), "
                          "voice (one sentence: how it talks). No reviews read: persona 'The quiet listing', voice says it has little to go on.",
-                         json.dumps(brief, ensure_ascii=False), PERSONAS, model=WORKER_MODEL, meter=meter, max_tokens=6000)
+                         json.dumps(brief, ensure_ascii=False), PERSONAS, model=WORKER_MODEL, meter=meter, cap=RUN_CAP_USD, max_tokens=6000)
     got = {a["id"]: a for a in out["agents"]}
     res = {}
     for s in shops:
@@ -226,7 +256,7 @@ async def talk(shop: dict, pp: dict, cur: str, area: str, meter: SpendMeter, per
     for _ in range(3):
         ask = await ask_json(buyer_sys, f"Restaurant: {p['name']}. Conversation so far: {json.dumps(log)}. "
                              f"{'Open the conversation.' if not log else 'Your next message.'}", ASK,
-                             model=BUYER_MODEL, meter=meter, max_tokens=800)
+                             model=BUYER_MODEL, meter=meter, cap=RUN_CAP_USD, max_tokens=800)
         log.append({"from": "you", "text": ask["text"], "offer": ask.get("offer_for_two")})
         if on_msg:
             await on_msg(p["place_id"], log[-1])
@@ -234,7 +264,7 @@ async def talk(shop: dict, pp: dict, cur: str, area: str, meter: SpendMeter, per
             break
         rep = await ask_json(seller_sys, f"Conversation so far: {json.dumps(log[:-1])}. Diner's agent now says: {ask['text']} "
                              f"(offer for two: {ask.get('offer_for_two')}). Reply to this, consistent with what you already said.",
-                             REPLY, model=WORKER_MODEL, meter=meter, max_tokens=800)
+                             REPLY, model=WORKER_MODEL, meter=meter, cap=RUN_CAP_USD, max_tokens=800)
         if rep.get("price_for_two") is not None:
             rep["price_for_two"] = max(floor, min(t["set_menu_for_two"], rep["price_for_two"]))  # code holds the limits
         log.append({"from": "shop", "text": rep["text"], "price": rep.get("price_for_two"), "table": rep.get("table_time"),
@@ -258,7 +288,7 @@ async def decide(pp: dict, talks: list, cur: str, meter: SpendMeter) -> dict:
                           "Name every other restaurant and why it lost.",
                           json.dumps({"passport": {k: v for k, v in pp.items() if k != "home"},
                                       "talks": [{k: v for k, v in tk.items() if k not in ("floor_private", "terms")} for tk in talks]}),
-                          DECIDE, model=BUYER_MODEL, meter=meter, max_tokens=2000)
+                          DECIDE, model=BUYER_MODEL, meter=meter, cap=RUN_CAP_USD, max_tokens=2000)
 
 
 # ---------------------------------------------------------------- the scan (real reads)
@@ -290,6 +320,7 @@ async def scan(box, area: str, want: str, meter: SpendMeter, emit) -> dict:
 
 async def run(box, area: str, given: dict, name: str, meter: SpendMeter) -> AsyncIterator[dict]:
     """The whole journey as a stream of events; the last is {"type": "result", "scan": ..., "talk": ...}."""
+    given = clean_passport(given)
     q: asyncio.Queue = asyncio.Queue()
 
     async def emit(ev):

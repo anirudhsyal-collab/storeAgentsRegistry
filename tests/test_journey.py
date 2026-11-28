@@ -35,3 +35,13 @@ def test_vegetarian_is_checked_only_when_the_passport_asks():
         pp, cur, _ = journey.build_passport({"loves": {"Food": food}}, "A", BOX, shops, "X")
         rows, _ = journey.discover(shops, pp, cur)
         assert (not rows[0]["passed"]) == dropped
+
+
+def test_a_passport_keeps_only_known_values():
+    pp = journey.clean_passport({"time": "<img src=x onerror=alert(1)>", "day": "Friday", "persona": "<b>x</b>",
+                                 "loves": {"Food": ["Indian", "<script>"], "Evil": ["x"]}, "style": {"price": "Cheapest", "talk": 5},
+                                 "budget_coins": 1e9, "limit_coins": "40"})
+    assert pp["time"] == "8 pm" and pp["day"] == "Friday" and pp["persona"] == "Founder & CEO"
+    assert pp["loves"] == {"Food": ["Indian"]} and pp["style"]["price"] == "Cheapest" and pp["style"]["talk"] in journey.STYLE_OK["talk"]
+    assert pp["budget_coins"] == 400 and pp["limit_coins"] == 38
+    assert journey.clean_passport("not a dict")["time"] == "8 pm"

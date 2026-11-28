@@ -166,3 +166,7 @@
 11. scripts/proto_replay.py replaces proto_scan.py and proto_talk.py, on the same pipeline.
 12. Fixed test_list_price_lookup: it compared local date with UTC and failed after midnight IST.
 13. Tests 117 pass. Live runs: Indiranagar $0.097 in 82 s, then $0.103.
+14. Security review: the server keeps only known passport values, because a stored run is shown to every viewer.
+15. Day and time are also checked and escaped on the page; a planted-script test passes.
+16. Each live run is capped at $1, and starts only if $1 of the day's cap remains.
+17. Production live run in Shoreditch, London: GBP, booked in 108 s, 0 errors. Tests: 118 pass.

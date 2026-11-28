@@ -334,7 +334,8 @@
   const [scan, talk] = LIVE ? [data.scan, data.talk] : await saved_run();
   const P = talk.passport, CUR = talk.currency, AG = talk.agents || {};
   const RATE = talk.coin_rate ?? (CUR === "SGD" ? 1.33 : null);
-  const TIME = P.time || "8 pm", DAY = P.day || "Friday", HOUR = parseInt(TIME) || 8;
+  // only the values the page offers; a stored run is shown to every viewer
+  const TIME = ["7 pm", "8 pm", "9 pm"].includes(P.time) ? P.time : "8 pm", DAY = ["Tonight", "Friday", "Saturday"].includes(P.day) ? P.day : "Friday", HOUR = parseInt(TIME);
   const VEG = (P.must || []).some((m) => /vegetarian/i.test(m));
   const coins = (local) => RATE ? Math.round(local / RATE) : Math.round(local);
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
@@ -795,7 +796,7 @@
 
   /* ============ 5 the conversation: a live web of agents ============ */
   let talkRun = 0, focusId = talked[0]?.id, speed = 1;
-  SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Your agent asks each restaurant's agent the same things: a table at ${TIME}${VEG ? ", vegetarian" : ""}, the price for two, deposit and payment. Then it pushes on price, politely and firmly, the way you shop. Each restaurant's agent answers in its own personality.`,
+  SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Your agent asks each restaurant's agent the same things: a table at ${esc(TIME)}${VEG ? ", vegetarian" : ""}, the price for two, deposit and payment. Then it pushes on price, politely and firmly, the way you shop. Each restaurant's agent answers in its own personality.`,
       `<button class="btn primary" data-go="6">See the deal</button>`)}`);
   PANES[5] = async () => {
     const run = ++talkRun, W = 820, H = 640, cx = W / 2, cy = 300, R = 215;
@@ -815,7 +816,7 @@
           return `<div class="nl ${up ? "up" : ""}" data-node="${t.id}" style="left:${x / W * 100}%;top:${(up ? y - 34 : y + 34) / H * 100}%"><b>${esc(short(t.name))}</b><i>${esc(ag(t.id).persona)}</i><span id="ns-${i}">WAITING</span></div>`; }).join("")}</div>
         <div class="ctl"><span class="mono" id="clock">0 s</span><button class="btn ghost sm" id="faster">${speed === 1 ? "Faster" : "Reading pace"}</button><span class="follow" id="follow"></span></div>
         <div class="mono" style="margin-top:20px">What each agent has offered so far <span class="chip sim" style="margin-left:6px">terms simulated</span></div>
-        <div class="matrixw"><table class="matrix"><thead><tr><th>Restaurant</th><th>${TIME} table</th><th>Vegetarian</th><th>For two</th><th>Deposit</th><th>Payment</th><th></th></tr></thead>
+        <div class="matrixw"><table class="matrix"><thead><tr><th>Restaurant</th><th>${esc(TIME)} table</th><th>Vegetarian</th><th>For two</th><th>Deposit</th><th>Payment</th><th></th></tr></thead>
           <tbody>${talked.map((t, i) => `<tr data-node="${t.id}" id="mx-${i}"><td class="nm">${esc(short(t.name))}</td>${"<td class='quiet'>waiting</td>".repeat(5)}<td></td></tr>`).join("")}</tbody></table></div></div>
       <div><div class="thread" id="thread"></div></div></div>`;
     $("#faster").onclick = () => { speed = speed === 1 ? 3 : 1; $("#faster").textContent = speed === 1 ? "Faster" : "Reading pace"; };
@@ -825,7 +826,7 @@
     const drawRow = (t) => { const i = idx(t.id), st = state[t.id];
       if (!t.log.slice(0, st.n).some((l) => l.from === "shop")) return; const x = partial(t, st.n); const won = winner && winner.id === t.id;
       $(`#mx-${i}`).innerHTML = `<td class="nm">${esc(short(t.name))}</td><td>${mark(x.table)}</td><td>${mark(x.veg)}</td><td>${mark(x.price)}</td><td>${mark(x.deposit)}</td><td>${mark(x.payment)}</td><td>${st.done ? `<span class="chip ${won ? "ok" : "bad"}">${won ? "picked" : "out"}</span>` : ""}</td>`; };
-    const ledger = (x) => [[`Table at ${TIME}`, x.table], ["Vegetarian", x.veg], ["Price for two", x.price], ["Deposit", x.deposit], ["Payment", x.payment]].map(([k, v]) => `<div class="r"><span>${k}</span>${mark(v)}</div>`).join("");
+    const ledger = (x) => [[`Table at ${esc(TIME)}`, x.table], ["Vegetarian", x.veg], ["Price for two", x.price], ["Deposit", x.deposit], ["Payment", x.payment]].map(([k, v]) => `<div class="r"><span>${k}</span>${mark(v)}</div>`).join("");
     const msg = (who, text) => `<div class="m ${who}"><small>${who === "you" ? `${esc(NAME)}'s agent` : "Restaurant's agent"}</small><span>${esc(text)}</span></div>`;
     let pinned = false, busy = false, lastAct = 0;
     const follow = () => { const f = $("#follow"); if (!f) return; const d = talked.filter((t) => state[t.id].done).length;

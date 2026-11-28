@@ -753,14 +753,16 @@ async def scan_stream(body: dict):
 async def journey_stream(request: Request, body: dict):
     """A live run of the personal-agent journey in any box: real reads and model turns, simulated terms."""
     check_daily_cap()
+    if store.spend_on(today()) + journey.RUN_CAP_USD > DAILY_CAP_USD:  # a run starts only if its own cap still fits today
+        raise HTTPException(status_code=429, detail="Today's spend limit is nearly used up. It resets at midnight India time.")
     try:
         box = tuple(float(x) for x in body["box"])
         assert len(box) == 4 and box[0] < box[2] and box[1] < box[3]
         assert box[2] - box[0] <= 0.06 and box[3] - box[1] <= 0.06
     except Exception:
         raise HTTPException(status_code=400, detail="Draw a box of a few streets, up to about 6 km across.")
-    area = str(body.get("area") or "").strip()[:80] or "the area you drew"
-    given = body.get("passport") if isinstance(body.get("passport"), dict) else {}
+    area = " ".join(str(body.get("area") or "").split())[:80] or "the area you drew"
+    given = journey.clean_passport(body.get("passport"))
     name = ((session_name(request) or "you").split() or ["you"])[0].capitalize()
     if not store.try_lock("journey", SCAN_TTL_S):
         raise HTTPException(status_code=409, detail="Another live run is going. Try again in about two minutes.")
