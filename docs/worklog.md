@@ -29,3 +29,14 @@
 6. A scan and a run can no longer overlap; a closed scan stops its paid work.
 7. An unanswered counter or unconfirmed payment returns the decision to you, with a button back.
 8. Walked scan, accept, escalation and failed payment on the fake model at 1440 and 390: 0 errors.
+
+## 2026-11-28 — Ready for launch (Neon, sign-in, caps, repo)
+1. Ported the store to Neon Postgres; one SQL contract runs on SQLite and Neon, tested on both.
+2. Runs, the scan lock and spend now live in Neon, so any Vercel instance can follow a run.
+3. A run's request stays open until the journey ends, since Vercel work lives only inside a request.
+4. Added a passcode sign-in with your name in the rail; seller endpoints need our agent key.
+5. Caps: $5 per scan or run, $10 per day across everything, India time.
+6. Copied the real market (30 shops), 3 scans and 4 runs into Neon.
+7. Walked sign-in, scan, accept and escalation at 1440 and 390 on the fake model: 0 errors.
+8. One real Galaxy run on Neon through the gate: escalated on missing warranty, approved, $0.039.
+9. Pushed to github.com/anirudhsyal-collab/storeAgentsRegistry main as anirudhSyal; Vercel builds only [deploy] commits.
