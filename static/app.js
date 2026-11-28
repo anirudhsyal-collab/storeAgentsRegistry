@@ -227,7 +227,7 @@
     const sub = {
       1: S.saved ? (S.dirty ? "Not issued" : S.cfg?.product || "") : "",
       2: S.scan.running ? `Building · ${Object.keys(S.scan.live).length} of ${S.scan.total || "…"}` : S.market.agents.length ? `${S.market.agents.length} agents` : "",
-      3: waiting ? "Needs you" : r?.receipt?.confirmed ? `Paid ${inr(r.receipt.amount_inr)}` : r?.order.length ? `${r.order.length} talking` : "",
+      3: waiting ? "Needs you" : r?.receipt?.confirmed ? `Paid ${inr(r.receipt.amount_inr)}` : r?.decision?.guard === "none" ? "No deal" : r?.decision?.guard === "rejected" ? "Rejected" : r?.order.length ? `${r.order.length} talking` : "",
       4: "",
     }[n];
     const reachable = n === 1 || (n === 2 && (S.saved || S.market.agents.length)) || (n === 3 && S.market.agents.length) || (n === 4 && finished(r));
@@ -546,7 +546,7 @@
         ? `It pushed each on price, ${r.escalation ? "<b>asked you once</b> where its passport said to," : "<b>stayed inside your limits</b>,"} and signed the payment itself.`
         : `<b>None could sell it on your terms</b>, so it paid nothing and told you why, shop by shop.`}</p>
       <div class="stats c4">
-        ${agentSecs ? `<div><b>${count(agentSecs, "fs" + r.id)}<span style="font-size:.5em"> s</span></b><span>Your agent's time</span><small>from asking to its pick</small></div>`
+        ${agentSecs ? `<div><b>${count(agentSecs, "fs" + r.id)}<i class="unit">s</i></b><span>Your agent's time</span><small>from asking to its pick</small></div>`
           : `<div><b>${count(r.order.length, "fc" + r.id)}</b><span>Conversations at once</span><small>agent to agent, over A2A</small></div>`}
         <div><b>${count(d.searched, "fa" + r.id)}</b><span>Shop agents asked</span><small>${num(d.rows.filter((x) => x.passed).length)} passed its rules</small></div>
         <div><b>${count(turns, "fm" + r.id)}</b><span>Messages, agent to agent</span><small>across ${r.order.length} conversations</small></div>
