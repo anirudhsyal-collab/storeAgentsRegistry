@@ -349,7 +349,7 @@ def same_product(a: str, b: str) -> bool:
 
 async def start(run: dict, cfg: BuyerConfig, merchants: list[MerchantKnowledgeBase], base_url: str,
                 http: httpx.AsyncClient, meter: SpendMeter, scan_product: Optional[str] = None,
-                list_price_for=None) -> AsyncIterator[dict]:
+                list_price_for=None, given: Optional[dict] = None) -> AsyncIterator[dict]:
     run.update({"config": cfg.model_dump(), "context_id": f"ctx-{uuid.uuid4().hex[:8]}", "base_url": base_url})
     differs = bool(scan_product) and not same_product(cfg.product, scan_product)
     lp = None
@@ -366,6 +366,18 @@ async def start(run: dict, cfg: BuyerConfig, merchants: list[MerchantKnowledgeBa
         src = f"official list price of {cfg.product}, read for this run" if lp else f"no official price found for {cfg.product}"
         merchants = [m.model_copy(update={"start_price": lp, "price_state": "estimated", "price_source": src}) for m in merchants]
         run["pricing"] = {"product": cfg.product, "list_price_inr": lp}
+    if given:  # your sheet: its price leads for that shop, and a shop you say stocks it lists it
+        import sheet
+        from agents import with_sheet_price
+        out = []
+        for m in merchants:
+            row = sheet.row_for(given, m, cfg.product)
+            if row:
+                m = with_sheet_price(m, row)
+                if row.get("price_inr") is not None or (row.get("units_in_stock") or 0) > 0:
+                    m = m.model_copy(update={"catalogue": {**(m.catalogue or {}), "items": [cfg.product] + list((m.catalogue or {}).get("items") or [])}})
+            out.append(m)
+        merchants = out
     yield {"type": "step", "agent": ME, "text": f"Asking the registry who sells {cfg.product} near {cfg.area}…"}
     disc = discover(cfg, merchants, base_url)
     run["discovery"] = disc

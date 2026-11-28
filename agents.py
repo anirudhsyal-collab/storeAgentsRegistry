@@ -26,9 +26,18 @@ REPLY_SCHEMA = {
 }
 
 
-def run_view(m: MerchantKnowledgeBase, context_id: Optional[str], run_price: Optional[dict] = None) -> MerchantKnowledgeBase:
+def with_sheet_price(m: MerchantKnowledgeBase, given: Optional[dict]) -> MerchantKnowledgeBase:
+    """Your sheet's price for this shop, if you gave one, over anything read or estimated."""
+    if not given or given.get("price_inr") is None:
+        return m
+    return m.model_copy(update={"start_price": int(given["price_inr"]), "price_state": "provided",
+                                "price_source": "your sheet" + (f", {given['at'][:10]}" if given.get("at") else "")})
+
+
+def run_view(m: MerchantKnowledgeBase, context_id: Optional[str], run_price: Optional[dict] = None,
+             given: Optional[dict] = None) -> MerchantKnowledgeBase:
     """The shop as it stands in this run: its real record, priced for this run's product, with the simulated shelf
-    drawn for this run."""
+    drawn for this run, and your sheet's figures over both where you gave them."""
     lp = (run_price or {}).get("list_price_inr")
     asked = (run_price or {}).get("product")
     if asked:  # our own record of what this run is buying; the shelf drawn below is for this product
@@ -38,10 +47,22 @@ def run_view(m: MerchantKnowledgeBase, context_id: Optional[str], run_price: Opt
         m = m.model_copy(update={"start_price": int(lp), "price_state": "estimated",
                                  "price_source": f"list price of {run_price.get('product')}, read for this run"
                                  + ("" if run_price.get("fresh", True) else " (no recent page found; may be out of date)")})
-    if not context_id or not m.start_price:
-        return m
-    drawn = draw_for_run(m.place_id or m.slug, int(m.start_price), (m.score or {}).get("total"), context_id)
-    return m.model_copy(update={"sim": {**m.sim, **drawn}})
+    m = with_sheet_price(m, given)
+    if context_id and m.start_price:
+        drawn = draw_for_run(m.place_id or m.slug, int(m.start_price), (m.score or {}).get("total"), context_id)
+        m = m.model_copy(update={"sim": {**m.sim, **drawn}})
+    if given:
+        sim = dict(m.sim)
+        if given.get("lowest_price_inr") is not None:
+            sim["floor_price"] = int(given["lowest_price_inr"])
+        if given.get("units_in_stock") is not None:
+            sim["stock_units"] = int(given["units_in_stock"])
+        if given.get("terms"):
+            base = sim.get("terms") or simulate_terms(m.place_id or m.slug, (m.score or {}).get("total"))
+            sim["terms"] = {**base, **given["terms"]}
+        sim["from_sheet"] = sorted(k for k in ("price_inr", "lowest_price_inr", "units_in_stock", "terms") if given.get(k) is not None)
+        m = m.model_copy(update={"sim": sim})
+    return m
 
 
 def _private_brief(m: MerchantKnowledgeBase) -> dict:
@@ -51,7 +72,7 @@ def _private_brief(m: MerchantKnowledgeBase) -> dict:
         "stock_and_price_below_are_for": "product_asked_about" if m.sim.get("asked_product") else "what_we_sell",
         "what_we_sell": m.catalog_items, "website_offers": (m.catalogue or {}).get("offers", []),
         "starting_price_inr": m.start_price,
-        "price_basis": "our website price" if m.price_state == "measured" else "the official list price (we have not published our own)",
+        "price_basis": "our own price, set by the shop" if m.price_state == "provided" else "our website price" if m.price_state == "measured" else "the official list price (we have not published our own)",
         "lowest_price_we_accept_inr": m.sim.get("floor_price"),
         "units_in_stock": m.sim.get("stock_units", 0),
         "our_terms": {k: v for k, v in (m.sim.get("terms") or simulate_terms(m.place_id or m.slug, (m.score or {}).get("total"))).items() if k != "state"},
@@ -102,11 +123,11 @@ def _settle(m: MerchantKnowledgeBase, data: dict) -> dict:
 
 async def run_merchant_agent_turn(
     m: MerchantKnowledgeBase, incoming_text: str, incoming_data: dict[str, Any], meter: Optional[SpendMeter] = None,
-    context_id: Optional[str] = None, run_price: Optional[dict] = None,
+    context_id: Optional[str] = None, run_price: Optional[dict] = None, given: Optional[dict] = None,
 ) -> dict[str, Any]:
     meter = meter or SpendMeter()
     kind = incoming_data.get("ap2MandateType", "IntentMandate")
-    live = run_view(m, context_id, run_price)
+    live = run_view(m, context_id, run_price, given)
     if kind == "PaymentMandate":
         out = _settle(live, incoming_data)
         if "used_mandates" in live.sim:  # the shop remembers spent mandates on its own record

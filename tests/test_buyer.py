@@ -265,3 +265,17 @@ async def test_run_for_the_scanned_product_keeps_each_shops_own_price():
     _, ev = await _until_discovered(BuyerConfig(product="Galaxy S24 128GB", budget_inr=80000, cap_inr=76000), ms,
                                     scan_product="Galaxy S24 128GB", list_price_for=price_for)
     assert ev["rows"][0]["start_price"] == 74999
+
+
+async def test_your_sheet_price_leads_discovery_for_that_shop():
+    async def price_for(product, meter, ctx, lookup):
+        return 69900
+    ms = [MC("croma", ["Mobiles"]), MC("rel", ["Mobiles"])]
+    for m in ms:
+        m.place_id, m.start_price = m.slug, 74999
+    given = {"croma": {"product": "", "price_inr": 66000, "units_in_stock": 2}}
+    _, ev = await _until_discovered(BuyerConfig(product="iPhone 16 128GB", budget_inr=75000, cap_inr=72000), ms,
+                                    scan_product="Galaxy S24 128GB", list_price_for=price_for, given=given)
+    rows = {r["slug"]: r for r in ev["rows"]}
+    assert rows["croma"]["start_price"] == 66000 and rows["croma"]["price_state"] == "provided"
+    assert rows["croma"]["product_fit"] == "lists" and rows["rel"]["start_price"] == 69900

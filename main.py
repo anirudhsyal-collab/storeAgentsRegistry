@@ -18,10 +18,11 @@ from typing import AsyncGenerator, Optional
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from agents import run_merchant_agent_turn
 import buyer
 import scan as scanner
+import sheet
 from llm import SpendMeter, SpendCapReached
 from models import (
     A2AArtifact,
@@ -287,8 +288,10 @@ async def merchant_a2a_rpc(
     seller_meter = SpendMeter()
     try:
         ctx = message_obj.get("contextId")
+        run_price = store.get(f"ctxprice:{ctx}") if ctx else None
+        row = sheet.row_for(sheet_rows(), merchant, (run_price or {}).get("product") or "")
         llm_result = await run_merchant_agent_turn(merchant, incoming_text, incoming_data, seller_meter,
-                                                   context_id=ctx, run_price=store.get(f"ctxprice:{ctx}") if ctx else None)
+                                                   context_id=ctx, run_price=run_price, given=row)
     except Exception as exc:
         return {
             "jsonrpc": "2.0",
@@ -621,10 +624,76 @@ async def get_market(request: Request):
     views = sorted((scanner.merchant_view(m) for m in merchants),
                    key=lambda v: -((v.get("score") or {}).get("total") or 0))
     base = get_base_url(request)
+    given = sheet_rows()
     for v in views:
         v["agent_card_url"] = f"{base}/agents/{v['slug']}/.well-known/agent-card.json"
+        v["sheet"] = given.get(v["place_id"])
     return {"scan": scan, "age_minutes": age_minutes(scan["created_at"]) if scan else None,
             "agents": views, "count": len(views)}
+
+
+# ---------------------------------------------------------------- your sheet of stock and prices
+
+def sheet_rows() -> dict:
+    """Each shop's row from your sheet, with when it was added."""
+    saved = store.get("sheet") or {}
+    return {pid: {**r, "at": saved.get("at")} for pid, r in (saved.get("rows") or {}).items()}
+
+
+def sheet_summary(saved: Optional[dict]) -> dict:
+    saved = saved or {}
+    rows = saved.get("rows") or {}
+    return {"shops": len(rows), "at": saved.get("at"), "by": saved.get("by"), "file": saved.get("file"),
+            "names": sorted(r.get("name", "") for r in rows.values())}
+
+
+@app.get("/api/sheet")
+async def get_sheet():
+    return sheet_summary(store.get("sheet"))
+
+
+@app.get("/api/sheet/template.{kind}")
+async def sheet_template(kind: str):
+    if kind not in ("xlsx", "csv"):
+        raise HTTPException(status_code=404, detail="Download the sheet as xlsx or csv.")
+    merchants = [m for m in store.list_merchants() if m.place_id]
+    rows = sheet.template_rows(merchants, (store.get("sheet") or {}).get("rows") or {}, load_config().product)
+    data = sheet.to_xlsx(rows) if kind == "xlsx" else sheet.to_csv(rows)
+    mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if kind == "xlsx" else "text/csv; charset=utf-8"
+    return Response(data, media_type=mime, headers={"Content-Disposition": f'attachment; filename="shop-stock-and-prices.{kind}"'})
+
+
+async def read_sheet_upload(request: Request) -> tuple[dict, str]:
+    data = await request.body()
+    name = (request.headers.get("x-filename") or "sheet.csv")[:120]
+    try:
+        return sheet.parse(data, name, [m for m in store.list_merchants() if m.place_id]), name
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc) or "This file could not be read.")
+
+
+@app.post("/api/sheet/preview")
+async def sheet_preview(request: Request):
+    res, _ = await read_sheet_upload(request)
+    return {"shops": len(res["rows"]), "names": sorted(r["name"] for r in res["rows"].values()),
+            "counts": res["counts"], "skipped": res["skipped"], "blank": res["blank"]}
+
+
+@app.post("/api/sheet/apply")
+async def sheet_apply(request: Request):
+    res, name = await read_sheet_upload(request)
+    if not res["rows"]:
+        raise HTTPException(status_code=400, detail="No row in this sheet has a figure to use.")
+    store.put("sheet:prev", store.get("sheet") or {})
+    store.put("sheet", {"rows": res["rows"], "at": sheet.stamp(), "by": session_name(request) or "you", "file": name})
+    return {**sheet_summary(store.get("sheet")), "skipped": res["skipped"]}
+
+
+@app.post("/api/sheet/undo")
+async def sheet_undo():
+    store.put("sheet", store.get("sheet:prev") or {})
+    store.put("sheet:prev", {})
+    return sheet_summary(store.get("sheet"))
 
 
 @app.post("/api/scan/stream")
@@ -820,8 +889,10 @@ async def run_stream(request: Request):
     RUNS[run["id"]] = run
     base = get_base_url(request)
     scan_product = (store.latest_scan() or {}).get("product")
+    given = sheet_rows()
     start_background(run, lambda http, meter: buyer.start(run, cfg, merchants, base, http, meter,
-                                                         scan_product=scan_product, list_price_for=list_price_for))
+                                                         scan_product=scan_product, list_price_for=list_price_for,
+                                                         given=given))
     emit(run, {"type": "run", "id": run["id"]})
     return StreamingResponse(hold(tail(run, 0), run), media_type="text/event-stream", headers=SSE_HEADERS)
 

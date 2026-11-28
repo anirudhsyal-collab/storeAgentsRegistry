@@ -376,7 +376,41 @@
       ${sc.running ? working("Building agents") : ""}
       ${Object.values(sc.failed).length ? `<p class="note">${Object.values(sc.failed).map((f) => `<b>${esc(f.name)}</b>: ${esc(f.reason)}`).join("<br>")}</p>` : ""}
       ${errBox(sc.err)}
-      <p class="note">Stock and how far a shop will move on price are <b>simulated</b> and labelled so. No public source has them; a shop's own agent would.</p>`;
+      ${sc.running || !m.agents.length ? "" : sheetBlock()}`;
+  }
+
+  /* Your own stock and prices, from a sheet: optional, shop by shop */
+  function sheetBlock() {
+    const sh = S.sheet || {}, p = S.sheetPreview, pl = (n, w) => `${num(n)} ${w}${n === 1 ? "" : "s"}`;
+    const skipped = (list) => list?.length ? `<p class="note">Not used: ${list.map((s) => `<b>${esc(s.name)}</b> (row ${s.row}): ${esc(s.reason)}`).join("<br>")}</p>` : "";
+    if (p) {
+      const c = p.counts, parts = [[c.price_inr, "price"], [c.lowest_price_inr, "lowest price"], [c.units_in_stock, "stock"], [c.terms, "terms"]]
+        .filter(([n]) => n).map(([n, w]) => `${w} for ${num(n)}`).join(", ");
+      return `<div class="sheet"><div class="eyebrow">Your sheet · ${esc(p.file)}</div>
+        <p class="lede" style="margin-top:8px">I read <b>${pl(p.shops, "shop")}</b>${parts ? `: ${esc(parts)}` : ""}. This will make their agents answer from your figures; ${pl(p.blank, "blank row")} and every blank cell stay simulated.</p>
+        ${skipped(p.skipped)}${errBox(S.sheetErr)}
+        <div class="cta">${p.shops ? `<button class="btn primary" data-act="sheetApply">Use it for ${pl(p.shops, "shop")}</button>` : ""}<button class="btn ghost" data-act="sheetCancel">Cancel</button></div></div>`;
+    }
+    const pick = `<label class="btn ghost" for="sheetFile">${sh.shops ? "Upload a new sheet" : "Upload filled sheet"}</label>
+      <input type="file" id="sheetFile" accept=".xlsx,.csv" hidden>`;
+    const dl = `<a class="btn ghost" href="/api/sheet/template.xlsx" download>Download the sheet</a><a class="linkbtn" href="/api/sheet/template.csv" download>or as CSV</a>`;
+    if (sh.shops) return `<div class="sheet"><div class="eyebrow">Your figures</div>
+      <p class="lede" style="margin-top:8px"><b>${pl(sh.shops, "shop")}</b> answer from your sheet: ${esc(sh.names.slice(0, 4).join(", "))}${sh.names.length > 4 ? ` and ${sh.names.length - 4} more` : ""}. The rest stay simulated.</p>
+      <p class="quiet">Added ${esc(when(sh.at))} by ${esc(sh.by || "you")} · ${esc(sh.file || "")} · <button class="linkbtn" data-act="sheetUndo">Undo</button></p>
+      ${errBox(S.sheetErr)}<div class="cta">${pick}${dl}</div></div>`;
+    return `<div class="sheet"><div class="eyebrow">Stock and prices</div>
+      <p class="lede" style="margin-top:8px">No public source has a shop's stock or lowest price, so each run <b>simulates</b> them. Know them for some shops? Fill only those rows; blanks stay simulated.</p>
+      ${errBox(S.sheetErr)}<div class="cta">${dl}${pick}</div></div>`;
+  }
+  async function sheetSend(file, apply) {
+    S.sheetErr = null;
+    try {
+      const body = apply ? S.sheetFile : file;
+      const res = await api(apply ? "/api/sheet/apply" : "/api/sheet/preview", { method: "POST", body, headers: { "Content-Type": "application/octet-stream", "X-Filename": body.name } });
+      if (apply) { S.sheetPreview = null; S.sheetFile = null; S.sheet = res; await loadMarket(); }
+      else { S.sheetFile = file; S.sheetPreview = { ...res, file: file.name }; }
+    } catch (e) { S.sheetErr = e.message; }
+    renderSide();
   }
 
   /* 03 The deal */
@@ -586,14 +620,24 @@
         <h2 class="h-sec">${esc(a.name)}</h2><p class="quiet" style="margin-top:6px">${esc(a.address)}</p>
         <div class="big">${a.score?.total ?? "—"}<small>agent-ready score · ${esc(a.score?.total_basis || "")}</small></div>
         <div style="margin-top:18px">${parts}</div>
-        <div class="part"><div class="top"><span class="nm">Starting price</span><b style="font-weight:300;font-size:20px">${inr(a.start_price)}</b></div>
-          <div class="d">${a.price_state === "measured" ? `<span class="pill ok">measured</span>` : `<span class="pill info">estimated</span>`} ${esc(a.price_source || "")}</div></div>
-        <div class="part"><div class="top"><span class="nm">Stock, lowest price, terms</span><b style="font-weight:400;font-size:13px;color:var(--ink-2)">fresh every run</b></div>
-          <div class="d"><span class="chip sm sim">simulated</span> No public source has them, so each run draws them again. Its agent answers from that draw.</div></div>
+        <div class="part"><div class="top"><span class="nm">Starting price</span><b style="font-weight:300;font-size:20px">${inr(a.sheet?.price_inr ?? a.start_price)}</b></div>
+          <div class="d">${a.sheet?.price_inr != null ? `<span class="pill ok">your sheet</span> for ${esc(a.sheet.product || "any product")}` : `${a.price_state === "measured" ? `<span class="pill ok">measured</span>` : `<span class="pill info">estimated</span>`} ${esc(a.price_source || "")}`}</div></div>
+        ${sheetPart(a.sheet)}
         <div class="cta">${/^https:\/\//.test(a.maps_url || "") ? `<a class="btn ghost" href="${esc(a.maps_url)}" target="_blank" rel="noopener">Open on Google</a>` : ""}
           <a class="btn ghost" href="${esc(a.agent_card_url)}" target="_blank" rel="noopener">Agent card</a></div>`;
     }
     dr.classList.add("open"); dr.setAttribute("aria-hidden", "false");
+  }
+  function sheetPart(g) {
+    const sim = `<span class="chip sm sim">simulated</span>`;
+    if (!g) return `<div class="part"><div class="top"><span class="nm">Stock, lowest price, terms</span><b style="font-weight:400;font-size:13px;color:var(--ink-2)">fresh every run</b></div>
+      <div class="d">${sim} No public source has them, so each run draws them again. Add this shop to your sheet to use real figures.</div></div>`;
+    const t = g.terms || {}, words = { sealed_box: "sealed box", gst_invoice: "GST invoice", official_warranty: "official warranty", mandatory_addons: "mandatory add-ons" };
+    const line = (label, v) => `<div class="kv"><span>${label}</span>${v == null ? sim : `<b>${v}</b> <span class="pill ok">your sheet</span>`}</div>`;
+    const terms = Object.keys(t).length ? Object.entries(t).map(([k, v]) => `${words[k]}: ${v ? "yes" : "no"}`).join(", ") : null;
+    return `<div class="part"><div class="top"><span class="nm">Stock, lowest price, terms</span><b style="font-weight:400;font-size:13px;color:var(--ink-2)">for ${esc(g.product || "any product")}</b></div>
+      ${line("In stock", g.units_in_stock == null ? null : num(g.units_in_stock))}${line("Lowest price", g.lowest_price_inr == null ? null : inr(g.lowest_price_inr))}${line("Terms", terms && esc(terms))}
+      <div class="px">Added ${esc(when(g.at))}. Blank cells stay simulated, drawn fresh each run.</div></div>`;
   }
   const closeDrawer = () => { $("#drawer").classList.remove("open"); $("#drawer").setAttribute("aria-hidden", "true"); };
 
@@ -759,6 +803,7 @@
   async function loadMarket() {
     const m = await api("/api/market");
     S.market = { scan: m.scan, agents: m.agents, age: m.age_minutes };
+    S.sheet = await api("/api/sheet").catch(() => S.sheet);
     if (m.scan?.box) setBox(m.scan.box, true); else if (!S.box) setBox(DEFAULT_BOX, true);
     if (!S.scan.running) pinsFromMarket();
   }
@@ -807,10 +852,16 @@
     else if (act === "sendCounter") { const v = parseInt($("#counterAmt")?.value || "0", 10); if (v > 0) resolve("counter", v); }
     else if (act === "reject") resolve("reject");
     else if (act === "close") closeDrawer();
+    else if (act === "sheetApply") sheetSend(null, true);
+    else if (act === "sheetCancel") { S.sheetPreview = null; S.sheetFile = null; S.sheetErr = null; renderSide(); }
+    else if (act === "sheetUndo") api("/api/sheet/undo", { method: "POST" }).then(async (r) => { S.sheet = r; await loadMarket(); renderSide(); }).catch((e) => { S.sheetErr = e.message; renderSide(); });
     else if (act === "replay") replay();
     else if (act === "skip") skipReplay();
     else if (act === "signout") fetch("/api/logout", { method: "POST" }).then(() => location.reload());
     else if (act === "again") { stopReplay(); S.run = null; S.view = null; clearRunMarks(); refreshLast().then(() => go(1, false)); }
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "sheetFile" && e.target.files[0]) sheetSend(e.target.files[0], false);
   });
   document.addEventListener("input", (e) => { if (e.target.matches("[data-cfg]")) { S.dirty = true; renderTop(); renderSide();
     const pill = $(".passport .band .pill"); if (pill) { pill.className = "pill warn"; pill.textContent = "Not issued yet"; } } });

@@ -390,3 +390,20 @@ async def test_seller_hears_the_runs_price(app_env, monkeypatch):
     async with client() as c:
         await c.post("/agents/s2/a2a", json=rpc)
     assert seen["run_price"]["list_price_inr"] == 69900
+
+
+async def test_sheet_previews_then_applies_then_undoes(app_env):
+    for pid, name in (("p1", "Croma"), ("p2", "Unicorn")):
+        app_env.store.save_merchant(MerchantKnowledgeBase(slug=pid, name=name, zone="Z", address="A", place_id=pid,
+                                                          start_price=69900, sim={}))
+    async with client() as c:
+        t = await c.get("/api/sheet/template.xlsx")
+        assert t.status_code == 200 and t.content[:2] == b"PK"
+        body = "shop_id,shop_name,address,product,price_inr,lowest_price_inr,units_in_stock\np1,Croma,A,,68000,66000,3\n"
+        pre = (await c.post("/api/sheet/preview", content=body, headers={"x-filename": "s.csv"})).json()
+        assert pre["shops"] == 1 and (await c.get("/api/sheet")).json()["shops"] == 0   # a preview saves nothing
+        done = (await c.post("/api/sheet/apply", content=body, headers={"x-filename": "s.csv"})).json()
+        assert done["shops"] == 1 and app_env.store.get("sheet")["rows"]["p1"]["price_inr"] == 68000
+        assert (await c.post("/api/sheet/undo")).json()["shops"] == 0
+        bad = await c.post("/api/sheet/preview", content=b"a,b\n1,2\n", headers={"x-filename": "s.csv"})
+        assert bad.status_code == 400 and "shop_id" in bad.json()["detail"]

@@ -85,3 +85,12 @@
 1. Read run-53e4ae10: both Reliance agents refused to quote, because their brief listed only "Mobiles, Tablets".
 2. Every run now pins its product server-side; each seller's brief names it as what its stock and price are for.
 3. The product comes from our run record, never the buyer's message; 99 tests pass.
+
+## 2026-11-28 — Your own stock and prices from a sheet (Excel or CSV)
+1. Street act: download a sheet (Excel or CSV) already listing every shop; fill only the shops and cells you know.
+2. Upload shows a preview first ("I read 2 shops…"), names each unusable row with its reason, then "Use it for N shops".
+3. Saved figures win over simulated ones for that shop: price, lowest price, stock, each term; blanks stay simulated.
+4. Rows key on the Google place id, so they survive a re-scan; a row for another product does not apply.
+5. Undo restores the previous sheet; the drawer marks each figure "your sheet" or "simulated".
+6. Live proof run-841a97bc ($0.04): Unicorn's agent quoted ₹67,000 with 2 units, as in the sheet, and won.
+7. Test figures cleared afterwards; 106 tests pass; walked at 1440 and 390, no errors or sideways scroll.
