@@ -64,3 +64,4 @@
 4. 04 What it means: measured figures, a labelled estimate for a person, why each shop lost.
 5. Replay plays the real run's own events at real pace, $0; events now carry a timestamp; replay carries the run's passport.
 6. Walked at 1440 and 390: 0 errors, 0 sideways scroll; 89 tests pass.
+7. Shop names into map tooltips are now escaped (they come from outside listings).

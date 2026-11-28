@@ -118,11 +118,11 @@
     if (!p) {
       p = pins[pid] = { m: L.marker([lat, lng], { icon, keyboard: false }).addTo(map), kind, slug, lat, lng };
       p.m.on("click", () => openRecord(pid));
-      if (name) p.m.bindTooltip(name, { direction: "top", offset: [0, -size / 2] });
+      if (name) p.m.bindTooltip(esc(name), { direction: "top", offset: [0, -size / 2] });
     } else if (p.kind !== kind || p.score !== score) {
       const was = p.kind; p.m.setIcon(icon);
       if (was !== kind && ["live", "short", "win"].includes(kind)) ring(lat, lng, kind);
-      if (name && !p.m.getTooltip()) p.m.bindTooltip(name, { direction: "top", offset: [0, -size / 2] });
+      if (name && !p.m.getTooltip()) p.m.bindTooltip(esc(name), { direction: "top", offset: [0, -size / 2] });
     }
     p.kind = kind; p.score = score; if (slug) p.slug = slug;
     p.m.setZIndexOffset({ win: 2000, short: 1000, lost: 800, live: 0, pass: 0, drop: -500, found: -800 }[kind] || 0);
