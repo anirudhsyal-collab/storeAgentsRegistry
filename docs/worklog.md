@@ -65,3 +65,4 @@
 5. Replay plays the real run's own events at real pace, $0; events now carry a timestamp; replay carries the run's passport.
 6. Walked at 1440 and 390: 0 errors, 0 sideways scroll; 89 tests pass.
 7. Shop names into map tooltips are now escaped (they come from outside listings).
+8. Finale tells a no-deal run straight: 'checked the street', nothing paid, why every shop lost. Real iPhone run-63e30149: 16 s, no seller qualified, $0.0257.

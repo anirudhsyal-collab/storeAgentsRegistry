@@ -537,10 +537,14 @@
     });
     const dropped = d.rows.filter((x) => !x.passed);
     const groups = {}; dropped.forEach((x) => { const k = (x.reasons[0] || "dropped").replace(/^\w/, (c) => c.toUpperCase()); groups[k] = (groups[k] || 0) + 1; });
-    const head = agentSecs ? `Your agent did the shopping in <em>${agentSecs} seconds</em>` : `Your agent did the shopping in <em>${r.order.length} conversations</em>`;
+    const deal = !!rc?.confirmed;
+    const span = agentSecs ? `${agentSecs} seconds` : `${r.order.length} conversations`;
+    const head = deal ? `Your agent did the shopping in <em>${span}</em>` : `Your agent checked the street in <em>${span}</em>`;
     return `<div class="fin rise"><div class="eyebrow">04 · What it means</div>
       <h1 class="h-hero">${head}</h1>
-      <p class="lede">It asked <b>${num(d.searched)} shop agents</b>, talked to <b>${r.order.length} at once</b>, pushed each on price, ${r.escalation ? "<b>asked you once</b> where its passport said to," : "<b>stayed inside your limits</b>,"} and signed the payment itself.</p>
+      <p class="lede">It asked <b>${num(d.searched)} shop agents</b> and talked to <b>${r.order.length} at once</b>. ${deal
+        ? `It pushed each on price, ${r.escalation ? "<b>asked you once</b> where its passport said to," : "<b>stayed inside your limits</b>,"} and signed the payment itself.`
+        : `<b>None could sell it on your terms</b>, so it paid nothing and told you why, shop by shop.`}</p>
       <div class="stats c4">
         ${agentSecs ? `<div><b>${count(agentSecs, "fs" + r.id)}<span style="font-size:.5em"> s</span></b><span>Your agent's time</span><small>from asking to its pick</small></div>`
           : `<div><b>${count(r.order.length, "fc" + r.id)}</b><span>Conversations at once</span><small>agent to agent, over A2A</small></div>`}
@@ -550,10 +554,10 @@
           <small>${saved ? `${inr(paidAmt)} against ${inr(list)}${row.price_state === "estimated" ? " (list price, estimated)" : ""}` : ""}</small></div>
       </div>
       <div style="margin-top:26px">
-        <div class="vs-row"><span class="k">Your agent</span><span class="v"><b>${agentSecs ? `${agentSecs} seconds, ` : ""}${r.order.length} shops at once</b>, every term checked in code, three signed mandates.</span></div>
+        <div class="vs-row"><span class="k">Your agent</span><span class="v"><b>${agentSecs ? `${agentSecs} seconds, ` : ""}${r.order.length} shops at once</b>, every term checked in code${deal ? ", three signed mandates" : ", nothing paid without a fit"}.</span></div>
         <div class="vs-row est"><span class="k">A person, today</span><span class="v"><b>About 2 hours</b>: calling or visiting ${r.order.length} shops one by one, asking the same questions, haggling at each. <i style="color:var(--ink-3)">Our estimate, not measured.</i></span></div>
       </div>
-      <h2 class="h-sec" style="margin-top:44px">Why the others <em>lost the sale</em></h2>
+      <h2 class="h-sec" style="margin-top:44px">${deal ? "Why the others" : "Why every shop"} <em>lost the sale</em></h2>
       <div class="lost-rows">${losers.map((x) => `<div class="lr" data-slug="${esc(x.slug)}"><div><div class="nm">${esc(x.name)}</div><div class="why">${esc(x.why)}</div></div>
           <div class="num">${x.score ?? "—"}<small>agent-ready</small></div></div>`).join("")}</div>
       ${dropped.length ? `<p class="quiet" style="margin-top:14px">And ${dropped.length} of ${num(d.rows.length)} shops never got a call: ${Object.entries(groups).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => `${n} · ${esc(k.toLowerCase())}`).join("; ")}.</p>` : ""}
