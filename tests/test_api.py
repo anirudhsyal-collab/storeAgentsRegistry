@@ -267,7 +267,6 @@ async def test_outside_agent_registration_is_gone(app_env):
 async def test_strangers_guessing_never_lock_out_the_right_passcode(app_env, monkeypatch):
     monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
     monkeypatch.setenv("SESSION_SECRET", "s" * 32)
-    monkeypatch.setattr(app_env, "LOGIN_SLOWDOWN_S", 0)
     import time as _t
     app_env.store.put("login_fail:all", [_t.time()] * 500)   # a flood of wrong tries from many addresses
     async with client() as c:
@@ -307,15 +306,22 @@ async def test_guessing_from_one_network_block_is_blocked_together(app_env, monk
     assert r.status_code == 429 and other.status_code == 200
 
 
-async def test_flood_bounds_guess_rate_across_instances(app_env, monkeypatch):
+async def test_flood_never_blocks_the_right_passcode_and_raises_an_alert(app_env, monkeypatch, caplog):
     hosted(monkeypatch)
     import time as _t
-    app_env.store.put("login_fail:all", [_t.time()] * 500)
-    assert app_env.store.try_lock("login_slot", 60)          # another instance just took the one slot
+    app_env.store.put("login_fail:all", [_t.time()] * 500)   # a flood of wrong tries from many networks
     async with client() as c:
-        r = await c.post("/api/login", json={"name": "A", "passcode": "open-sesame-river-42"},
-                         headers={"x-vercel-forwarded-for": "198.51.100.7"})
-    assert r.status_code == 429 and "few seconds" in r.json()["detail"]
+        ok = await c.post("/api/login", json={"name": "A", "passcode": "open-sesame-river-42"},
+                          headers={"x-vercel-forwarded-for": "198.51.100.7"})
+        bad = await c.post("/api/login", json={"name": "B", "passcode": "guess"},
+                           headers={"x-vercel-forwarded-for": "192.0.2.9"})
+    assert ok.status_code == 200 and bad.status_code == 401
+    assert any("sign-in flood" in r.message for r in caplog.records)
+
+
+def test_ipv6_guesses_count_per_48():
+    import main
+    assert main.network_block("2001:db8:1:2::5") == main.network_block("2001:db8:1:ffff::9")
 
 
 async def test_hosted_short_passcode_refuses(app_env, monkeypatch):
