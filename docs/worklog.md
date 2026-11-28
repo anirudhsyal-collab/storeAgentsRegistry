@@ -54,3 +54,4 @@
 10. A seller turn that fails after spending is still counted toward the day's cap; 80 tests pass.
 11. Third review: a flood allows one passcode check per 2 s across all instances; guesses blocked per /24 or /64; hosted passcode must be 16+ characters; 83 tests pass.
 12. Fourth review: the right passcode is never blocked by a flood (alert instead); wrong guesses blocked per /24 or /48; passcode now five words + digits (~40 bits); 84 tests pass.
+13. Fifth review, settled at the root: a 128-bit invite secret (hosted refuses shorter); the right secret always works; wrong guesses blocked per /24 or /64; floods alert; invite link fills the secret so a person types only a name; 86 tests pass.

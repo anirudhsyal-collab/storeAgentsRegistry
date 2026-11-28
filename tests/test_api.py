@@ -227,8 +227,9 @@ async def test_login_guessing_is_rate_limited(app_env, monkeypatch):
     async with client() as c:
         for _ in range(8):
             assert (await c.post("/api/login", json={"name": "X", "passcode": "guess"})).status_code == 401
-        r = await c.post("/api/login", json={"name": "X", "passcode": "open-sesame"})
-    assert r.status_code == 429
+        wrong = await c.post("/api/login", json={"name": "X", "passcode": "guess"})
+        right = await c.post("/api/login", json={"name": "X", "passcode": "open-sesame"})
+    assert wrong.status_code == 429 and right.status_code == 200   # the right secret is never locked out
 
 
 async def test_no_cross_site_access(app_env):
@@ -289,7 +290,10 @@ async def test_seller_spend_is_counted_even_when_its_turn_fails(app_env, monkeyp
     assert "error" in r.json() and abs(app_env.store.spend_on(app_env.today()) - 0.02) < 1e-9
 
 
-def hosted(monkeypatch, passcode="open-sesame-river-42"):
+SECRET = "Zm9vYmFyLWJhei1xdXV4LTEyMw"   # 26 characters, stands in for a 128-bit invite secret
+
+
+def hosted(monkeypatch, passcode=SECRET):
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setenv("DEMO_PASSCODE", passcode)
     monkeypatch.setenv("SESSION_SECRET", "s" * 32)
@@ -301,7 +305,7 @@ async def test_guessing_from_one_network_block_is_blocked_together(app_env, monk
         for i in range(8):
             await c.post("/api/login", json={"name": "X", "passcode": "guess"}, headers={"x-vercel-forwarded-for": f"203.0.113.{i}"})
         r = await c.post("/api/login", json={"name": "X", "passcode": "guess"}, headers={"x-vercel-forwarded-for": "203.0.113.99"})
-        other = await c.post("/api/login", json={"name": "A", "passcode": "open-sesame-river-42"},
+        other = await c.post("/api/login", json={"name": "A", "passcode": SECRET},
                              headers={"x-vercel-forwarded-for": "198.51.100.7"})
     assert r.status_code == 429 and other.status_code == 200
 
@@ -311,7 +315,7 @@ async def test_flood_never_blocks_the_right_passcode_and_raises_an_alert(app_env
     import time as _t
     app_env.store.put("login_fail:all", [_t.time()] * 500)   # a flood of wrong tries from many networks
     async with client() as c:
-        ok = await c.post("/api/login", json={"name": "A", "passcode": "open-sesame-river-42"},
+        ok = await c.post("/api/login", json={"name": "A", "passcode": SECRET},
                           headers={"x-vercel-forwarded-for": "198.51.100.7"})
         bad = await c.post("/api/login", json={"name": "B", "passcode": "guess"},
                            headers={"x-vercel-forwarded-for": "192.0.2.9"})
@@ -319,12 +323,29 @@ async def test_flood_never_blocks_the_right_passcode_and_raises_an_alert(app_env
     assert any("sign-in flood" in r.message for r in caplog.records)
 
 
-def test_ipv6_guesses_count_per_48():
+def test_ipv6_guesses_count_per_64():
     import main
-    assert main.network_block("2001:db8:1:2::5") == main.network_block("2001:db8:1:ffff::9")
+    assert main.network_block("2001:db8:1:2::5") == main.network_block("2001:db8:1:2::9")
+    assert main.network_block("2001:db8:1:2::5") != main.network_block("2001:db8:1:3::5")
 
 
 async def test_hosted_short_passcode_refuses(app_env, monkeypatch):
     hosted(monkeypatch, passcode="short")
+    async with client() as c:
+        assert (await c.get("/api/agent")).status_code == 503
+
+
+async def test_right_secret_works_even_from_a_blocked_network(app_env, monkeypatch):
+    hosted(monkeypatch)
+    h = {"x-vercel-forwarded-for": "203.0.113.5"}
+    async with client() as c:
+        for _ in range(9):
+            await c.post("/api/login", json={"name": "X", "passcode": "guess"}, headers=h)
+        r = await c.post("/api/login", json={"name": "Anirudh", "passcode": SECRET}, headers=h)
+    assert r.status_code == 200
+
+
+async def test_hosted_secret_must_be_128_bits(app_env, monkeypatch):
+    hosted(monkeypatch, passcode="sixteen-chars-xx-21")   # 19 characters: too short to be unguessable
     async with client() as c:
         assert (await c.get("/api/agent")).status_code == 503

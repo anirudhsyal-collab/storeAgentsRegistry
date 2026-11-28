@@ -48,6 +48,11 @@
 </main>
 <script>
   const f = document.getElementById("f"), err = document.getElementById("err"), go = document.getElementById("go");
+  const invite = new URLSearchParams(location.search).get("invite");
+  if (invite) {  // an invite link carries the secret: fill it, hide the field, drop it from the address bar
+    f.passcode.value = invite; f.passcode.closest("div").hidden = true;
+    history.replaceState(null, "", location.pathname); f.name.focus();
+  }
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     err.textContent = ""; go.disabled = true; go.textContent = "Signing in…";
@@ -56,7 +61,7 @@
         body: JSON.stringify({ name: f.name.value, passcode: f.passcode.value }) });
       const b = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "Sign-in failed. Try again.");
-      location.reload();
+      location.replace("/");
     } catch (x) { err.textContent = x.message; go.disabled = false; go.textContent = "Sign in"; }
   });
 </script>

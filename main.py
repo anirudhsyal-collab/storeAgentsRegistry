@@ -436,16 +436,17 @@ def waiting_deal() -> Optional[dict]:
 
 # ---------------------------------------------------------------- sign-in gate
 
+MIN_SECRET_CHARS = 22  # 128 random bits as URL-safe base64
 LOGIN_PER_IP, LOGIN_WINDOW_S, LOGIN_PER_HOUR = 8, 900, 60  # wrong passcodes: block per address / slow down overall
 
 
 def network_block(ip: str) -> str:
-    """Guesses are counted per /24 (IPv4) or /48 (IPv6), so hopping addresses buys nothing."""
+    """Guesses are counted per /24 (IPv4) or /64 (IPv6), so hopping addresses buys nothing."""
     try:
         addr = ipaddress.ip_address(ip)
     except ValueError:
         return ip
-    return str(ipaddress.ip_network(f"{ip}/{24 if addr.version == 4 else 48}", strict=False))
+    return str(ipaddress.ip_network(f"{ip}/{24 if addr.version == 4 else 64}", strict=False))
 
 
 def client_ip(request: Request) -> str:
@@ -488,7 +489,7 @@ def session_name(request: Request) -> Optional[str]:
 
 @app.middleware("http")
 async def gate(request: Request, call_next):
-    if os.getenv("VERCEL") and os.getenv("DEMO_PASSCODE") and (not os.getenv("SESSION_SECRET") or len(os.getenv("DEMO_PASSCODE", "")) < 16):
+    if os.getenv("VERCEL") and os.getenv("DEMO_PASSCODE") and (not os.getenv("SESSION_SECRET") or len(os.getenv("DEMO_PASSCODE", "")) < MIN_SECRET_CHARS):
         return JSONResponse({"detail": "This demo is not configured yet."}, status_code=503)  # never a guessable cookie key
     if not os.getenv("DEMO_PASSCODE"):
         if os.getenv("VERCEL"):  # hosted without a passcode: fail closed, never an open paid demo
@@ -512,19 +513,19 @@ async def gate(request: Request, call_next):
 async def login(body: dict, request: Request):
     passcode = os.getenv("DEMO_PASSCODE", "")
     name = " ".join(str(body.get("name") or "").split())[:40]
-    net = network_block(client_ip(request))
-    now = time.time()
-    tries = {k: [t for t in (store.get(k) or []) if t > now - w] for k, w in
-             ((f"login_fail:{net}", LOGIN_WINDOW_S), ("login_fail:all", 3600))}
-    if len(tries[f"login_fail:{net}"]) >= LOGIN_PER_IP:  # the guessing network block is blocked
-        raise HTTPException(status_code=429, detail="Too many wrong passcodes. Try again in 15 minutes.")
-    if len(tries["login_fail:all"]) >= LOGIN_PER_HOUR:
-        # a flood from many networks raises an alert but never blocks anyone who knows the passcode; the bound on
-        # guessing is the per-network block above plus a long passcode (16+ characters, enforced when hosted)
-        log.warning("sign-in flood: %d wrong passcodes in the last hour", len(tries["login_fail:all"]))
+    # The secret is 128 random bits (enforced when hosted), so guessing it is hopeless however many networks try.
+    # That is the bound; the right secret therefore always works, and the counters below only quiet noisy guessers.
     if not passcode or not hmac.compare_digest(str(body.get("passcode") or ""), passcode):
+        net = network_block(client_ip(request))
+        now = time.time()
+        tries = {k: [t for t in (store.get(k) or []) if t > now - w] for k, w in
+                 ((f"login_fail:{net}", LOGIN_WINDOW_S), ("login_fail:all", 3600))}
         for k, ts in tries.items():
             store.put(k, (ts + [now])[-200:])
+        if len(tries["login_fail:all"]) >= LOGIN_PER_HOUR:
+            log.warning("sign-in flood: %d wrong passcodes in the last hour", len(tries["login_fail:all"]))
+        if len(tries[f"login_fail:{net}"]) >= LOGIN_PER_IP:
+            raise HTTPException(status_code=429, detail="Too many wrong passcodes. Try again in 15 minutes.")
         raise HTTPException(status_code=401, detail="That passcode doesn't match.")
     if not name:
         raise HTTPException(status_code=400, detail="Tell us your name.")
