@@ -151,3 +151,18 @@
 5. Re-distilled the mandate to name Anirudh, with no pronoun: $0.003.
 6. Phone: player buttons no longer wrap, the scan box sits centred, and the step bar fades at its edges.
 7. Walked hands-free and every control at 1440 and 390: 0 errors.
+
+## 2026-11-29 — Agent Market goes live: the personal-agent journey runs anywhere
+1. Added journey.py: scan any box, a personality per business, discovery, six talks, decision, as one stream.
+2. Added /api/journey/stream and /api/journey/last, with a one-run lock, the daily spend cap, and the result kept.
+3. /proto now takes a live run: search a place, pick day, time and budget, then "Send my agent here".
+4. The scan streams live: pins, review and website reads, personalities, then agents talking.
+5. The result opens at /proto?live=1 and every scene draws from it, in the local currency.
+6. SI coins are pegged to about 1 USD; the vegetarian check runs only when the passport asks for it.
+7. Fixed: persona tiles say what they changed (with Undo); the phone scan feed is shorter; zero-drop checks fold.
+8. Added "Draft a note" for each business in its drawer (copy only; nothing is sent).
+9. Every model call now times out at 75 s with one retry; one hung call stalled a live run.
+10. Prices use the middle of Google's range, since "INR 1–200" read as INR 12 for two.
+11. scripts/proto_replay.py replaces proto_scan.py and proto_talk.py, on the same pipeline.
+12. Fixed test_list_price_lookup: it compared local date with UTC and failed after midnight IST.
+13. Tests 117 pass. Live runs: Indiranagar $0.097 in 82 s, then $0.103.

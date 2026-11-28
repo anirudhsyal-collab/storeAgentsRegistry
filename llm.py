@@ -62,7 +62,8 @@ _client: Optional[Any] = None
 def client() -> Any:
     global _client
     if _client is None:
-        _client = anthropic.AsyncAnthropic()  # reads ANTHROPIC_API_KEY from the environment
+        # A call that hangs must fail in bounded time: a run lives inside one request with a hard time limit.
+        _client = anthropic.AsyncAnthropic(timeout=75.0, max_retries=1)  # reads ANTHROPIC_API_KEY from the environment
     return _client
 
 

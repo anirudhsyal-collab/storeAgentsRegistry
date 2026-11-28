@@ -270,7 +270,18 @@
   .player button#pPlay{background:var(--accent);color:#07090f;font-weight:500;min-width:58px;text-align:center}
   .player span{font:500 10.5px var(--mono);letter-spacing:.1em;color:var(--ink-3);padding:0 12px;white-space:nowrap}
   .player i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent);transition:width .4s var(--ease)}
+  .gate.fold{padding:10px 0} .gate.fold .say{display:none} .gate.fold h3{font-size:14.5px;color:var(--ink-2)} .gate.fold .num b{font-size:22px} .gate.fold .chips{display:none}
+  .gate.fold::before{top:9px}
+  .linkb{all:unset;cursor:pointer;color:var(--accent);margin-left:6px}
+  .draft{margin-top:12px;padding:14px;border:1px solid var(--line-2);border-radius:12px;font-size:13px;line-height:1.6;color:var(--ink-2);white-space:pre-wrap;background:var(--bg-2)}
+  .feedT{display:none}
+  .where{margin-top:18px} .where .mono{display:block;margin:14px 0 8px}
+  .where input#placeQ{all:unset;box-sizing:border-box;width:100%;border:1px solid var(--line-2);border-radius:12px;padding:11px 14px;font-size:14.5px;color:var(--ink);background:var(--bg-2)}
+  .where input#placeQ:focus{border-color:var(--accent)}
+  .livebad{color:var(--red)}
+  .tag a{color:var(--accent);text-decoration:none;margin-left:8px}
   @media (max-width:900px){
+    .feed{height:38%} .feed.tall{height:80%} .feedT{display:inline-flex;margin-top:10px}
     .steps{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
     .nl{width:104px} .nl i{display:none} .nl b{font-size:11.5px} .player span{display:none}
     .app{height:auto;min-height:100vh} .stage{grid-template-columns:minmax(0,1fr)} .top{padding:0 12px;gap:10px} .who{display:none}
@@ -316,9 +327,16 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
-  const [scan, talk, me] = await Promise.all([fetch("/proto/scan.json").then((r) => r.json()), fetch("/proto/talk.json").then((r) => r.json()),
-    fetch("/api/me").then((r) => r.json()).catch(() => ({}))]);
+  let LIVE = new URLSearchParams(location.search).has("live");
+  const saved_run = () => Promise.all([fetch("/proto/scan.json").then((r) => r.json()), fetch("/proto/talk.json").then((r) => r.json())]);
+  const [data, me] = await Promise.all([LIVE ? fetch("/api/journey/last").then((r) => r.json()).catch(() => ({})) : null, fetch("/api/me").then((r) => r.json()).catch(() => ({}))]);
+  if (LIVE && !data?.talk) LIVE = false;
+  const [scan, talk] = LIVE ? [data.scan, data.talk] : await saved_run();
   const P = talk.passport, CUR = talk.currency, AG = talk.agents || {};
+  const RATE = talk.coin_rate ?? (CUR === "SGD" ? 1.33 : null);
+  const TIME = P.time || "8 pm", DAY = P.day || "Friday", HOUR = parseInt(TIME) || 8;
+  const VEG = (P.must || []).some((m) => /vegetarian/i.test(m));
+  const coins = (local) => RATE ? Math.round(local / RATE) : Math.round(local);
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
   const OWNER = cap(P.name), VIEWER = cap((me.name || "").split(" ")[0]) || OWNER;
   const IS_OWNER = VIEWER.toLowerCase() === OWNER.toLowerCase();
@@ -332,6 +350,7 @@
   const winner = talked.find((t) => dec.winner && sameShop(t.name, dec.winner));
   const ag = (id) => AG[id] || { persona: "The quiet listing", traits: [], voice: "", price_stance: "", pace: "" };
   $("#who").textContent = me.name ? cap(me.name) : "";
+  if (LIVE) $(".who .tag").innerHTML = `LIVE RUN · ${esc(scan.area)}<a href="/proto">Saved run</a>`;
 
   /* ============ your agent: one state, drawn everywhere ============ */
   const PERSONAS = {
@@ -354,15 +373,19 @@
   const STYLE_L = { price: "On price", pace: "Deciding", talk: "Negotiating", new: "New places" };
   const OBJ = { "Save my time": "Books well and fast; asks you only when it matters", "Best price": "Pushes every deal to its floor",
     "Best quality": "The best option, even at a higher price", "Discover new things": "Finds places and products you haven't tried" };
-  const saved = { persona: P.persona, loves: JSON.parse(JSON.stringify(P.loves)), style: { price: "Fair price", pace: "Decides fast", talk: "Polite, firm", new: "Likes new places" },
-    objective: P.objective, limit: P.auto_approve, contact: P.contact };
-  const ME = { ...JSON.parse(JSON.stringify(saved)), wallet: 500 };
+  const saved = { persona: P.persona, loves: JSON.parse(JSON.stringify(P.loves)),
+    style: P.style && STYLE.price.includes(P.style.price) ? { ...P.style } : { price: "Fair price", pace: "Decides fast", talk: "Polite, firm", new: "Likes new places" },
+    objective: P.objective, limit: P.limit_coins ?? coins(P.auto_approve), contact: P.contact };
+  const kept = (() => { try { return JSON.parse(localStorage.getItem("am.me") || "null"); } catch { return null; } })();
+  const ME = { ...JSON.parse(JSON.stringify(saved)), wallet: 500, ...(kept?.me || {}) };
+  const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), ...(kept?.plan || {}) };
+  const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN })); } catch {} };
   const edited = () => { const { wallet, ...rest } = ME; return JSON.stringify(rest) !== JSON.stringify(saved); };
   const mandate = () => {
     if (!edited()) return { text: P.mandate, rules: P.rules, by: "Written by your agent from your passport" };
     const food = (ME.loves.Food || []).slice(0, 3).join(", ");
     return { text: `You buy for ${VIEWER}, a ${ME.persona.toLowerCase()}: ${OBJ[ME.objective].toLowerCase()}. ${ME.style.price}, ${ME.style.pace.toLowerCase()}, ${ME.style.talk.toLowerCase()}${food ? `; food: ${food}` : ""}.`,
-      rules: [ME.objective, ME.style.price, ME.style.talk, `Pays alone up to ${money(ME.limit)}`], by: `Drafted from your changes · this run used ${OWNER}'s passport` };
+      rules: [ME.objective, ME.style.price, ME.style.talk, `Pays alone up to ${ME.limit} SI coins`], by: `Drafted from your changes · this run used ${OWNER}'s passport` };
   };
   const idCard = (full) => { const m = mandate(), nm = edited() ? VIEWER : OWNER;
     return `<div class="idc" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
@@ -371,7 +394,7 @@
       <div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div>
       ${full ? `<div class="chips">${Object.values(ME.loves).flat().map((l) => `<span class="chip info">${esc(l)}</span>`).join("")}</div>` : ""}
       <div class="lim"><span>Wallet</span><b>${ME.wallet.toLocaleString()} SI coins</b></div>
-      <div class="lim"><span>Pays alone up to</span><b>${money(ME.limit)}</b></div>
+      <div class="lim"><span>Pays alone up to</span><b>${ME.limit} SI coins</b></div>
       ${full ? `<div class="lim"><span>Reaches you on</span><b>${esc(ME.contact)}</b></div>` : ""}</div>`; };
   const refreshId = () => { const el = $("#idc"); if (!el) return; el.outerHTML = idCard(cur === 1); $("#idc").classList.add("flash"); };
 
@@ -424,7 +447,7 @@
 
   /* ---------- discovery checks: shared by discovery and the business lens ---------- */
   const GATES = [
-    { k: "veg", q: "Does it say it serves vegetarian food?", why: `You're vegetarian, so this is a must-have. <b>Unconfirmed means no:</b> your agent won't guess on your behalf.`,
+    VEG && { k: "veg", q: "Does it say it serves vegetarian food?", why: `You're vegetarian, so this is a must-have. <b>Unconfirmed means no:</b> your agent won't guess on your behalf.`,
       test: (s) => s.vegetarian === true, fail: (s) => s.vegetarian === false ? "says no vegetarian food" : "vegetarian not stated", kind: (s) => s.vegetarian === false ? "fit" : "missing" },
     { k: "price", q: `Does it show a price within ${money(P.budget)} for two?`, why: `Your budget is ${money(P.budget)} for two. <b>No published price range means the budget can't be checked.</b>`,
       test: (s) => s.price_for_two != null && s.price_for_two <= P.budget, fail: (s) => s.price_for_two == null ? "no price range" : `from ${money(s.price_for_two)} for two`, kind: (s) => s.price_for_two == null ? "missing" : "fit" },
@@ -434,7 +457,7 @@
       test: (s) => (s.rating || 0) >= P.min_rating, fail: (s) => `rated ${s.rating}`, kind: () => "fit" },
     { k: "ready", q: `Can an agent deal with it? Agent-ready ${P.min_agent_score}+`, why: `How complete and answerable its listing, reviews and website are. <b>Below ${P.min_agent_score}, too much would be guesswork.</b>`,
       test: (s) => (s.agent_score || 0) >= P.min_agent_score, fail: (s) => `agent-ready ${s.agent_score}`, kind: () => "fit" },
-  ];
+  ].filter(Boolean);
   const gated = disc.map((d) => { const fails = GATES.filter((g) => !g.test(d.signals)); const first = fails[0];
     return { ...d, fails, first, kind: first ? first.kind(d.signals) : null }; });
   const gById = Object.fromEntries(gated.map((g) => [g.id, g]));
@@ -445,20 +468,20 @@
     const lines = t.log.filter((l) => l.from === "shop"); const last = lines[lines.length - 1] || {};
     const said = (re) => lines.some((l) => re.test(`${l.text} ${l.deposit || ""}`));
     const tbl = last.table || "";
-    const table = !tbl ? { v: "—", ok: null } : /8:(?!00)\d\d/.test(tbl) || !/\b8(:00)?\s*pm/i.test(tbl) ? { v: tbl, ok: false } : { v: "8 pm", ok: true };
+    const table = !tbl ? { v: "—", ok: null } : new RegExp(`\\b${HOUR}:(?!00)\\d\\d`).test(tbl) || !new RegExp(`\\b${HOUR}(:00)?\\s*pm`, "i").test(tbl) ? { v: tbl, ok: false } : { v: TIME, ok: true };
     const pay = last.payment || [];
     const cashOnly = pay.length ? pay.every((p) => /cash/i.test(p)) : said(/cash only/i);
     const dep = last.deposit || (lines.length ? "none" : "—");
     const full = /full prepayment/i.test(dep) || said(/requires? full prepayment|full prepayment is required/i);
     const veg = byId[t.id].place.attributes.serves_vegetarian;
-    return { table, veg: { v: lines.length ? (veg ? "yes" : "unclear") : "—", ok: lines.length ? !!veg : null },
+    return { table, veg: { v: lines.length ? (veg ? "yes" : "unclear") : "—", ok: lines.length && VEG ? !!veg : null },
       price: { v: last.price != null ? money(last.price) : "—", n: last.price, ok: last.price != null ? last.price <= P.budget : null },
       deposit: { v: full ? "full prepayment" : dep.replace(/ to hold the table/i, " to hold"), ok: lines.length ? !full : null }, payment: { v: pay.length ? pay.join(", ") : "—", ok: pay.length ? !cashOnly : null } };
   };
   const T = Object.fromEntries(talked.map((t) => [t.id, terms(t)]));
   const lostOn = (t) => { const x = T[t.id], out = [];
     if (x.payment.ok === false) out.push("cash only"); if (x.deposit.ok === false) out.push("full prepayment");
-    if (x.table.ok === false) out.push(`no 8 pm table`); return out; };
+    if (x.table.ok === false) out.push(`no ${TIME} table`); return out; };
   const otherWhy = (t) => (dec.others || []).find((o) => sameShop(o.name, t.name));
 
   /* ---------- a restaurant's full record ---------- */
@@ -486,8 +509,27 @@
       <div class="kv"><span>Local search, restaurants</span><b>${s.local_rank ? "#" + s.local_rank : "not in the top 100"}</b></div>
       <div class="kv"><span>Agent-ready score</span><b>${s.score.total} / 100</b></div>
       <div class="kv"><span>From home</span><b>${sig.distance_km} km</b></div>
-      ${t ? `<span class="mono">What its agent offered</span>${term("Table", T[id].table)}${term("Price for two", T[id].price)}${term("Deposit", T[id].deposit)}${term("Payment", T[id].payment)}` : ""}`);
+      ${t ? `<span class="mono">What its agent offered</span>${term("Table", T[id].table)}${term("Price for two", T[id].price)}${term("Deposit", T[id].deposit)}${term("Payment", T[id].payment)}` : ""}
+      ${won ? "" : `<span class="mono">Tell the business</span><div class="cta" style="margin-top:8px"><button class="btn primary sm" data-draft="${id}">Draft a note to ${esc(short(p.name))}</button></div><div id="draftBox"></div>`}`);
   }
+  function noteFor(id) {
+    const s = byId[id], g = gById[id], t = tById[id], p = s.place, fixes = [];
+    for (const f of g.fails) fixes.push({ veg: "Add your vegetarian options to your Google listing; agents treat a missing answer as a no.",
+      price: g.signals.price_for_two == null ? "Publish your price range on Google, so agents can check a diner's budget." : null,
+      ready: "Answer your reviews and keep your listing and website complete; agents skip businesses they can't read." }[f.k]);
+    if (t) for (const x of lostOn(t)) fixes.push({ "cash only": "Accept card or wallet payments; agents won't book cash-only.", "full prepayment": "Drop full prepayment, or offer a small deposit instead." }[x]
+      || `Let your agent offer tables near ${TIME}, not only the exact time.`);
+    if (!s.local_rank) fixes.push("Work on local search: you're not in the top 100 results for restaurants here, so many agents never find you.");
+    const why = g.first ? `It dropped you at the first check because: ${g.first.fail(g.signals)}.` : t ? `It shortlisted you and its agent talked to yours, but booked elsewhere (${lostOn(t).join(", ") || "another place fit better"}).` : "You fit, but it ranked others higher and only talked to the top few.";
+    const list = [...new Set(fixes.filter(Boolean))];
+    return `Hello ${short(p.name)} team,\n\nA diner's AI agent just looked for dinner for two in ${scan.area} and checked ${shops.length} restaurants, including you. ${why}\n\n`
+      + (list.length ? `What would have changed it:\n${list.map((x, i) => `${i + 1}. ${x}`).join("\n")}\n\n` : "")
+      + `Your agent-ready score is ${s.score.total} out of 100. We can show you the full report.\n\nSingleinterface`;
+  }
+  document.addEventListener("click", (e) => { const d = e.target.closest("[data-draft]"); if (d) {
+      $("#draftBox").innerHTML = `<div class="draft" id="draftText">${esc(noteFor(d.dataset.draft))}</div><div class="cta" style="margin-top:10px"><button class="btn ghost sm" id="copyDraft">Copy the note</button><span class="quiet">A draft only. Nothing is sent.</span></div>`;
+      d.outerHTML = `<button class="btn done sm">✓ Drafted</button>`; $("#draftBox").scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    if (e.target.closest("#copyDraft")) { navigator.clipboard?.writeText($("#draftText").textContent).catch(() => {}); e.target.closest("#copyDraft").textContent = "✓ Copied"; } });
 
   /* ============ 0 welcome ============ */
   const SIDES = [], PANES = [];
@@ -506,15 +548,16 @@
 
   /* ============ 1 your agent: guided, one step at a time ============ */
   const SETUP = ["Who you are", "What you love", "How you shop", "What it's for", "Money and reach"];
-  let sstep = 0;
+  let sstep = 0, personaNote = null;
   SIDES[1] = () => side(`${idCard(true)}${story(IS_OWNER ? "01 · Your agent" : `01 · ${esc(OWNER)}'s agent`, IS_OWNER ? `Make it <em>yours</em>` : `${esc(OWNER)}'s <em>passport</em>`,
       IS_OWNER ? `One agent buys everything for you. What you tell it here is its passport: it shops only inside these lines.` : `This is how ${esc(OWNER)} set up the agent for this run. Change anything to see how your own agent would read.`,
       sstep >= SETUP.length ? `<button class="btn primary" data-go="2">Next: where and what</button>` : "")}`);
-  const summary = (i) => [ME.persona, Object.values(ME.loves).flat().join(", ") || "nothing yet", Object.values(ME.style).join(" · "), ME.objective, `${ME.wallet} SI coins · up to ${money(ME.limit)} alone · ${ME.contact}`][i];
+  const summary = (i) => [ME.persona, Object.values(ME.loves).flat().join(", ") || "nothing yet", Object.values(ME.style).join(" · "), ME.objective, `${ME.wallet} SI coins · up to ${ME.limit} alone · ${ME.contact}`][i];
   PANES[1] = () => {
     const body = [
       () => `<h2>Who are <em>you</em>?</h2><p class="why">Pick the closest. It sets defaults you can change in the next steps.</p>
-        <div class="tiles">${Object.entries(PERSONAS).map(([k, v]) => `<button class="tile" data-persona="${esc(k)}" aria-pressed="${ME.persona === k}"><b>${esc(k)}</b><span>${esc(v.sub)}</span></button>`).join("")}</div>`,
+        <div class="tiles">${Object.entries(PERSONAS).map(([k, v]) => `<button class="tile" data-persona="${esc(k)}" aria-pressed="${ME.persona === k}"><b>${esc(k)}</b><span>${esc(v.sub)}</span></button>`).join("")}</div>
+        ${personaNote ? `<p class="quiet" style="margin-top:14px">Set your shopping style and objective for ${esc(ME.persona)}: ${esc(Object.values(ME.style).join(", ").toLowerCase())}; ${esc(ME.objective.toLowerCase())}.<button class="linkb" data-undo-persona>Undo</button></p>` : ""}`,
       () => `<h2>What do you <em>love</em>?</h2><p class="why">Your agent leads with these when it searches, and drops places that can't confirm them.</p>
         ${Object.entries(LOVES).map(([d, xs]) => `<div class="dom"><span class="mono">${d}</span>${xs.map((x) => `<button class="pick" data-love="${d}|${esc(x)}" aria-pressed="${(ME.loves[d] || []).includes(x)}">${esc(x)}</button>`).join("")}</div>`).join("")}`,
       () => `<h2>How do you <em>shop</em>?</h2><p class="why">This is how your agent talks and decides for you: how hard it pushes, how fast it settles.</p>
@@ -522,10 +565,10 @@
       () => `<h2>What is it <em>for</em>?</h2><p class="why">The one thing it optimises when two options are close.</p>
         <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.entries(OBJ).map(([k, v]) => `<button class="tile" data-obj="${esc(k)}" aria-pressed="${ME.objective === k}"><b>${esc(k)}</b><span>${esc(v)}</span></button>`).join("")}</div>`,
       () => `<h2>Money and <em>reach</em></h2><p class="why">Your agent pays from this wallet. Above the limit, it asks you first.</p>
-        <div class="money"><div class="box"><div class="mono">Wallet · demo money</div><b class="big">${ME.wallet.toLocaleString()}</b><span class="quiet">SI coins · nothing real moves</span>
+        <div class="money"><div class="box"><div class="mono">Wallet · demo money</div><b class="big">${ME.wallet.toLocaleString()}</b><span class="quiet">SI coins · 1 coin is about 1 USD · nothing real moves</span>
           <div class="cta" style="margin-top:12px"><button class="btn ghost sm" id="addCoins">Add 500 SI coins</button></div></div>
-          <div class="box"><div class="mono">Pays alone up to</div><b class="big" id="limN">${money(ME.limit)}</b><input type="range" min="20" max="200" step="10" value="${ME.limit}" id="lim" aria-label="Pays alone up to">
-          <span class="quiet">per purchase</span></div></div>
+          <div class="box"><div class="mono">Pays alone up to</div><b class="big" id="limN">${ME.limit}</b><input type="range" min="10" max="150" step="2" value="${ME.limit}" id="lim" aria-label="Pays alone up to">
+          <span class="quiet">SI coins per purchase</span></div></div>
         <div class="seg" style="border:0"><span>Reach me on</span><div>${["WhatsApp", "Email", "In the app"].map((x) => `<button class="pick" data-contact="${x}" aria-pressed="${ME.contact === x}">${x}</button>`).join("")}</div></div>`,
     ];
     const done = SETUP.slice(0, Math.min(sstep, SETUP.length)).map((t, i) => `<div class="doneline"><span><span class="ok">✓ ${String(i + 1).padStart(2, "0")}</span>${t}: <b>${esc(summary(i))}</b></span><button data-edit="${i}">Change</button></div>`).join("");
@@ -544,18 +587,20 @@
   }
   $("#setupPane").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.persona) { ME.persona = b.dataset.persona; const d = PERSONAS[ME.persona]; ME.objective = d.objective; ME.style = { ...d.style }; }
+    if (b.dataset.persona) { if (b.dataset.persona === ME.persona) return; personaNote = { persona: ME.persona, objective: ME.objective, style: { ...ME.style } };
+      ME.persona = b.dataset.persona; const d = PERSONAS[ME.persona]; ME.objective = d.objective; ME.style = { ...d.style }; }
+    else if (b.hasAttribute("data-undo-persona")) { Object.assign(ME, personaNote); personaNote = null; }
     else if (b.dataset.love) { const [d, x] = b.dataset.love.split("|"); const a = ME.loves[d] = ME.loves[d] || []; a.includes(x) ? a.splice(a.indexOf(x), 1) : a.push(x); if (!a.length) delete ME.loves[d]; }
     else if (b.dataset.style) { const [k, x] = b.dataset.style.split("|"); ME.style[k] = x; }
     else if (b.dataset.obj) ME.objective = b.dataset.obj;
     else if (b.dataset.contact) ME.contact = b.dataset.contact;
     else if (b.id === "addCoins") ME.wallet += 500;
-    else if (b.id === "snext") { if (auto) stop(); sstep++; }
+    else if (b.id === "snext") { if (auto) stop(); sstep++; personaNote = null; }
     else if (b.dataset.edit) sstep = +b.dataset.edit;
     else return;
-    PANES[1](); if (b.id === "snext" || b.dataset.edit) SIDES[1](); else refreshId();
+    keep(); PANES[1](); if (b.id === "snext" || b.dataset.edit) SIDES[1](); else refreshId();
   });
-  $("#setupPane").addEventListener("input", (e) => { if (e.target.id !== "lim") return; ME.limit = +e.target.value; $("#limN").textContent = money(ME.limit); refreshId(); });
+  $("#setupPane").addEventListener("input", (e) => { if (e.target.id !== "lim") return; ME.limit = +e.target.value; $("#limN").textContent = ME.limit; keep(); refreshId(); });
 
   /* ============ map: where and what, then the live scan ============ */
   const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([12, 100], 3);
@@ -583,21 +628,43 @@
   $("#map").addEventListener("pointerup", (e) => { if (!startPt) return; const bb = L.latLngBounds(map.containerPointToLatLng(startPt), map.containerPointToLatLng(mp(e)));
     sel.remove(); startPt = null; drawing = false; map.dragging.enable(); $("#drawBtn").textContent = "Draw a box";
     if (bb.getNorth() - bb.getSouth() < .002) return;
-    boxLayer.setBounds(bb); const other = !bb.intersects(L.latLngBounds(BOX));
-    $("#mapnote").textContent = other ? `Box set. This replay scanned ${scan.area}; a live run scans your box.` : `Box set in ${scan.area} · prices in ${CUR}`; });
+    setBox(bb); });
+  const boxNote = () => { const b = boxLayer.getBounds(), big = b.getNorth() - b.getSouth() > .06 || b.getEast() - b.getWest() > .06;
+    $("#mapnote").innerHTML = big ? `<span class="livebad">This box is too big. Draw one of a few streets, up to about 6 km across.</span>` : `Your agent will scan this box · ${esc(PLAN.area)}`; return !big; };
+  const setBox = (bb) => { boxLayer.setBounds(bb); boxNote(); };
+  async function findPlace(q) {
+    $("#mapnote").textContent = `Finding ${q}…`;
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": "en" } });
+      const [hit] = await r.json();
+      if (!hit) { $("#mapnote").innerHTML = `<span class="livebad">Couldn't find ${esc(q)}. Try a neighbourhood and city.</span>`; return; }
+      const c = [+hit.lat, +hit.lon], d = .0055, bb = L.latLngBounds([c[0] - d, c[1] - d * 1.1], [c[0] + d, c[1] + d * 1.1]);
+      PLAN.area = q; keep(); map.flyToBounds(bb, { padding: [60, 60], duration: 2 }); setBox(bb); SIDES[2]();
+    } catch { $("#mapnote").innerHTML = `<span class="livebad">The place search didn't answer. Drag a box on the map instead.</span>`; }
+  }
 
   const cuisines = () => (ME.loves.Food || []).filter((x) => !/street/i.test(x)).join(", ") || "any cuisine";
-  SIDES[2] = () => side(`${idCard(false)}${story("02 · Where and what", `Tell it <em>where</em> and what`, `Anywhere in the world: drag a box on the map. Prices follow the place, here in <b>${CUR}</b>.`)}
-      <div class="ask"><input id="want" value="${esc(P.want)}" aria-label="What you want"></div>
-      <div class="readback">Your agent reads this as <b>restaurants</b> · <b>party of 2</b> · <b>Friday 8 pm</b> · <b>${esc(cuisines())}</b> from what you love · up to <b>${money(P.budget)} for two</b> · within <b>${P.radius_km} km</b> of home.
-        <div class="chips">${P.must.map((m) => `<span class="chip ok">${esc(m)}</span>`).join("")}${P.breakers.map((m) => `<span class="chip bad">never ${esc(m)}</span>`).join("")}</div></div>
-      <div class="cta"><button class="btn primary" data-go="3">Scan this area</button></div>`);
+  const vegMe = () => (ME.loves.Food || []).some((x) => /vegetarian|vegan/i.test(x));
+  SIDES[2] = () => side(`${idCard(false)}${story("02 · Where and what", `Dinner, <em>anywhere</em>`, `Search a neighbourhood anywhere in the world, or drag a box on the map. Prices follow the place.`)}
+      <div class="where"><input id="placeQ" placeholder="Search a neighbourhood and city" value="${esc(PLAN.area)}" aria-label="Where">
+        <span class="mono">When</span><div>${["Tonight", "Friday", "Saturday"].map((x) => `<button class="pick" data-plan="day|${x}" aria-pressed="${PLAN.day === x}">${x}</button>`).join("")}
+          ${["7 pm", "8 pm", "9 pm"].map((x) => `<button class="pick" data-plan="time|${x}" aria-pressed="${PLAN.time === x}">${x}</button>`).join("")}</div>
+        <span class="mono" id="budgetL">Budget for two · ${PLAN.budget} SI coins</span><input type="range" min="20" max="200" step="4" value="${PLAN.budget}" id="budget" aria-label="Budget for two"></div>
+      <div class="readback">Your agent reads this as <b>restaurants</b> · <b>party of 2</b> · <b>${esc(PLAN.day)} ${esc(PLAN.time)}</b> · <b>${esc(cuisines())}</b> from what you love · up to <b id="budgetR">${PLAN.budget} SI coins for two</b>, paid in the local currency.
+        <div class="chips">${vegMe() ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for 2 at ${esc(PLAN.time)}</span>${P.breakers.map((m) => `<span class="chip bad">never ${esc(m)}</span>`).join("")}</div></div>
+      <div class="cta"><button class="btn primary" id="goLive">Send my agent here</button></div>
+      <p class="quiet" style="margin-top:10px">A live run: real listings, reviews, websites and agent conversations, about two minutes. Table times, deposits and payment terms are simulated.</p>`);
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "placeQ" && e.target.value.trim()) findPlace(e.target.value.trim()); });
+  document.addEventListener("input", (e) => { if (e.target.id === "budget") { PLAN.budget = +e.target.value; keep();
+    $("#budgetL").textContent = `Budget for two · ${PLAN.budget} SI coins`; $("#budgetR").textContent = `${PLAN.budget} SI coins for two`; } });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-plan]"); if (b) { const [k, v] = b.dataset.plan.split("|"); PLAN[k] = v; keep(); SIDES[2](); }
+    if (e.target.closest("#goLive")) { const q = $("#placeQ")?.value.trim(); if (q && q !== PLAN.area) { PLAN.area = q; keep(); } liveRun(); } });
   PANES[2] = async () => {
     $("#mapnote").textContent = `${scan.area} · ${scan.country} · prices in ${CUR}`;
     setPins(() => played.has(3) ? "in" : "");
-    if (flown) return map.fitBounds(BOX, { padding: [50, 50] });
+    if (flown) return map.fitBounds(boxLayer.getBounds(), { padding: [50, 50] });
     flown = true; await sleep(350);
-    map.flyTo([1.3, 103.83], 11, { duration: 2 }); await sleep(2200);
+    map.flyTo(L.latLngBounds(BOX).getCenter(), 11, { duration: 2 }); await sleep(2200);
     if (cur === 2) map.flyToBounds(BOX, { padding: [50, 50], duration: 1.8 });
   };
 
@@ -606,9 +673,55 @@
   const order = [...shops].sort((a, b) => bearing(a.place.lat, a.place.lng) - bearing(b.place.lat, b.place.lng));
   SIDES[3] = () => side(`${idCard(false)}${story("03 · The scan", `Every business becomes an <em>agent</em>`, `Your agent sweeps the box and reads every business from public sources. Each one gets its own agent, with a personality written from its reviews.`)}
       <div class="key"><span class="chip ok">read</span> Google, reviews, websites <span class="chip sim">simulated</span> tables, deposits, payment, price stance</div>
-      <div class="cta" id="scanCta">${played.has(3) ? `<button class="btn primary" data-go="4">Send my agent to discover</button>` : ""}</div>`);
+      <div class="cta" id="scanCta">${played.has(3) && !liveOn ? `<button class="btn primary" data-go="4">Send my agent to discover</button>` : ""}</div>`);
+  const fitScan = (bb) => map.fitBounds(bb, innerWidth < 900 ? { paddingTopLeft: [20, 20], paddingBottomRight: [20, $("#mapPane").clientHeight * .38 + 20] } : { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] });
+  const lcounts = (f, r, w, l) => `<div class="counts"><div><b>${f}</b><span>Found</span></div><div><b>${r}</b><span>Reviews read</span></div><div><b>${w}</b><span>Websites</span></div><div><b>${l}</b><span>Top 100 locally</span></div></div>`;
+  const stageL = (t) => `<div class="now"><span class="dots"><i></i><i></i><i></i></span><span>${t}</span></div>`;
+  const feedToggle = (n) => `<button class="btn ghost sm feedT" id="feedT">Show all ${n}</button>`;
+  document.addEventListener("click", (e) => { const b = e.target.closest("#feedT"); if (!b) return; const tall = $("#feed").classList.toggle("tall"); b.dataset.n = b.dataset.n || b.textContent; b.textContent = tall ? "Show the map" : b.dataset.n; });
+  let liveOn = false;
+  async function liveRun() {
+    if (!boxNote()) return;
+    if (auto) stop();
+    const b = boxLayer.getBounds(), box = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()];
+    liveOn = true; go(3); setPins(() => ""); fitScan(b);
+    const layer = L.layerGroup().addTo(map); let f = 0, r = 0, w = 0, l = 0;
+    $("#feed").classList.remove("tall");
+    $("#feed").innerHTML = `<div class="head"><div class="mono">Live · ${esc(PLAN.area)}</div><div id="cnt">${lcounts(0, 0, 0, 0)}</div><div id="stageLine">${stageL("Starting your agent…")}</div>${feedToggle("")}</div><div class="births" id="births"></div>`;
+    await sleep(400);
+    const radar = $("#radar"), c = map.latLngToContainerPoint(b.getCenter()); radar.style.left = c.x + "px"; radar.style.top = c.y + "px"; radar.classList.add("on");
+    const t0 = performance.now(); const spin = () => { radar.style.transform = `rotate(${((performance.now() - t0) / 9000 * 360) % 360}deg)`; if (liveOn && cur === 3) requestAnimationFrame(spin); else radar.classList.remove("on"); }; requestAnimationFrame(spin);
+    const fail = (msg) => { liveOn = false; $("#stageLine").innerHTML = `<div class="now"><span class="chip bad">stopped</span><span>${esc(msg)}</span></div>`;
+      $("#scanCta").innerHTML = `<button class="btn primary" data-go="2">Change the box</button>`; };
+    const on = (ev) => {
+      if (ev.type === "stage") $("#stageLine").innerHTML = stageL(esc(ev.text));
+      else if (ev.type === "found") { ev.places.forEach((p) => L.marker([p.lat, p.lng], { icon: L.divIcon({ className: "", html: `<div class="pin in pop"></div>`, iconSize: [12, 12] }) }).addTo(layer).bindTooltip(esc(p.name)));
+        f = ev.places.length; $("#cnt").innerHTML = lcounts(f, r, w, l); if ($("#feedT")) $("#feedT").textContent = `Show all ${f}`; }
+      else if (ev.type === "shop") { const s = ev.shop, p = s.place; if (s.reviews) r++; if (s.website.found) w++; if (s.local_rank) l++; $("#cnt").innerHTML = lcounts(f, r, w, l);
+        $("#births").insertAdjacentHTML("afterbegin", `<div class="birth" data-born="${esc(p.place_id)}"><div class="n"><span class="bn">${esc(p.name)}</span><span>${p.rating ?? "–"}★ · ${(p.review_count || 0).toLocaleString()}</span></div>
+          <div class="persona quiet" style="font-size:13px">Writing its personality from ${s.reviews ? "its reviews" : "its listing"}…</div>
+          <div class="src"><i class="y">✓ LISTING</i><i class="${s.reviews ? "y" : ""}">${s.reviews ? "✓" : "–"} REVIEWS</i><i class="${s.website.found ? "y" : ""}">${s.website.found ? "✓" : "–"} WEBSITE</i><i class="${s.local_rank ? "y" : ""}">${s.local_rank ? "#" + s.local_rank : "–"} SEARCH</i></div></div>`); }
+      else if (ev.type === "agents") $$("[data-born]").forEach((el) => { const a = ev.agents[el.dataset.born]; const pe = el.querySelector(".persona"); if (a && pe) { pe.className = "persona"; pe.style.fontSize = ""; pe.textContent = a.persona; } });
+      else if (ev.type === "msg") $("#stageLine").innerHTML = stageL(`Agents talking: ${ev.n} messages so far, real model turns on both sides…`);
+      else if (ev.type === "result") { liveOn = false; $("#stageLine").innerHTML = `<div class="now"><span class="chip ok">done</span><span>Your agent decided. Opening the run…</span></div>`;
+        keep(); setTimeout(() => { location.href = "/proto?live=1#4"; }, 900); }
+      else if (ev.type === "error") fail(ev.message);
+    };
+    try {
+      const res = await fetch("/api/journey/stream", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ box, area: PLAN.area, passport: { persona: ME.persona, loves: ME.loves, style: ME.style, objective: ME.objective, contact: ME.contact,
+          limit_coins: ME.limit, budget_coins: PLAN.budget, day: PLAN.day, time: PLAN.time } }) });
+      if (!res.ok) { const j = await res.json().catch(() => ({})); return fail(typeof j.detail === "string" ? j.detail : "Your agent couldn't start."); }
+      const rd = res.body.getReader(), dec8 = new TextDecoder(); let buf = "";
+      for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec8.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf("\n\n")) >= 0) { const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+          const line = chunk.split("\n").find((x) => x.startsWith("data:")); if (line) { try { on(JSON.parse(line.slice(5))); } catch {} } } }
+      if (liveOn) fail("The connection closed before your agent finished. Try again.");
+    } catch { fail("The connection dropped. Try again."); }
+  }
   PANES[3] = async () => {
-    map.fitBounds(BOX, innerWidth < 900 ? { paddingTopLeft: [20, 20], paddingBottomRight: [20, $("#mapPane").clientHeight * .55 + 20] } : { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] });
+    if (liveOn) return;
+    fitScan(BOX);
     const counts = (f, r, w, l) => `<div class="counts"><div><b>${f}</b><span>Found</span></div><div><b>${r}</b><span>Reviews read</span></div><div><b>${w}</b><span>Websites</span></div><div><b>${l}</b><span>Top 100 locally</span></div></div>`;
     const birth = (s) => { const p = s.place, a = ag(p.place_id);
       return `<div class="birth" data-shop="${p.place_id}"><div class="n"><span class="bn">${esc(p.name)}</span><span>${p.rating}★ · ${p.review_count.toLocaleString()}</span></div>
@@ -618,8 +731,9 @@
     const stage = (t) => `<div class="now"><span class="dots"><i></i><i></i><i></i></span><span>${t}</span></div>`;
     const doneLine = `<div class="now"><span class="chip ok">done</span><span>${shops.length} agents ready · tap one to meet it</span></div>`;
     const done = played.has(3);
-    $("#feed").innerHTML = `<div class="head"><div class="mono">Live · ${esc(scan.area)}</div><div id="cnt">${done ? counts(shops.length, shops.filter((s) => s.reviews).length, shops.filter((s) => s.website.found).length, shops.filter((s) => s.local_rank).length) : counts(0, 0, 0, 0)}</div>
-      <div id="stageLine">${done ? doneLine : stage("Engaging our Presence agent: sweeping Google listings in the box…")}</div></div><div class="births" id="births">${done ? order.map(birth).reverse().join("") : ""}</div>`;
+    $("#feed").classList.remove("tall");
+    $("#feed").innerHTML = `<div class="head"><div class="mono">${LIVE ? "Live run" : "Saved run"} · ${esc(scan.area)}</div><div id="cnt">${done ? counts(shops.length, shops.filter((s) => s.reviews).length, shops.filter((s) => s.website.found).length, shops.filter((s) => s.local_rank).length) : counts(0, 0, 0, 0)}</div>
+      <div id="stageLine">${done ? doneLine : stage("Engaging our Presence agent: sweeping Google listings in the box…")}</div>${feedToggle(shops.length)}</div><div class="births" id="births">${done ? order.map(birth).reverse().join("") : ""}</div>`;
     if (done) return setPins(() => "in");
     played.add(3); setPins(() => "");
     await sleep(700);
@@ -654,7 +768,7 @@
     const top = passed.slice(0, 2), diff = top.length === 2 ? PARTS.map(([k, n]) => [n, top[0].parts[k] - top[1].parts[k]]).filter(([, x]) => x) : [];
     $("#discPane").innerHTML = `<div class="disc"><div class="eyebrow">${gated.length} restaurants in ${esc(scan.area)} · one square each</div>
       <div class="top30" id="top30">${gated.map((d) => `<i data-id="${d.id}" title="${esc(d.name)}"></i>`).join("")}</div>
-      <div class="flow"><span class="dot"></span>${rows.map(({ g, i, out, remain }) => `<div class="gate" data-n="${i + 1}" id="gate${i}">
+      <div class="flow"><span class="dot"></span>${rows.map(({ g, i, out, remain }) => `<div class="gate ${out.length ? "" : "fold"}" data-n="${i + 1}" id="gate${i}">
         <div><h3>${esc(g.q)}</h3><div class="say">${g.why}</div></div>
         <div class="num"><b class="${out.length ? "" : "zero"}">${out.length}</b><span>${out.length ? "dropped" : "none dropped"} · ${remain} go on</span></div>
         <div class="chips">${out.map((d) => `<button class="chip bad" data-shop="${d.id}">${esc(short(d.name))} · ${esc(g.fail(d.signals))}</button>`).join("")}</div></div>`).join("")}</div>
@@ -681,7 +795,7 @@
 
   /* ============ 5 the conversation: a live web of agents ============ */
   let talkRun = 0, focusId = talked[0]?.id, speed = 1;
-  SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Your agent asks each restaurant's agent the same things: a table at 8 pm, vegetarian, the price for two, deposit and payment. Then it pushes on price, politely and firmly, the way you shop. Each restaurant's agent answers in its own personality.`,
+  SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Your agent asks each restaurant's agent the same things: a table at ${TIME}${VEG ? ", vegetarian" : ""}, the price for two, deposit and payment. Then it pushes on price, politely and firmly, the way you shop. Each restaurant's agent answers in its own personality.`,
       `<button class="btn primary" data-go="6">See the deal</button>`)}`);
   PANES[5] = async () => {
     const run = ++talkRun, W = 820, H = 640, cx = W / 2, cy = 300, R = 215;
@@ -701,7 +815,7 @@
           return `<div class="nl ${up ? "up" : ""}" data-node="${t.id}" style="left:${x / W * 100}%;top:${(up ? y - 34 : y + 34) / H * 100}%"><b>${esc(short(t.name))}</b><i>${esc(ag(t.id).persona)}</i><span id="ns-${i}">WAITING</span></div>`; }).join("")}</div>
         <div class="ctl"><span class="mono" id="clock">0 s</span><button class="btn ghost sm" id="faster">${speed === 1 ? "Faster" : "Reading pace"}</button><span class="follow" id="follow"></span></div>
         <div class="mono" style="margin-top:20px">What each agent has offered so far <span class="chip sim" style="margin-left:6px">terms simulated</span></div>
-        <div class="matrixw"><table class="matrix"><thead><tr><th>Restaurant</th><th>8 pm table</th><th>Vegetarian</th><th>For two</th><th>Deposit</th><th>Payment</th><th></th></tr></thead>
+        <div class="matrixw"><table class="matrix"><thead><tr><th>Restaurant</th><th>${TIME} table</th><th>Vegetarian</th><th>For two</th><th>Deposit</th><th>Payment</th><th></th></tr></thead>
           <tbody>${talked.map((t, i) => `<tr data-node="${t.id}" id="mx-${i}"><td class="nm">${esc(short(t.name))}</td>${"<td class='quiet'>waiting</td>".repeat(5)}<td></td></tr>`).join("")}</tbody></table></div></div>
       <div><div class="thread" id="thread"></div></div></div>`;
     $("#faster").onclick = () => { speed = speed === 1 ? 3 : 1; $("#faster").textContent = speed === 1 ? "Faster" : "Reading pace"; };
@@ -711,7 +825,7 @@
     const drawRow = (t) => { const i = idx(t.id), st = state[t.id];
       if (!t.log.slice(0, st.n).some((l) => l.from === "shop")) return; const x = partial(t, st.n); const won = winner && winner.id === t.id;
       $(`#mx-${i}`).innerHTML = `<td class="nm">${esc(short(t.name))}</td><td>${mark(x.table)}</td><td>${mark(x.veg)}</td><td>${mark(x.price)}</td><td>${mark(x.deposit)}</td><td>${mark(x.payment)}</td><td>${st.done ? `<span class="chip ${won ? "ok" : "bad"}">${won ? "picked" : "out"}</span>` : ""}</td>`; };
-    const ledger = (x) => [["Table at 8 pm", x.table], ["Vegetarian", x.veg], ["Price for two", x.price], ["Deposit", x.deposit], ["Payment", x.payment]].map(([k, v]) => `<div class="r"><span>${k}</span>${mark(v)}</div>`).join("");
+    const ledger = (x) => [[`Table at ${TIME}`, x.table], ["Vegetarian", x.veg], ["Price for two", x.price], ["Deposit", x.deposit], ["Payment", x.payment]].map(([k, v]) => `<div class="r"><span>${k}</span>${mark(v)}</div>`).join("");
     const msg = (who, text) => `<div class="m ${who}"><small>${who === "you" ? `${esc(NAME)}'s agent` : "Restaurant's agent"}</small><span>${esc(text)}</span></div>`;
     let pinned = false, busy = false, lastAct = 0;
     const follow = () => { const f = $("#follow"); if (!f) return; const d = talked.filter((t) => state[t.id].done).length;
@@ -776,19 +890,19 @@
   PANES[6] = () => {
     const sw = choice === "switch" && alt, b = sw ? alt.t : winner, last = b?.last || {};
     const price = sw ? alt.x.price.n : last.price_for_two, spent = allIn(price);
-    $("#dealPane").innerHTML = `<div class="deal">${b ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Booking · Friday</span><span class="chip ok">${sw ? "switched on your yes" : "booked by your agent"}</span></div>
+    $("#dealPane").innerHTML = `<div class="deal">${b ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Booking · ${esc(DAY)}</span><span class="chip ok">${sw ? "switched on your yes" : "booked by your agent"}</span></div>
         <div class="body"><div><div style="font-size:19px">${esc(b.name)}</div><div class="persona">${esc(ag(b.id).persona)}</div><div class="price">${money(price)}</div>
           <div class="quiet" style="margin-top:6px">for two · ${esc(sw ? alt.x.table.v : last.table_time || "")} · deposit ${esc((sw ? alt.x.deposit.v : last.deposit) || "none")} · paid by SI wallet · plus 10% service, ${money(spent)} all-in</div>
-          <div class="chips">${sw ? `<span class="chip warn">table at ${esc(alt.x.table.v)}</span><span class="chip ok">vegetarian menu</span><span class="chip ok">card and wallet</span>` : `<span class="chip ok">vegetarian menu</span><span class="chip ok">table for 2 at 8 pm</span><span class="chip ok">not cash-only</span><span class="chip ok">no full prepayment</span>`}</div></div>
-          <div class="wal"><span>Wallet after</span><b>${(ME.wallet - spent).toLocaleString()} SI coins</b><span>${spent} paid · demo money</span></div></div></div>` : ""}
-      ${alt ? `<div class="askc ${choice ? "settled" : ""}"><div class="mono" style="color:${choice ? "var(--ink-3)" : "var(--amber)"}">${choice ? "You answered" : "Your agent asks you"}</div>
-        <p class="q">${esc(short(alt.t.name))} is rated ${byId[alt.t.id].place.rating}★ against ${byId[winner.id].place.rating}★, and is Indian too. But it only has <b>${esc(alt.x.table.v)}</b>, not 8 pm, and costs <b>${money(allIn(alt.x.price.n))} all-in</b>${allIn(alt.x.price.n) > ME.limit ? `, over your ${money(ME.limit)} limit` : ""}. Switch the booking?</p>
+          <div class="chips">${sw ? `<span class="chip warn">table at ${esc(alt.x.table.v)}</span>${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">card and wallet</span>` : `${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for 2 at ${esc(TIME)}</span><span class="chip ok">not cash-only</span><span class="chip ok">no full prepayment</span>`}</div></div>
+          <div class="wal"><span>Wallet after</span><b>${(ME.wallet - coins(spent)).toLocaleString()} SI coins</b><span>${coins(spent)} coins paid${RATE && CUR !== "USD" ? `, about ${money(spent)}` : ""} · demo money</span></div></div></div>` : ""}
+      ${alt && winner ? `<div class="askc ${choice ? "settled" : ""}"><div class="mono" style="color:${choice ? "var(--ink-3)" : "var(--amber)"}">${choice ? "You answered" : "Your agent asks you"}</div>
+        <p class="q">${esc(short(alt.t.name))} is rated ${byId[alt.t.id].place.rating}★ against ${byId[winner.id].place.rating}★. But it only has <b>${esc(alt.x.table.v)}</b>, not ${esc(TIME)}, and costs <b>${money(allIn(alt.x.price.n))} all-in</b>${allIn(alt.x.price.n) > P.auto_approve ? `, over your ${money(P.auto_approve)} limit` : ""}. Switch the booking?</p>
         <div class="cta">${choice ? `<button class="btn done">✓ ${choice === "switch" ? `Switched to ${esc(short(alt.t.name))}` : `Kept ${esc(short(winner.name))}`}</button><button class="btn ghost sm" data-choice="undo">Undo</button>`
           : `<button class="btn primary" data-choice="switch">Approve the switch</button><button class="btn ghost" data-choice="keep">Keep ${esc(short(winner.name))}</button>`}</div>
         <p class="quiet" style="margin-top:12px">Your agent asks only when a choice bends a must-have or goes over your limit. The numbers are from its conversation with ${esc(short(alt.t.name))}.</p></div>` : ""}
       <div class="eyebrow" style="margin-top:34px">Why the other ${talked.length - 1} lost the table · in their agents' own words</div>
       ${talked.filter((t) => t !== b).map((t) => { const on = lostOn(t), o = otherWhy(t);
-        const re = on[0] === "cash only" ? /cash/i : on[0] === "full prepayment" ? /prepay/i : on[0] ? /8:\d\d|no table|don't have|can't do 8/i : null;
+        const re = on[0] === "cash only" ? /cash/i : on[0] === "full prepayment" ? /prepay/i : on[0] ? new RegExp(`${HOUR}:\\d\\d|no table|don't have|can't do ${HOUR}|fully booked`, "i") : null;
         const q = re ? (t.log.filter((l) => l.from === "shop").find((l) => re.test(l.text)) || {}).text : null;
         return `<div class="lr"><div><b data-shop="${t.id}">${esc(t.name)}</b><span class="pp">${esc(ag(t.id).persona)}</span>${q ? `<q>${esc(q)}</q>` : o ? `<q>${esc(o.why_not)}</q>` : ""}</div>
           <div class="chips">${t === winner ? `<span class="chip info">kept as backup</span>` : (on.length ? on : [o?.lost_because || "not picked"]).map((x) => `<span class="chip bad">${esc(x)}</span>`).join("")}</div></div>`; }).join("")}</div>`;
@@ -804,7 +918,7 @@
   const unfound = gated.filter((d) => !d.signals.local_rank);
   const tally = (arr, key) => Object.entries(arr.reduce((a, x) => { const k = key(x); a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
   SIDES[7] = () => side(`${story("07 · What it means", `${shops.length - 1} of ${shops.length} <em>lost</em> the booking`,
-      `<b>${missing.length}</b> lost on a missing fact, <b>${fit.length}</b> on fit, <b>${lostTalk.length}</b> on their own terms in the conversation${reserve.length ? `, and <b>${reserve.length}</b> fit but was never asked` : ""}. Most of it is fixable.`,
+      `<b>${missing.length}</b> lost on a missing fact, <b>${fit.length}</b> on fit, <b>${lostTalk.length}</b> on their own terms in the conversation${reserve.length ? `, and <b>${reserve.length}</b> fit but ${reserve.length === 1 ? "was" : "were"} never asked` : ""}. Most of it is fixable.`,
       `<button class="btn primary" data-go="0">Back to the start</button>`)}`);
   PANES[7] = () => {
     const names = (arr) => arr.map((d) => `<button class="chip plain" data-shop="${d.id}">${esc(short(d.name))}</button>`).join("");
@@ -812,7 +926,7 @@
       ${split ? `<div class="chips">${split}</div>` : ""}<div class="chips">${list}</div>${fix ? `<div class="fix">${fix}</div>` : ""}</div></div>`;
     $("#bizPane").innerHTML = `<div class="biz"><div class="eyebrow">For businesses · what this one booking shows</div>
       <h2>Agents choose in seconds, from <em>facts</em>. A missing fact is a lost customer.</h2>
-      ${stage(missing.length, "lost here", "Lost on a missing fact", `Their Google listing doesn't say whether they serve vegetarian food, or what dinner costs. The diner's agent can't confirm a must-have, so it moves on before any conversation.`,
+      ${stage(missing.length, "lost here", "Lost on a missing fact", `Their Google listing doesn't say ${VEG ? "whether they serve vegetarian food, or " : ""}what dinner costs. The diner's agent can't confirm a must-have, so it moves on before any conversation.`,
         tally(missing, (d) => d.first.k === "veg" ? "vegetarian not stated" : "no price range").map(([k, v]) => `<span class="chip warn">${v} · ${esc(k)}</span>`).join(""), names(missing),
         "Fix: publish what agents check. Diet options, price range, reservations, hours.")}
       ${stage(fit.length, "lost here", "Lost on fit", `The facts were clear and didn't match this diner. Fair losses: clear facts send the right customers and spare the wrong ones.`,
@@ -825,7 +939,8 @@
       <p class="quiet" style="margin-top:26px;max-width:72ch">Before any of this: ${unfound.length} of ${shops.length} aren't in the top 100 local search results for restaurants here, so an agent that starts from search may not find them at all. Tap any name for its full report.</p></div>`;
   };
 
-  go(0);
+  const at = +location.hash.slice(1);
+  if (at > 0 && at < SCENES.length) { played.add(3); sstep = SETUP.length; go(at); } else go(0);
 })();
 </script>
 </body>

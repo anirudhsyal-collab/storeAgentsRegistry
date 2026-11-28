@@ -1,0 +1,37 @@
+"""The live journey's rules that code holds, not the model."""
+import journey
+
+BOX = (12.97, 77.635, 12.98, 77.645)
+
+
+def shop(pid, low=None, high=None, cur="INR", veg=None, rating=4.4, score=60, ptype="Indian Restaurant"):
+    pr = {"currency": cur, "low": low, "high": high} if (low or high) else None
+    return {"place": {"place_id": pid, "name": pid, "lat": 12.975, "lng": 77.64, "rating": rating, "review_count": 100,
+                      "country": "IN", "price_range": pr, "primary_type": ptype, "attributes": {"serves_vegetarian": veg}},
+            "reviews": {"themes": []}, "website": {"found": True}, "score": {"total": score}, "local_rank": 5}
+
+
+def test_the_person_is_named_never_given_a_pronoun():
+    out = journey.no_pronoun("You buy for Anirudh within his limits; he decides fast and she likes it", "Anirudh")
+    assert " his " not in out and " he " not in out and " she " not in out and "Anirudh's limits" in out
+
+
+def test_price_for_two_uses_the_middle_of_the_range():
+    assert journey.per_two(shop("a", 1, 200)["place"]) == 200      # "INR 1–200" is about 100 a head, not 1
+    assert journey.per_two(shop("b", 30, 40)["place"]) == 70
+    assert journey.per_two(shop("c")["place"]) is None
+
+
+def test_passport_money_follows_the_place_scanned():
+    pp, cur, rate = journey.build_passport({"budget_coins": 30, "limit_coins": 20, "loves": {"Food": ["Italian"]}},
+                                           "Anirudh", BOX, [shop("a", 100, 300)], "Indiranagar")
+    assert cur == "INR" and pp["budget"] == 30 * 84 and pp["auto_approve"] == 20 * 84
+    assert not any("vegetarian" in m for m in pp["must"])         # no diet chosen, no diet must-have
+
+
+def test_vegetarian_is_checked_only_when_the_passport_asks():
+    shops = [shop("unstated", 100, 300, veg=None)]
+    for food, dropped in ((["Vegetarian"], True), (["Italian"], False)):
+        pp, cur, _ = journey.build_passport({"loves": {"Food": food}}, "A", BOX, shops, "X")
+        rows, _ = journey.discover(shops, pp, cur)
+        assert (not rows[0]["passed"]) == dropped

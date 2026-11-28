@@ -21,6 +21,7 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from agents import run_merchant_agent_turn
 import buyer
+import journey
 import scan as scanner
 import sheet
 from llm import SpendMeter, SpendCapReached
@@ -746,6 +747,45 @@ async def scan_stream(body: dict):
             store.unlock("scan")
 
     return StreamingResponse(gen(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+@app.post("/api/journey/stream")
+async def journey_stream(request: Request, body: dict):
+    """A live run of the personal-agent journey in any box: real reads and model turns, simulated terms."""
+    check_daily_cap()
+    try:
+        box = tuple(float(x) for x in body["box"])
+        assert len(box) == 4 and box[0] < box[2] and box[1] < box[3]
+        assert box[2] - box[0] <= 0.06 and box[3] - box[1] <= 0.06
+    except Exception:
+        raise HTTPException(status_code=400, detail="Draw a box of a few streets, up to about 6 km across.")
+    area = str(body.get("area") or "").strip()[:80] or "the area you drew"
+    given = body.get("passport") if isinstance(body.get("passport"), dict) else {}
+    name = ((session_name(request) or "you").split() or ["you"])[0].capitalize()
+    if not store.try_lock("journey", SCAN_TTL_S):
+        raise HTTPException(status_code=409, detail="Another live run is going. Try again in about two minutes.")
+
+    async def gen():
+        meter = SpendMeter()
+        try:
+            async for ev in journey.run(box, area, given, name, meter):
+                if ev["type"] == "result":
+                    store.put("journey:last", {"scan": ev["scan"], "talk": ev["talk"], "by": name, "at": now_iso()})
+                yield sse_event(ev["type"], ev)
+        except SpendCapReached as exc:
+            yield sse_event("error", {"type": "error", "message": f"{exc} Your agent stopped; nothing was paid."})
+        except Exception as exc:
+            yield sse_event("error", {"type": "error", "message": f"Your agent stopped: {exc}"})
+        finally:
+            store.add_spend(today(), meter.dollars)
+            store.unlock("journey")
+
+    return StreamingResponse(gen(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+@app.get("/api/journey/last")
+async def journey_last():
+    return store.get("journey:last") or {}
 
 
 # ---------------------------------------------------------------- runs

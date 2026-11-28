@@ -96,10 +96,11 @@ async def test_closing_a_scan_cancels_its_store_builds(fakes, monkeypatch):
 
 
 async def test_list_price_lookup_retries_a_stale_page_and_labels_it(monkeypatch):
-    from datetime import date
+    from datetime import datetime, timezone
+    today = datetime.now(timezone.utc).date().isoformat()  # the code's clock (UTC); a local date differs near midnight
     asks = []
     replies = iter([{"product": "P", "list_price_inr": 89900, "source_url": "u1", "as_of": "2025-02-01"},
-                    {"product": "P", "list_price_inr": 69900, "source_url": "u2", "as_of": date.today().isoformat()}])
+                    {"product": "P", "list_price_inr": 69900, "source_url": "u2", "as_of": today}])
 
     async def ask(system, prompt, schema, **kw):
         asks.append(prompt)
@@ -107,7 +108,7 @@ async def test_list_price_lookup_retries_a_stale_page_and_labels_it(monkeypatch)
     monkeypatch.setattr(scan, "ask_json", ask)
     res = await scan.lookup_list_price("P", SpendMeter())
     assert len(asks) == 2 and res["list_price_inr"] == 69900 and res["fresh"] is True
-    assert date.today().isoformat() in asks[0]
+    assert today in asks[0]
 
 
 async def test_list_price_still_stale_after_retry_is_kept_but_marked(monkeypatch):
