@@ -437,6 +437,14 @@ def waiting_deal() -> Optional[dict]:
 # ---------------------------------------------------------------- sign-in gate
 
 MIN_SECRET_CHARS = 22  # 128 random bits as URL-safe base64
+
+
+def secret_is_strong(s: str) -> bool:
+    """A hosted secret must look machine-made (secrets.token_urlsafe(16) or longer), never a human phrase:
+    URL-safe characters, both letter cases, and many distinct characters."""
+    import re as _re
+    return (len(s) >= MIN_SECRET_CHARS and bool(_re.fullmatch(r"[A-Za-z0-9_-]+", s))
+            and any(c.isupper() for c in s) and any(c.islower() for c in s) and len(set(s)) >= 14)
 LOGIN_PER_IP, LOGIN_WINDOW_S, LOGIN_PER_HOUR = 8, 900, 60  # wrong passcodes: block per address / slow down overall
 
 
@@ -489,7 +497,7 @@ def session_name(request: Request) -> Optional[str]:
 
 @app.middleware("http")
 async def gate(request: Request, call_next):
-    if os.getenv("VERCEL") and os.getenv("DEMO_PASSCODE") and (not os.getenv("SESSION_SECRET") or len(os.getenv("DEMO_PASSCODE", "")) < MIN_SECRET_CHARS):
+    if os.getenv("VERCEL") and os.getenv("DEMO_PASSCODE") and (not os.getenv("SESSION_SECRET") or not secret_is_strong(os.getenv("DEMO_PASSCODE", ""))):
         return JSONResponse({"detail": "This demo is not configured yet."}, status_code=503)  # never a guessable cookie key
     if not os.getenv("DEMO_PASSCODE"):
         if os.getenv("VERCEL"):  # hosted without a passcode: fail closed, never an open paid demo

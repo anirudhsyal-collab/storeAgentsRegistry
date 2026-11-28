@@ -349,3 +349,11 @@ async def test_hosted_secret_must_be_128_bits(app_env, monkeypatch):
     hosted(monkeypatch, passcode="sixteen-chars-xx-21")   # 19 characters: too short to be unguessable
     async with client() as c:
         assert (await c.get("/api/agent")).status_code == 503
+
+
+def test_hosted_secret_must_look_machine_made():
+    import main
+    assert main.secret_is_strong("Zm9vYmFyLWJhei1xdXV4LTEyMw")
+    assert not main.secret_is_strong("aaaaaaaaaaaaaaaaaaaaaaaaaa")             # long but one letter
+    assert not main.secret_is_strong("amber-anchor-apricot-aspen")             # human words, no capitals
+    assert not main.secret_is_strong("short-Secret-1")
