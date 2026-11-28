@@ -670,7 +670,7 @@ def persist(run: dict) -> None:
 
 
 def emit(run: dict, ev: dict) -> None:
-    ev = {**ev, "seq": len(run["events"])}
+    ev = {**ev, "seq": len(run["events"]), "t": round(time.time(), 2)}  # the finale reads real timings
     run["events"].append(ev)
     persist(run)
     old = run["_changed"]
@@ -835,7 +835,8 @@ async def replay_run(run_id: str):
     run = RUNS.get(run_id) or store.get_run(run_id)
     if not run:
         raise HTTPException(status_code=404, detail="Run not found.")
-    return {"id": run_id, "status": run["status"], "events": [{**e, "replay": True} for e in run.get("events", [])]}
+    return {"id": run_id, "status": run["status"], "created_at": run.get("created_at"), "config": run.get("config"),
+            "events": [{**e, "replay": True} for e in run.get("events", [])]}
 
 
 @app.get("/api/runs/last")

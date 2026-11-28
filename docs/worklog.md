@@ -56,3 +56,11 @@
 12. Fourth review: the right passcode is never blocked by a flood (alert instead); wrong guesses blocked per /24 or /48; passcode now five words + digits (~40 bits); 84 tests pass.
 13. Fifth review, settled at the root: a 128-bit invite secret (hosted refuses shorter); the right secret always works; wrong guesses blocked per /24 or /64; floods alert; invite link fills the secret so a person types only a name; 86 tests pass.
 14. Sixth review: a hosted secret must look machine-made (22+ URL-safe characters, both cases, 14+ distinct); block-before-check not restored, since round 4 showed it locks out the real user; 87 tests pass.
+
+## 2026-11-28 — The page rebuilt as a play in four acts
+1. 01 You: the agent's passport, filled by one sentence; fields stamp in, all editable.
+2. 02 The street: map pins show each shop's agent-ready score; a ranking sits beside the map.
+3. 03 The deal: radar sweep over the map, then a trading floor of live price tickers, then a deal ticket with the signatures.
+4. 04 What it means: measured figures, a labelled estimate for a person, why each shop lost.
+5. Replay plays the real run's own events at real pace, $0; events now carry a timestamp; replay carries the run's passport.
+6. Walked at 1440 and 390: 0 errors, 0 sideways scroll; 89 tests pass.

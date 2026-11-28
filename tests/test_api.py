@@ -357,3 +357,19 @@ def test_hosted_secret_must_look_machine_made():
     assert not main.secret_is_strong("aaaaaaaaaaaaaaaaaaaaaaaaaa")             # long but one letter
     assert not main.secret_is_strong("amber-anchor-apricot-aspen")             # human words, no capitals
     assert not main.secret_is_strong("short-Secret-1")
+
+
+async def test_replay_carries_the_runs_own_passport(app_env):
+    app_env.store.save_run("r8", "done", "2026-11-28T10:00:00Z",
+                           {"id": "r8", "config": {"product": "Galaxy S24 128GB", "cap_inr": 72500}, "events": []})
+    async with client() as c:
+        r = (await c.get("/api/run/r8/events")).json()
+    assert r["config"]["product"] == "Galaxy S24 128GB" and r["created_at"] == "2026-11-28T10:00:00Z"
+
+
+def test_every_event_carries_its_time(app_env):
+    import asyncio, time
+    run = {"id": "r7", "status": "running", "created_at": "2026-11-28T10:00:00Z", "events": [], "_changed": asyncio.Event()}
+    before = time.time()
+    app_env.emit(run, {"type": "step", "text": "a"})
+    assert before - 1 <= run["events"][0]["t"] <= time.time() + 1
