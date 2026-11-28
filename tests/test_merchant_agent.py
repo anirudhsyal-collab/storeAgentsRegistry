@@ -109,6 +109,7 @@ def test_settle_rejects_wrong_kind_wrong_shop_and_reuse():
 
 async def test_seller_remembers_its_own_quote_per_conversation(monkeypatch):
     m = merchant()
+    monkeypatch.setattr(agents, "draw_for_run", lambda *a: {"stock_units": 3, "floor_price": 68000, "state": "simulated"})
     monkeypatch.setattr(agents, "ask_json", fake_model({**BASE, "quote_inr": 70500}))
     await agents.run_merchant_agent_turn(m, "price?", {"ap2MandateType": "IntentMandate"}, context_id="c1")
     monkeypatch.setattr(agents, "ask_json", fake_model({**BASE, "quote_inr": 71900}))
@@ -130,3 +131,25 @@ def test_mandate_key_can_come_from_env(monkeypatch, tmp_path):
     monkeypatch.setenv("DEMO_MANDATE_KEY", "ab" * 32)
     m = mandates.sign("IntentMandate", {"x": 1})
     assert mandates.verify(m) and not (tmp_path / "missing").exists()
+
+
+def test_simulated_shelf_is_drawn_fresh_per_run_and_held_within_it():
+    from scoring import draw_for_run
+    a = draw_for_run("place-1", 74999, 60, "ctx-a")
+    assert a == draw_for_run("place-1", 74999, 60, "ctx-a")                     # one run sees one shelf
+    runs = [draw_for_run("place-1", 74999, 60, f"ctx-{i}") for i in range(40)]
+    assert len({r["stock_units"] for r in runs}) > 3                            # different runs, different shelves
+    assert all(r["floor_price"] <= 74999 and r["state"] == "simulated" for r in runs)
+    strong = [draw_for_run("place-2", 74999, 85, f"ctx-{i}")["terms"] for i in range(40)]
+    assert all(t["gst_invoice"] and t["official_warranty"] for t in strong)      # agent-ready shops keep their promise
+
+
+def test_seller_answers_from_this_runs_shelf():
+    from scoring import draw_for_run
+    m = MerchantKnowledgeBase(slug="s", name="S", zone="Z", address="A", place_id="p9", start_price=70000,
+                              score={"total": 60}, sim={"stock_units": 0, "floor_price": 69000, "quotes": {"x": 1}})
+    view = agents.run_view(m, "ctx-7")
+    drawn = draw_for_run("p9", 70000, 60, "ctx-7")
+    assert view.sim["stock_units"] == drawn["stock_units"] and view.sim["floor_price"] == drawn["floor_price"]
+    assert view.sim["quotes"] == {"x": 1} and m.sim["stock_units"] == 0      # its memory carries over; the record is untouched
+    assert agents.run_view(m, None).sim["stock_units"] == 0                  # no run, no draw

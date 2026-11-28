@@ -78,6 +78,7 @@ def km(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 GENERIC = {"pro", "max", "plus", "ultra", "mini", "lite", "gb", "tb", "5g", "new", "the"}
 FAMILY = {"google": "pixel", "apple": "iphone", "samsung": "galaxy"}
+FAMILIES = ("iphone", "galaxy", "pixel", "oneplus", "redmi", "xiaomi", "vivo", "oppo", "realme", "nothing", "motorola", "iqoo", "poco", "nokia")
 
 
 def _toks(text: str) -> list[str]:
@@ -107,6 +108,9 @@ def product_fit(product: str, catalogue: Optional[dict]) -> tuple[str, str]:
         return "lists", "its website lists it"
     if any(family in t for t in item_toks):
         return "brand", f"lists {family.title()} models; your agent will ask about this one"
+    rivals = [f for f in FAMILIES if f != family and any(f in t for t in item_toks)]
+    if not rivals:  # categories like "Mobiles, Tablets" say nothing about this model: ask
+        return "unknown", "its website names no models; your agent will ask"
     return "other", f"its website shows {', '.join(items[:2])}, no {family.title()}"
 
 

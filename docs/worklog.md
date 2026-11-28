@@ -66,3 +66,9 @@
 6. Walked at 1440 and 390: 0 errors, 0 sideways scroll; 89 tests pass.
 7. Shop names into map tooltips are now escaped (they come from outside listings).
 8. Finale tells a no-deal run straight: 'checked the street', nothing paid, why every shop lost. Real iPhone run-63e30149: 16 s, no seller qualified, $0.0257.
+
+## 2026-11-28 — Live runs: real data where it exists, a fresh simulated shelf where it doesn't
+1. Stock, lowest price and terms are now drawn fresh for every run (seeded by the run, so its replay matches); agent-ready shops (70+) always give GST invoice and warranty.
+2. A shop whose website shows only categories ("Mobiles, Tablets") is now asked, not dropped; only another brand's models drop it.
+3. Free check on the iPhone passport: 13 of 30 shops now pass (was 7); the shortlist leads with both Reliance Digital stores (92, 81).
+4. The drawer says stock, lowest price and terms are simulated fresh every run; 92 tests pass.

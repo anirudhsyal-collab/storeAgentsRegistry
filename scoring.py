@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import random
 from typing import Optional
 
 from sources.places import Place
@@ -109,6 +110,26 @@ def simulate_seller(place_id: str, start_price: int, total_score: Optional[int])
         "terms": simulate_terms(place_id, total_score),
         "state": "simulated",
         "source": "simulated from the store's public data (no public source has live stock or a floor price)",
+    }
+
+
+def draw_for_run(place_id: str, start_price: int, total_score: Optional[int], run_key: str) -> dict:
+    """The shelf for one run: stock, lowest price and terms, which no public source has. Drawn fresh for each run
+    (seeded by the run, so a run and its replay see the same shelf) and labelled simulated.
+    Agent-ready shops (score 70+) always give a GST invoice and official warranty."""
+    rnd = random.Random(int(hashlib.sha256(f"{place_id}|{run_key}".encode()).hexdigest()[:12], 16))
+    score = total_score or 0
+    strong = score >= 70
+    room_pct = max(1, min(6, 1 + round(4 * score / 100) + rnd.choice((-1, 0, 0, 1))))
+    stock = 0 if rnd.random() < (0.1 if strong else 0.2) else rnd.randint(1, 8)
+    return {
+        "stock_units": stock,
+        "room_pct": room_pct,
+        "floor_price": round(start_price * (1 - room_pct / 100)),
+        "terms": {"sealed_box": True, "gst_invoice": strong or rnd.random() < 0.75,
+                  "official_warranty": strong or rnd.random() < 0.8, "mandatory_addons": rnd.random() < 0.12, "state": "simulated"},
+        "state": "simulated",
+        "source": "simulated fresh for each run (no public source has live stock, a floor price or sales terms)",
     }
 
 

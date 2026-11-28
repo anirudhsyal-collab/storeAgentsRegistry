@@ -588,8 +588,8 @@
         <div style="margin-top:18px">${parts}</div>
         <div class="part"><div class="top"><span class="nm">Starting price</span><b style="font-weight:300;font-size:20px">${inr(a.start_price)}</b></div>
           <div class="d">${a.price_state === "measured" ? `<span class="pill ok">measured</span>` : `<span class="pill info">estimated</span>`} ${esc(a.price_source || "")}</div></div>
-        <div class="part"><div class="top"><span class="nm">Stock</span><b style="font-weight:300;font-size:20px">${num(a.sim?.stock_units)}</b></div>
-          <div class="d"><span class="chip sm sim">simulated</span> ${esc(a.sim?.source || "")}</div></div>
+        <div class="part"><div class="top"><span class="nm">Stock, lowest price, terms</span><b style="font-weight:400;font-size:13px;color:var(--ink-2)">fresh every run</b></div>
+          <div class="d"><span class="chip sm sim">simulated</span> No public source has them, so each run draws them again. Its agent answers from that draw.</div></div>
         <div class="cta">${/^https:\/\//.test(a.maps_url || "") ? `<a class="btn ghost" href="${esc(a.maps_url)}" target="_blank" rel="noopener">Open on Google</a>` : ""}
           <a class="btn ghost" href="${esc(a.agent_card_url)}" target="_blank" rel="noopener">Agent card</a></div>`;
     }

@@ -221,3 +221,11 @@ async def test_decision_model_failure_still_brings_offer_to_you(monkeypatch):
     threads = [{"slug": "a", "name": "A", "status": "offer", "best_quote": 71000, "terms": FULL}]
     evs = [e async for e in buyer.finish(waiting_run(), BuyerConfig(), threads, None, SpendMeter())]
     assert evs[-1]["type"] == "escalation" and evs[-1]["winner"]["slug"] == "a"
+
+
+def test_website_showing_only_categories_is_asked_not_dropped():
+    cfg = BuyerConfig(product="iPhone 16 128GB")
+    res = buyer.discover(cfg, [MC("croma", ["Mobiles", "Tablets"]), MC("samsung", ["Galaxy S Series", "Galaxy A55"])], "http://t")
+    rows = {r["slug"]: r for r in res["rows"]}
+    assert rows["croma"]["passed"] is True and rows["croma"]["product_fit"] == "unknown"   # silence is not a no
+    assert rows["samsung"]["passed"] is False                                           # another brand's models is a no
