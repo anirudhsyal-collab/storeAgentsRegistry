@@ -107,3 +107,8 @@
 4. Live at https://agent-market-phi.vercel.app: health ok, 30 shops from Neon, API refuses unsigned calls.
 5. Signed-in replay walk at 1440 and 390: finale, 5 conversations, 0 errors.
 6. Live run run-820aa409 on production ($0.057): 4 offers, bought from Unicorn at ₹66,500 in 26 s.
+
+## 2026-11-28 — Sheet walked on production
+1. On agent-market-phi.vercel.app at 1440 and 390: download, preview, bad row named, apply, saved state; 0 errors.
+2. A sheet shop's drawer shows ₹68,500, stock 4, lowest ₹66,900, GST yes, each marked "your sheet".
+3. Undo twice stepped back to the earlier sheet, then to empty; test figures cleared.
