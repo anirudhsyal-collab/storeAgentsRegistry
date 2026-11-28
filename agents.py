@@ -30,6 +30,10 @@ def run_view(m: MerchantKnowledgeBase, context_id: Optional[str], run_price: Opt
     """The shop as it stands in this run: its real record, priced for this run's product, with the simulated shelf
     drawn for this run."""
     lp = (run_price or {}).get("list_price_inr")
+    asked = (run_price or {}).get("product")
+    if asked:  # our own record of what this run is buying; the shelf drawn below is for this product
+        m = m.model_copy(update={"catalog_items": [asked] + [i for i in m.catalog_items if i != asked],
+                                 "sim": {**m.sim, "asked_product": asked}})
     if lp:  # the run asks for another product than the scan read: its official price is the starting point
         m = m.model_copy(update={"start_price": int(lp), "price_state": "estimated",
                                  "price_source": f"list price of {run_price.get('product')}, read for this run"
@@ -43,6 +47,8 @@ def run_view(m: MerchantKnowledgeBase, context_id: Optional[str], run_price: Opt
 def _private_brief(m: MerchantKnowledgeBase) -> dict:
     return {
         "name": m.name, "address": m.address, "rating": m.rating, "review_count": m.review_count,
+        "product_asked_about": m.sim.get("asked_product"),
+        "stock_and_price_below_are_for": "product_asked_about" if m.sim.get("asked_product") else "what_we_sell",
         "what_we_sell": m.catalog_items, "website_offers": (m.catalogue or {}).get("offers", []),
         "starting_price_inr": m.start_price,
         "price_basis": "our website price" if m.price_state == "measured" else "the official list price (we have not published our own)",

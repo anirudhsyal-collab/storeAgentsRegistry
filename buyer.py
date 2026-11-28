@@ -351,13 +351,18 @@ async def start(run: dict, cfg: BuyerConfig, merchants: list[MerchantKnowledgeBa
                 http: httpx.AsyncClient, meter: SpendMeter, scan_product: Optional[str] = None,
                 list_price_for=None) -> AsyncIterator[dict]:
     run.update({"config": cfg.model_dump(), "context_id": f"ctx-{uuid.uuid4().hex[:8]}", "base_url": base_url})
-    if list_price_for and scan_product and not same_product(cfg.product, scan_product):
-        # shop prices were read for the scanned product; this run is for another, so read its real price once
-        yield {"type": "step", "agent": "Insights", "text": f"Reading today's official price of {cfg.product}…"}
+    differs = bool(scan_product) and not same_product(cfg.product, scan_product)
+    lp = None
+    if list_price_for:
+        # the run's product is pinned for every seller; shop prices were read for the scanned product, so a run
+        # for another product also reads that product's real price once
+        if differs:
+            yield {"type": "step", "agent": "Insights", "text": f"Reading today's price of {cfg.product}…"}
         try:
-            lp = await list_price_for(cfg.product, meter, run["context_id"])
+            lp = await list_price_for(cfg.product, meter, run["context_id"], differs)
         except Exception:
             lp = None
+    if list_price_for and differs:
         src = f"official list price of {cfg.product}, read for this run" if lp else f"no official price found for {cfg.product}"
         merchants = [m.model_copy(update={"start_price": lp, "price_state": "estimated", "price_source": src}) for m in merchants]
         run["pricing"] = {"product": cfg.product, "list_price_inr": lp}

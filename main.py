@@ -786,8 +786,11 @@ def start_background(run: dict, source_factory) -> None:
     run["_task"] = asyncio.create_task(drive(run, source_factory(run["_http"], run["_meter"])))
 
 
-async def list_price_for(product: str, meter: SpendMeter, context_id: str) -> Optional[int]:
-    """Today's official price of a product, read once a day (one web read), and pinned to the run for its sellers."""
+async def list_price_for(product: str, meter: SpendMeter, context_id: str, lookup: bool = True) -> Optional[int]:
+    """Pins the run's product for its sellers; with lookup, also today's price of it, read once a day (one web read)."""
+    if not lookup:
+        store.put(f"ctxprice:{context_id}", {"product": product, "list_price_inr": None})
+        return None
     key = f"listprice:{today()}:{' '.join(buyer._toks(product))}"
     hit = store.get(key)
     if not hit:

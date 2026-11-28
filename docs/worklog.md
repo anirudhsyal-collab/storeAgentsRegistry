@@ -80,3 +80,8 @@
 4. Live proof run-933aa33e ($0.104) bought, but the price page was 647 days old (₹89,900).
 5. The lookup now gives today's date, demands a page within 60 days, retries once, and marks a stale price.
 6. Only fresh prices are cached; 98 tests pass.
+
+## 2026-11-28 — Shop agents know which product their stock is for
+1. Read run-53e4ae10: both Reliance agents refused to quote, because their brief listed only "Mobiles, Tablets".
+2. Every run now pins its product server-side; each seller's brief names it as what its stock and price are for.
+3. The product comes from our run record, never the buyer's message; 99 tests pass.

@@ -161,3 +161,12 @@ def test_seller_prices_from_this_runs_product():
     view = agents.run_view(m, "ctx-7", {"product": "iPhone 16 128GB", "list_price_inr": 69900})
     assert view.start_price == 69900 and view.price_state == "estimated" and view.sim["floor_price"] <= 69900
     assert m.start_price == 74999
+
+
+def test_seller_brief_names_the_runs_product_as_what_its_stock_is_for():
+    m = MerchantKnowledgeBase(slug="s", name="S", zone="Z", address="A", place_id="p9", start_price=69900,
+                              score={"total": 60}, catalog_items=["Mobiles", "Tablets"], sim={})
+    view = agents.run_view(m, "ctx-7", {"product": "iPhone 16 128GB", "list_price_inr": None})
+    brief = agents._private_brief(view)
+    assert view.start_price == 69900                                   # no lookup: the shop's own price stands
+    assert brief["product_asked_about"] == "iPhone 16 128GB" and "iPhone 16 128GB" in brief["what_we_sell"]
