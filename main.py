@@ -776,13 +776,28 @@ async def journey_stream(request: Request, body: dict):
                 yield sse_event(ev["type"], ev)
         except SpendCapReached as exc:
             yield sse_event("error", {"type": "error", "message": f"{exc} Your agent stopped; nothing was paid."})
-        except Exception as exc:
-            yield sse_event("error", {"type": "error", "message": f"Your agent stopped: {exc}"})
+        except Exception as exc:  # the detail stays in the server log; the person gets the plain reason
+            log.exception("live journey failed")
+            yield sse_event("error", {"type": "error", "message": journey_failure(exc)})
         finally:
             store.add_spend(today(), meter.dollars)
             store.unlock("journey")
 
     return StreamingResponse(gen(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+def journey_failure(exc: Exception) -> str:
+    """A plain reason for a stopped live run, without internal detail."""
+    name = type(exc).__name__.lower()
+    if "timeout" in name:
+        why = "a model call took too long to answer"
+    elif "ratelimit" in name or "overloaded" in name:
+        why = "the model service was busy"
+    elif "http" in name or "connect" in name:
+        why = "a listing or review source didn't answer"
+    else:
+        why = "of an internal error"
+    return f"Your agent stopped because {why}. Nothing was paid. Try again in a minute."
 
 
 @app.get("/api/journey/last")

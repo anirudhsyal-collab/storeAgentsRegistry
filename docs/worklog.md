@@ -170,3 +170,4 @@
 15. Day and time are also checked and escaped on the page; a planted-script test passes.
 16. Each live run is capped at $1, and starts only if $1 of the day's cap remains.
 17. Production live run in Shoreditch, London: GBP, booked in 108 s, 0 errors. Tests: 118 pass.
+18. Security review: a stopped live run now logs the error on the server and shows a plain reason, never raw exception text.

@@ -45,3 +45,11 @@ def test_a_passport_keeps_only_known_values():
     assert pp["loves"] == {"Food": ["Indian"]} and pp["style"]["price"] == "Cheapest" and pp["style"]["talk"] in journey.STYLE_OK["talk"]
     assert pp["budget_coins"] == 400 and pp["limit_coins"] == 38
     assert journey.clean_passport("not a dict")["time"] == "8 pm"
+
+
+def test_a_stopped_run_names_the_reason_without_internal_detail():
+    import main
+    class ReadTimeout(Exception): pass
+    msg = main.journey_failure(ReadTimeout("https://api.example/v1?key=SECRET"))
+    assert "took too long" in msg and "SECRET" not in msg and "http" not in msg
+    assert "internal error" in main.journey_failure(KeyError("place_id"))
