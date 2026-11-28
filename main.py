@@ -286,8 +286,9 @@ async def merchant_a2a_rpc(
     t0 = time.perf_counter()
     seller_meter = SpendMeter()
     try:
+        ctx = message_obj.get("contextId")
         llm_result = await run_merchant_agent_turn(merchant, incoming_text, incoming_data, seller_meter,
-                                                   context_id=message_obj.get("contextId"))
+                                                   context_id=ctx, run_price=store.get(f"ctxprice:{ctx}") if ctx else None)
     except Exception as exc:
         return {
             "jsonrpc": "2.0",
@@ -785,6 +786,20 @@ def start_background(run: dict, source_factory) -> None:
     run["_task"] = asyncio.create_task(drive(run, source_factory(run["_http"], run["_meter"])))
 
 
+async def list_price_for(product: str, meter: SpendMeter, context_id: str) -> Optional[int]:
+    """Today's official price of a product, read once a day (one web read), and pinned to the run for its sellers."""
+    key = f"listprice:{today()}:{' '.join(buyer._toks(product))}"
+    hit = store.get(key)
+    if not hit:
+        res = await scanner.lookup_list_price(product, meter)
+        hit = {"product": product, "list_price_inr": res.get("list_price_inr"), "source_url": res.get("source_url"),
+               "as_of": res.get("as_of")}
+        if hit["list_price_inr"]:
+            store.put(key, hit)
+    store.put(f"ctxprice:{context_id}", hit)
+    return hit["list_price_inr"]
+
+
 @app.post("/api/run/stream")
 async def run_stream(request: Request):
     busy = busy_run()
@@ -801,7 +816,9 @@ async def run_stream(request: Request):
            "_changed": asyncio.Event()}
     RUNS[run["id"]] = run
     base = get_base_url(request)
-    start_background(run, lambda http, meter: buyer.start(run, cfg, merchants, base, http, meter))
+    scan_product = (store.latest_scan() or {}).get("product")
+    start_background(run, lambda http, meter: buyer.start(run, cfg, merchants, base, http, meter,
+                                                         scan_product=scan_product, list_price_for=list_price_for))
     emit(run, {"type": "run", "id": run["id"]})
     return StreamingResponse(hold(tail(run, 0), run), media_type="text/event-stream", headers=SSE_HEADERS)
 

@@ -229,3 +229,38 @@ def test_website_showing_only_categories_is_asked_not_dropped():
     rows = {r["slug"]: r for r in res["rows"]}
     assert rows["croma"]["passed"] is True and rows["croma"]["product_fit"] == "unknown"   # silence is not a no
     assert rows["samsung"]["passed"] is False                                           # another brand's models is a no
+
+
+async def _until_discovered(cfg, merchants, **kw):
+    run, out = {"id": "r"}, None
+    async with httpx.AsyncClient() as http:
+        async for ev in buyer.start(run, cfg, merchants, "http://t", http, SpendMeter(), **kw):
+            if ev["type"] == "discovered":
+                out = ev
+                break
+    return run, out
+
+
+async def test_run_for_another_product_prices_every_shop_from_that_products_real_price():
+    calls = []
+
+    async def price_for(product, meter, context_id):
+        calls.append((product, context_id))
+        return 69900
+    ms = [MC("croma", ["Mobiles"]), MC("rel", ["Mobiles"])]
+    for m in ms:
+        m.start_price, m.price_state = 74999, "measured"          # read for the scanned Galaxy, not this iPhone
+    run, ev = await _until_discovered(BuyerConfig(product="iPhone 16 128GB", budget_inr=75000, cap_inr=72000), ms,
+                                      scan_product="Galaxy S24 128GB", list_price_for=price_for)
+    assert calls == [("iPhone 16 128GB", run["context_id"])]
+    assert {r["start_price"] for r in ev["rows"]} == {69900} and {r["price_state"] for r in ev["rows"]} == {"estimated"}
+
+
+async def test_run_for_the_scanned_product_keeps_each_shops_own_price():
+    async def price_for(*a):
+        raise AssertionError("no lookup needed")
+    ms = [MC("croma", ["Mobiles"])]
+    ms[0].start_price = 74999
+    _, ev = await _until_discovered(BuyerConfig(product="Galaxy S24 128GB", budget_inr=80000, cap_inr=76000), ms,
+                                    scan_product="Galaxy S24 128GB", list_price_for=price_for)
+    assert ev["rows"][0]["start_price"] == 74999

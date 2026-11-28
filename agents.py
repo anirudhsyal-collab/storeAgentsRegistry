@@ -26,8 +26,13 @@ REPLY_SCHEMA = {
 }
 
 
-def run_view(m: MerchantKnowledgeBase, context_id: Optional[str]) -> MerchantKnowledgeBase:
-    """The shop as it stands in this run: its real record, with the simulated shelf drawn for this run."""
+def run_view(m: MerchantKnowledgeBase, context_id: Optional[str], run_price: Optional[dict] = None) -> MerchantKnowledgeBase:
+    """The shop as it stands in this run: its real record, priced for this run's product, with the simulated shelf
+    drawn for this run."""
+    lp = (run_price or {}).get("list_price_inr")
+    if lp:  # the run asks for another product than the scan read: its official price is the starting point
+        m = m.model_copy(update={"start_price": int(lp), "price_state": "estimated",
+                                 "price_source": f"official list price of {run_price.get('product')}, read for this run"})
     if not context_id or not m.start_price:
         return m
     drawn = draw_for_run(m.place_id or m.slug, int(m.start_price), (m.score or {}).get("total"), context_id)
@@ -90,11 +95,11 @@ def _settle(m: MerchantKnowledgeBase, data: dict) -> dict:
 
 async def run_merchant_agent_turn(
     m: MerchantKnowledgeBase, incoming_text: str, incoming_data: dict[str, Any], meter: Optional[SpendMeter] = None,
-    context_id: Optional[str] = None,
+    context_id: Optional[str] = None, run_price: Optional[dict] = None,
 ) -> dict[str, Any]:
     meter = meter or SpendMeter()
     kind = incoming_data.get("ap2MandateType", "IntentMandate")
-    live = run_view(m, context_id)
+    live = run_view(m, context_id, run_price)
     if kind == "PaymentMandate":
         out = _settle(live, incoming_data)
         if "used_mandates" in live.sim:  # the shop remembers spent mandates on its own record
@@ -103,7 +108,7 @@ async def run_merchant_agent_turn(
 
     stock = int(live.sim.get("stock_units", 0))
     floor = live.sim.get("floor_price")
-    start = m.start_price
+    start = live.start_price
     out = await ask_json(
         f"You are the sales agent for {m.name}, a shop in {m.zone}, talking to a buyer's agent over the A2A protocol. "
         "Use only the private data below. Never go below lowest_price_we_accept_inr, never promise more units than "
@@ -142,7 +147,7 @@ async def run_merchant_agent_turn(
                 m.sim = {**m.sim, "quotes": dict(list(quotes.items())[-200:])}
         out["terms"] = terms_list(live)  # the shop's terms come from its record, whatever the model wrote
         out["units"] = max(0, min(int(out.get("units") or 0), stock))
-    out["price_state"] = m.price_state
+    out["price_state"] = live.price_state
     out["task_state"] = "rejected" if not out["has_it"] else ("completed" if out.get("final") else "input-required")
     out["spend_usd"] = round(meter.dollars, 5)
     return out

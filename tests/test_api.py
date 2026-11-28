@@ -373,3 +373,20 @@ def test_every_event_carries_its_time(app_env):
     before = time.time()
     app_env.emit(run, {"type": "step", "text": "a"})
     assert before - 1 <= run["events"][0]["t"] <= time.time() + 1
+
+
+async def test_seller_hears_the_runs_price(app_env, monkeypatch):
+    app_env.store.save_merchant(MerchantKnowledgeBase(slug="s2", name="S", zone="Z", address="A", place_id="p",
+                                                      start_price=74999, sim={}))
+    app_env.store.put("ctxprice:c9", {"product": "iPhone 16 128GB", "list_price_inr": 69900})
+    seen = {}
+
+    async def capture(m, text, data, meter, **kw):
+        seen.update(kw)
+        raise RuntimeError("stop here")
+    monkeypatch.setattr(app_env, "run_merchant_agent_turn", capture)
+    rpc = {"jsonrpc": "2.0", "id": "1", "method": "SendMessage",
+           "params": {"message": {"messageId": "m", "role": "ROLE_USER", "contextId": "c9", "parts": [{"text": "price?"}]}}}
+    async with client() as c:
+        await c.post("/agents/s2/a2a", json=rpc)
+    assert seen["run_price"]["list_price_inr"] == 69900

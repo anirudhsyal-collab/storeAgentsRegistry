@@ -153,3 +153,11 @@ def test_seller_answers_from_this_runs_shelf():
     assert view.sim["stock_units"] == drawn["stock_units"] and view.sim["floor_price"] == drawn["floor_price"]
     assert view.sim["quotes"] == {"x": 1} and m.sim["stock_units"] == 0      # its memory carries over; the record is untouched
     assert agents.run_view(m, None).sim["stock_units"] == 0                  # no run, no draw
+
+
+def test_seller_prices_from_this_runs_product():
+    m = MerchantKnowledgeBase(slug="s", name="S", zone="Z", address="A", place_id="p9", start_price=74999,
+                              price_state="measured", score={"total": 60}, sim={})
+    view = agents.run_view(m, "ctx-7", {"product": "iPhone 16 128GB", "list_price_inr": 69900})
+    assert view.start_price == 69900 and view.price_state == "estimated" and view.sim["floor_price"] <= 69900
+    assert m.start_price == 74999
