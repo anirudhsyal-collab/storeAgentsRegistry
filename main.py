@@ -152,6 +152,22 @@ async def serve_css():
     return FileResponse(STATIC_DIR / "si-design.css", media_type="text/css")
 
 
+PROTO_FILES = {"scan.json": "application/json", "talk.json": "application/json"}
+
+
+@app.get("/proto")
+async def serve_proto():
+    """The UX prototype: a real scan and real agent conversations, laid out scene by scene. Behind sign-in."""
+    return FileResponse(STATIC_DIR / "proto" / "index.html")
+
+
+@app.get("/proto/{name}")
+async def serve_proto_file(name: str):
+    if name not in PROTO_FILES:
+        raise HTTPException(status_code=404, detail="Not found.")
+    return FileResponse(STATIC_DIR / "proto" / name, media_type=PROTO_FILES[name])
+
+
 @app.get("/")
 async def serve_ui():
     index_file = STATIC_DIR / "index.html"

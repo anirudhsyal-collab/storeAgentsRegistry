@@ -53,7 +53,7 @@ async def read_reviews(place: Place, limit: int = 40, meter: Optional[SpendMeter
     """None when the service fails; the scan then marks Trust as not scanned for this store."""
     host = os.environ["RAPIDAPI_REVIEWS_HOST"]
     headers = {"x-rapidapi-key": os.environ["RAPIDAPI_KEY"], "x-rapidapi-host": host}
-    params = {"business_id": place.place_id, "limit": limit, "sort_by": "newest", "region": "in", "language": "en"}
+    params = {"business_id": place.place_id, "limit": limit, "sort_by": "newest", "region": (place.country or "in").lower(), "language": "en"}
     try:
         async with httpx.AsyncClient(timeout=40.0) as http:
             resp = await http.get(f"https://{host}/business-reviews-v2", headers=headers, params=params)

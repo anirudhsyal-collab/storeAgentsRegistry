@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Optional
 
 import httpx
@@ -13,7 +13,10 @@ FIELD_MASK = ",".join(
         "places.id", "places.displayName", "places.formattedAddress", "places.location",
         "places.rating", "places.userRatingCount", "places.websiteUri", "places.googleMapsUri",
         "places.businessStatus", "places.nationalPhoneNumber", "places.regularOpeningHours",
-        "places.photos", "nextPageToken",
+        "places.photos", "places.addressComponents", "places.currentOpeningHours", "places.priceLevel",
+        "places.priceRange", "places.primaryTypeDisplayName", "places.servesVegetarianFood", "places.allowsDogs",
+        "places.delivery", "places.takeout", "places.dineIn", "places.reservable", "places.outdoorSeating",
+        "places.goodForGroups", "places.servesBeer", "places.servesWine", "nextPageToken",
     ]
 )
 PAGE_SIZE = 20
@@ -34,13 +37,31 @@ class Place:
     phone: bool
     hours: bool
     open_status: Optional[str]
+    country: Optional[str] = None          # ISO code from Google, e.g. "SG"; drives currency and every regional read
+    open_now: Optional[bool] = None
+    price_level: Optional[str] = None
+    price_range: Optional[dict] = None
+    primary_type: Optional[str] = None
+    attributes: dict = field(default_factory=dict)  # only what Google states; an unstated one is absent, never False
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
+ATTRS = {"servesVegetarianFood": "serves_vegetarian", "allowsDogs": "allows_dogs", "delivery": "delivery",
+         "takeout": "takeout", "dineIn": "dine_in", "reservable": "takes_reservations", "outdoorSeating": "outdoor_seating",
+         "goodForGroups": "good_for_groups", "servesBeer": "serves_beer", "servesWine": "serves_wine"}
+
+
+def _money(m: Optional[dict]) -> Optional[int]:
+    return int(m["units"]) if m and m.get("units") is not None else None
+
+
 def _to_place(p: dict) -> Place:
     loc = p.get("location") or {}
+    country = next((c.get("shortText") for c in p.get("addressComponents") or [] if "country" in (c.get("types") or [])), None)
+    pr = p.get("priceRange") or {}
+    lo, hi = pr.get("startPrice"), pr.get("endPrice")
     return Place(
         place_id=p["id"],
         name=(p.get("displayName") or {}).get("text") or "Unnamed",
@@ -55,6 +76,12 @@ def _to_place(p: dict) -> Place:
         phone=bool(p.get("nationalPhoneNumber")),
         hours=bool(p.get("regularOpeningHours")),
         open_status=p.get("businessStatus"),
+        country=country,
+        open_now=(p.get("currentOpeningHours") or {}).get("openNow"),
+        price_level=(p.get("priceLevel") or "").replace("PRICE_LEVEL_", "").lower() or None,
+        price_range={"currency": (lo or hi or {}).get("currencyCode"), "low": _money(lo), "high": _money(hi)} if (lo or hi) else None,
+        primary_type=(p.get("primaryTypeDisplayName") or {}).get("text"),
+        attributes={v: p[k] for k, v in ATTRS.items() if isinstance(p.get(k), bool)},
     )
 
 

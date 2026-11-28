@@ -46,7 +46,13 @@ def _ok_result(resp: httpx.Response) -> Optional[list]:
     return task.get("result") or []
 
 
-async def read_visibility(category: str, area: str, centre: tuple[float, float]) -> Visibility:
+# Search-volume market codes by country (the volume service's own codes). An unlisted country gets no volume,
+# never another country's.
+MARKETS = {"IN": 2356, "SG": 2702, "US": 2840, "GB": 2826, "AE": 2784, "AU": 2036, "CA": 2124, "MY": 2458,
+           "ID": 2360, "TH": 2764, "PH": 2608, "HK": 2344, "JP": 2392, "DE": 2276, "FR": 2250, "SA": 2682, "NZ": 2554}
+
+
+async def read_visibility(category: str, area: str, centre: tuple[float, float], country: Optional[str] = "IN") -> Visibility:
     keyword = f"{category} near {area}"
     city = area.split()[-1] if area.split() else area
     volume_keywords = [f"{category} near me", f"{category} {city}".lower()]
@@ -65,9 +71,12 @@ async def read_visibility(category: str, area: str, centre: tuple[float, float])
                         vis.rank_by_place[pid] = rank
         except httpx.HTTPError:
             pass
+        market = MARKETS.get((country or "").upper())
         try:
+            if market is None:
+                raise httpx.HTTPError("no search-volume market for this country")
             r = await http.post(VOLUME_URL, headers=_auth(), json=[{
-                "keywords": volume_keywords, "location_code": INDIA, "language_code": "en"}])
+                "keywords": volume_keywords, "location_code": market, "language_code": "en"}])
             result = _ok_result(r)
             if result:
                 vols = [it.get("search_volume") for it in result if isinstance(it.get("search_volume"), int)]

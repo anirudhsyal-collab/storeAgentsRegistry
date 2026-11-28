@@ -114,3 +114,40 @@ def test_private_peer_is_refused():
     assert w.peer_is_public(R("93.184.216.34")) is True
     assert w.peer_is_public(R("169.254.169.254")) is False
     assert w.peer_is_public(R("10.0.0.5")) is False
+
+
+def test_place_carries_country_and_real_attributes():
+    from sources.places import _to_place
+    p = _to_place({"id": "x", "displayName": {"text": "Banana Leaf"}, "formattedAddress": "48 Serangoon Rd, Singapore",
+                   "addressComponents": [{"shortText": "SG", "types": ["country", "political"]}],
+                   "currentOpeningHours": {"openNow": True}, "priceLevel": "PRICE_LEVEL_MODERATE",
+                   "priceRange": {"startPrice": {"currencyCode": "SGD", "units": "20"}, "endPrice": {"currencyCode": "SGD", "units": "30"}},
+                   "servesVegetarianFood": True, "allowsDogs": False, "delivery": True,
+                   "primaryTypeDisplayName": {"text": "Indian Restaurant"}})
+    assert p.country == "SG" and p.open_now is True and p.price_level == "moderate"
+    assert p.price_range == {"currency": "SGD", "low": 20, "high": 30} and p.primary_type == "Indian Restaurant"
+    assert p.attributes == {"serves_vegetarian": True, "allows_dogs": False, "delivery": True}   # unknown ones absent, never guessed False
+
+
+@respx.mock
+async def test_visibility_uses_the_places_country():
+    sent = []
+    respx.post(MAPS_URL).mock(return_value=httpx.Response(200, json=maps_ok()))
+    respx.post(VOLUME_URL).mock(side_effect=lambda req: sent.append(req.content) or httpx.Response(200, json=volume_ok()))
+    await read_visibility("restaurant", "Tiong Bahru Singapore", (1.28, 103.83), country="SG")
+    assert b'"location_code":2702' in sent[0].replace(b" ", b"")
+    sent.clear()
+    v = await read_visibility("restaurant", "Somewhere", (0, 0), country="ZZ")      # unknown country: no volume, not India's
+    assert sent == [] and v.monthly_searches is None
+
+
+@respx.mock
+async def test_reviews_ask_in_the_places_country():
+    seen = {}
+    def cap(req):
+        seen.update(dict(req.url.params))
+        return httpx.Response(200, json={"status": "OK", "data": {"reviews": []}})
+    respx.get(url__regex=r"https://reviews.test/.*").mock(side_effect=cap)
+    p = mk_place(); p.country = "SG"
+    await read_reviews(p)
+    assert seen.get("region") == "sg"

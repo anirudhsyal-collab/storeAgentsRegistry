@@ -118,3 +118,11 @@
 2. Others on the page see "Watch the live run · <name> sent their agent just now" within 10 s.
 3. Pressing Send mid-run joins the run instead of failing.
 4. Three-browser walk: B offered Watch after 7 s, a third joined, both reached the finale; 0 errors; 110 tests pass.
+
+## 2026-11-28 — Redesign prototype at /proto (real scan, real agents)
+1. Made sources country-agnostic: country, open now, price range, stated attributes from Google; search volume per market.
+2. Scanned 30 real Tanjong Pagar restaurants into static/proto/scan.json, $0.0135, kept out of the live market.
+3. scripts/proto_talk.py: discovery in code (30 read, 23 dropped with reasons, 7 passed), terms drawn per restaurant.
+4. Ran 6 real buyer/seller conversations, seller tone from its reviews; Annalakshmi booked at SGD 30; $0.063.
+5. Built static/proto/index.html: welcome CTA, passport, map, scan, discovery, conversation web, deal, business lens.
+6. Walked all 8 scenes at 1440 and 390: 0 errors, no sideways scroll after fixing the header width.

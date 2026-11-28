@@ -1,0 +1,3218 @@
+{
+ "category": "restaurant",
+ "area": "Tanjong Pagar, Singapore",
+ "box": [
+  1.2735,
+  103.8385,
+  1.2835,
+  103.8505
+ ],
+ "country": "SG",
+ "want": "vegetarian Indian dinner for two",
+ "monthly_searches": 1242200,
+ "keyword": "restaurant near Tanjong Pagar, Singapore",
+ "read_at": "2026-11-28T15:28:49+00:00",
+ "spend_usd": 0.0135,
+ "shops": [
+  {
+   "place": {
+    "place_id": "ChIJuScwyhQZ2jERirvNvi2XHAg",
+    "name": "The Buffet Restaurant",
+    "address": "81 Anson Rd, Level 2, Singapore 079908",
+    "lat": 1.2737669999999999,
+    "lng": 103.84503989999999,
+    "rating": 4.6,
+    "review_count": 878,
+    "photo_count": 10,
+    "website": "https://www.millenniumhotels.com/en/singapore/m-hotel-singapore/the-buffet-restaurant/?cid=gplaces-the-buffet-restaurant",
+    "maps_url": "https://maps.google.com/?cid=584508274381798282&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 30,
+     "high": 40
+    },
+    "primary_type": "Halal Restaurant",
+    "attributes": {
+     "allows_dogs": false,
+     "delivery": false,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 2,
+    "last_90d": 40,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 4.5,
+    "themes": [
+     "Attentive, friendly staff praised",
+     "Staff named for great service",
+     "Food quality praised",
+     "Limited food variety"
+    ],
+    "sample": [
+     "Was attended by staff Nazryn. She was very polite.Always smiling and asked if the food was ok or not. Clearing our tables on time as we were with a small table for two so we have space to take other foods. She even gave extra smaller seat to place our bags on . Thank you so much for your great servi",
+     "Had a wonderful high tea dining experience at The Buffet! A special shoutout to Yo-Yo for her exceptional service and genuine hospitality. We were celebrating my mum’s birthday, and Yo-Yo went above and beyond to make the occasion special. Even though the restaurant was already closing, she kindly h",
+     "Otak was nice but spicy. Fried drumlets too hard and salty. Chicken buah keluak no keluak. Laksa not enough coconut milk. Sambal fish flesh was hard and chewy. Steam fish not fresh. Kambing soup very oily. Signature popiah nothing special.",
+     "excellent service and food!",
+     "The dessert (red ruby) a bit tough to chew and ice dispenser for the ice kacang takes a while to dispense. Otherwise, food is good. Ambience is nice and staff are attentive. The cempedak cake was good too."
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Peranakan Buffet",
+     "Nyonya Classics Buffet",
+     "High Tea Buffet",
+     "Dinner Buffet",
+     "Nyonya Noel Buffet",
+     "Nyonya Classics Redefined Buffet"
+    ],
+    "price_for_product": null,
+    "offers": [
+     {
+      "label": "10% off with a minimum dine-in of 4 guests",
+      "savings_inr": 0,
+      "terms": "10% off with a minimum dine-in of 4 guests; prices in SGD, not INR"
+     },
+     {
+      "label": "Exclusive Promo Dinner Buffet",
+      "savings_inr": 0,
+      "terms": "Exclusive Promo Price $46.80 per Adult (Usual Price $58.00 per adult); no INR savings stated"
+     }
+    ],
+    "url": "https://www.millenniumhotels.com/en/singapore/m-hotel-singapore/the-buffet-restaurant/?cid=gplaces-the-buffet-restaurant"
+   },
+   "score": {
+    "total": 63,
+    "parts": {
+     "profile": {
+      "value": 100,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.6★ · 878 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 70,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 40 in 90 days · owner replies 0% · Attentive, friendly staff praised; Staff named for great service; Food quality praised; Limited food variety"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 60,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published · 2 offers"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJU-KRoWwZ2jERdhxf3O42dSs",
+    "name": "Thanying Restaurant",
+    "address": "165 Tanjong Pagar Road #02-00 Amara Hotel, Singapore 088539",
+    "lat": 1.2752280999999999,
+    "lng": 103.8435872,
+    "rating": 4.1,
+    "review_count": 247,
+    "photo_count": 10,
+    "website": "https://www.thanyingrestaurants.com/",
+    "maps_url": "https://maps.google.com/?cid=3131469515433385078&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 50,
+     "high": 90
+    },
+    "primary_type": "Thai Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 12,
+    "last_90d": 7,
+    "owner_reply_rate": 0.85,
+    "avg_rating_read": 4.35,
+    "themes": [
+     "praised food quality and flavor",
+     "attentive friendly service staff",
+     "declining taste and portions recently",
+     "slow service for some dishes"
+    ],
+    "sample": [
+     "何食べてもめちゃくちゃ美味しかった！ご飯もよそってくれます。日本の緑茶もたくさんお湯を出して下さりました。",
+     "We had such a good lunch with friends.what I liked was the Green Thai curry it was rich and comforting, and the mango salad was especially fresh and delicious. Great flavors, relaxed atmosphere, we’d happily come back.",
+     "Food was very good.  Atmosphere was sterile. Bright lights, hard tables, no table cloths. Not many tables for two people.  Food service was the main problem.  My food - soup, rice, stir fry came out okay. My wife's came out 20 minutes later.  She ordered Pad Thai.  I was finished way before she got ",
+     "Albert helped us plan our family lunch, is patient, and providing great service.The food is good and reasonably priced.Highly recommend.",
+     "Bought lunch to celebrate friend's birthday. Ordered 5 dishes including special dish of fried seabass in lotus flowers which are edible. But the better dishes are the fried prawn cakes and sticky rice with mangoes for dessert. Spiciness of green curry chicken is just right as per our request. Total "
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Signature Vegetarian Set Menu",
+     "Tawd Mun Kaopod",
+     "Keow Wahn Ma-Kua-Yaao",
+     "Tao Hoo Som Ros",
+     "Khao Neow Mamuang"
+    ],
+    "price_for_product": null,
+    "offers": [
+     {
+      "label": "20% off a la carte menu with participating DBS/POSB, UOB and OCBC Cards",
+      "savings_inr": 0,
+      "terms": "Enjoy 20% off the a la carte menu with participating DBS/POSB, UOB and OCBC Cards. Website prices are in SGD, not INR, so no rupee savings are stated."
+     }
+    ],
+    "url": "https://www.thanyingrestaurants.com/"
+   },
+   "score": {
+    "total": 61,
+    "parts": {
+     "profile": {
+      "value": 85,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.1★ · 247 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 79,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 7 in 90 days · owner replies 85% · praised food quality and flavor; attentive friendly service staff; declining taste and portions recently; slow service for some dishes"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 60,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "5 products named · no price published · 1 offers"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJW9dJOqEZ2jERBgaxRD3FW00",
+    "name": "Annalakshmi Restaurant",
+    "address": "6A Shenton Wy, #01-03 Downtown Gallery, Singapore 068815",
+    "lat": 1.2766747999999999,
+    "lng": 103.84831919999999,
+    "rating": 4.4,
+    "review_count": 3375,
+    "photo_count": 10,
+    "website": "http://www.annalakshmi.sg/",
+    "maps_url": "https://maps.google.com/?cid=5574265830737249798&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 10,
+     "high": 20
+    },
+    "primary_type": "Indian Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": false,
+     "takeout": false,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": false,
+     "serves_wine": false
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 1,
+    "last_90d": 26,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 4.2,
+    "themes": [
+     "pay-what-you-wish pricing confusion",
+     "authentic homely vegetarian South Indian food",
+     "friendly courteous staff service",
+     "judgmental treatment after low payment"
+    ],
+    "sample": [
+     "Exceptional homely food",
+     "Mr Pradeep provided wonderful excellent impeccable services as he was very , courteous, friendly and professional. He was awesome thank you very much",
+     "I visited this more than once and only this time we were asked to leave by the waiter.The tables were empty and he still asked her to leave. In my previous visits, there were occasions when we had to wait because some tables were hogged by guest who were angmo. So there is no clear reason on why the",
+     "Very good place to have pure authentic vegetarian South Indian style meals. Every time I visit I get complete satisfaction. Food is also affordable for a family. When I think vegetarian food, I think Annalakshmi",
+     "It’s vegetarian only , best place to eat and it’s charity hotel so as per you how much to give but give minimal amount as it’s charity"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Annalakshmi CAFÉ",
+     "Annalakshmi Restaurant"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "http://www.annalakshmi.sg/"
+   },
+   "score": {
+    "total": 56,
+    "parts": {
+     "profile": {
+      "value": 92,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.4★ · 3375 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 67,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 26 in 90 days · owner replies 0% · pay-what-you-wish pricing confusion; authentic homely vegetarian South Indian food; friendly courteous staff service; judgmental treatment after low payment"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "2 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJuScwyhQZ2jERtyWGpD1pVEs",
+    "name": "Hokkaido Sushi",
+    "address": "81 Anson Rd, level 9 m Hotel Singapore, Singapore 079908",
+    "lat": 1.2737669999999999,
+    "lng": 103.84503989999999,
+    "rating": 4.2,
+    "review_count": 1017,
+    "photo_count": 10,
+    "website": "http://www.hokkaidosushi.com.sg/",
+    "maps_url": "https://maps.google.com/?cid=5428079164362466743&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 50,
+     "high": 80
+    },
+    "primary_type": "Sushi Restaurant",
+    "attributes": {
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 20,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 4.325,
+    "themes": [
+     "Fresh, thick-cut sashimi praised",
+     "Friendly and attentive staff",
+     "Good value for buffet price",
+     "Inconsistent quality in later servings"
+    ],
+    "sample": [
+     "Generous portions for sashimi (thick and not thin slices), good service for my family during father's 60th birthday celebration, baby chair provided, worth the travel. Highly recommend!",
+     "Good food and value for money. Fabian was very kind and helpful to us.",
+     "Excellent",
+     "Went to buffet here today. The fooood was so fresh and legittt so good (recommending the Hotate mentai bcs it’s surreal — first time i ever liked scallops!). The salmon sashimi was also damn fresh — i think comparable to the high end ones i’ve tried!! The staff were all alsooo really friendly 🥺 ahhh",
+     "A hidden gem in the CBD area! The quality of the sashimi definitely exceeded my expectations given that it is a buffet. Not the cheapest in terms of pricing but they made up for it with the attentive staff and thick cuts of fresh sashimi. Will definitely return again."
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Japanese buffet dining at Hokkaido Sushi",
+     "Sashimi",
+     "Sushi",
+     "Tempura",
+     "Charcoal Grilled Wagyu Beef",
+     "Aburi Nigiri Sushi"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "http://www.hokkaidosushi.com.sg/"
+   },
+   "score": {
+    "total": 56,
+    "parts": {
+     "profile": {
+      "value": 92,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.2★ · 1017 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 68,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 20 in 90 days · owner replies 0% · Fresh, thick-cut sashimi praised; Friendly and attentive staff; Good value for buffet price; Inconsistent quality in later servings"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJVQ_zFW0Z2jERmvcYiSmIuSk",
+    "name": "Etna Italian Restaurant (Duxton)",
+    "address": "49/50 Duxton Rd, Singapore 089513",
+    "lat": 1.2783225,
+    "lng": 103.8433345,
+    "rating": 4.6,
+    "review_count": 1687,
+    "photo_count": 10,
+    "website": "https://lounge.oddle.me/en_SG/etnaitalianrestaurant",
+    "maps_url": "https://maps.google.com/?cid=3006583938221668250&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": null,
+    "price_range": null,
+    "primary_type": "Italian Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 40,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 4.775,
+    "themes": [
+     "Praise for attentive, friendly service",
+     "Standout crab pasta and linguine granchio",
+     "Staff members singled out by name",
+     "Portions considered small by some"
+    ],
+    "sample": [
+     "love the food. the crab pasta was amazing. Steak is slightly disappointing though in comparison to the pasta. Will be nice if the portion could be larger.  They have suggested red wine to pair with the steak, and i was glad i had decided to go with her recommendation. It was a great experience.",
+     "Posto fantastico, sono stato con degli amici a cena, abbiamo chiesto ad Alex di farci un menù completo e ci ha portato un sacco di ottimi piatti. Mangiare qua è come tornare in Italia!",
+     "Tutto perfetto ed ottimo trattamentoAlex é un grande! Ci ritorneremo presto!",
+     "Excellent place! Italian approved",
+     "Had a good experience. Good service"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://lounge.oddle.me/en_SG/etnaitalianrestaurant"
+   },
+   "score": {
+    "total": 57,
+    "parts": {
+     "profile": {
+      "value": 100,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.6★ · 1687 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 73,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 40 in 90 days · owner replies 0% · Praise for attentive, friendly service; Standout crab pasta and linguine granchio; Staff members singled out by name; Portions considered small by some"
+     },
+     "visibility": {
+      "value": 25,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "#40 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 0,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "no products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": 40
+  },
+  {
+   "place": {
+    "place_id": "ChIJaUlnRQwZ2jERiwbLKSHY6jI",
+    "name": "Pagi Sore Indonesian Restaurant (Family Business in Singapore since 1989)",
+    "address": "Telok Ayer St, #88 - 90, Singapore 048470",
+    "lat": 1.2826195,
+    "lng": 103.84865339999999,
+    "rating": 4.1,
+    "review_count": 632,
+    "photo_count": 10,
+    "website": "https://www.pagi-sore.com/",
+    "maps_url": "https://maps.google.com/?cid=3668982483393382027&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 20,
+     "high": 50
+    },
+    "primary_type": "Indonesian Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": false,
+     "serves_wine": false
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 3,
+    "last_90d": 21,
+    "owner_reply_rate": 0.15,
+    "avg_rating_read": 3.625,
+    "themes": [
+     "authentic flavorful Indonesian food",
+     "friendly attentive service",
+     "poor service and staff attitude",
+     "food quality declining with hygiene issues"
+    ],
+    "sample": [
+     "I miss understanding that this place is the same as the branches at Jakarta. Omg this place is only in SG and so long open in SG. The food is a taste of local Indonesian food. The place near is opposite Telok Ayer MRT, which is very convenient. If you miss Indonesian food you can go and try it. PS i",
+     "very good place and i enjoy the food and the environment here is very nice and families should definitely come here to eat",
+     "Popular restaurant serving delicious Indonesian cuisines.  Been dining here for more than 3 decades. Taste and flavors of dishes remain familiar yet homely.Tried their dine-in set A which comes with:Starter:  Sambal Balacan and Keropok BelinjaMains: Kangkong Belacan, Tahu Telor, Ayam Bali and Ikan O",
+     "Makanan tidak enak, pelayanan juga sangat buruk. Sikap stafnya terlihat sangat palsu dan tidak tulus. Senyumnya hanya di depan saja, tetapi cara mereka melayani pelanggan sangat mengecewakan. Benar-benar pengalaman yang tidak menyenangkan. Tidak sebanding dengan uang yang dikeluarkan. Saya tidak aka",
+     "Really disappointing."
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Tumis Kangkong Belachan",
+     "Ikan Ota Kukus",
+     "Tahu Telor",
+     "Terung Tao Chio",
+     "Udang Mentega"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://www.pagi-sore.com/"
+   },
+   "score": {
+    "total": 55,
+    "parts": {
+     "profile": {
+      "value": 92,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.1★ · 632 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 65,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 21 in 90 days · owner replies 15% · authentic flavorful Indonesian food; friendly attentive service; poor service and staff attitude; food quality declining with hygiene issues"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "5 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJ9XTAjA0Z2jER5SGi41_MyME",
+    "name": "Straits Chinese Nonya Restaurant 土生坊正宗娘惹餐馆 (1953)",
+    "address": "133 Cecil St, #B1-01 Keck Seng Tower, Singapore 069535",
+    "lat": 1.2802561,
+    "lng": 103.8489721,
+    "rating": 4.3,
+    "review_count": 615,
+    "photo_count": 10,
+    "website": "https://www.straitschinese.com/",
+    "maps_url": "https://maps.google.com/?cid=13963635356875235813&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 20,
+     "high": 60
+    },
+    "primary_type": "Chinese Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 23,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 4.475,
+    "themes": [
+     "Friendly, attentive service",
+     "Authentic Nyonya/Peranakan food",
+     "Sago Gula Melaka praised",
+     "Staff explain culture and dishes"
+    ],
+    "sample": [
+     "Delicious and authentic Nonya food, although price was slightly on the higher end. We enjoyed every dish! Setting is good for business lunches.",
+     "Aunty Nancy chia served us the food and she was super friendly and nice, she reminded of my grandma and her recommendation for food were splendid. Will definitely come again",
+     "Wow the food was amazing. My highlight was the Gula Melaka! A real experience. The staff was incredibly welcoming.",
+     "Tried the best sago gula melaka here!! The food was amazing and the service too!!",
+     "The “Sago Gula Melaka” was sooo good! I like the hospitality & the food a lot! Especially that all the food is prepared freshly!"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Nonya 10 (Custom) – 20 pax",
+     "Nonya 8 (Custom) – 20 pax",
+     "Frozen Takeaway",
+     "Ayam Buah Keluak",
+     "Beef Rendang"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://www.straitschinese.com/"
+   },
+   "score": {
+    "total": 57,
+    "parts": {
+     "profile": {
+      "value": 92,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.3★ · 615 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 70,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 23 in 90 days · owner replies 0% · Friendly, attentive service; Authentic Nyonya/Peranakan food; Sago Gula Melaka praised; Staff explain culture and dishes"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "5 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJwRQ-uw0Z2jERtffbY4KMOw4",
+    "name": "No Menu Restaurant",
+    "address": "23 Boon Tat St, Singapore 069621",
+    "lat": 1.2813062000000002,
+    "lng": 103.8485314,
+    "rating": 4.4,
+    "review_count": 1050,
+    "photo_count": 10,
+    "website": "http://www.osvaldo.sg/",
+    "maps_url": "https://maps.google.com/?cid=1025567831805917109&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "Italian Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 3,
+    "last_90d": 17,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 4.575,
+    "themes": [
+     "attentive and warm service",
+     "authentic Italian food quality",
+     "rude or inattentive waitstaff",
+     "tagliatelle ragu praised"
+    ],
+    "sample": [
+     "Passable. Did not leave much of an impression. Food was ok, servers not very attentive.",
+     "If you are wanting to impress ur date or business partners, skip this place. Chances of the waitress dampening the mood will be very high. Simply rude and unprofessional. Did not even bother to ask the guests if we would like to order any non alcoholic drinks. Just emphasised twice that they will be",
+     "Assolutamente strepitoso nel locale, servizio, qualità dei piatti.Devo venire fino a Singapore per un ristorante italiano che mi emozioni d’avvero e ne vale la pena.Absolutely marvellous location, service, quality.I have to fly till Singapore to find an Italian restaurant which really make me emotio",
+     "Thoroughly enjoyed my dinner experience at No Menu! It feels nice to surrender to the chef in true \"Omakase\" style but for it to be Italian fare instead of sushi. Every dish was a hit and I can't remember disliking any plate served. I was pleasantly stuffed by the end of the evening, and thought the",
+     "What a wonderful evening we had at No Menu. The service was fantastic and the food was exquisite. I have been to many Italian restaurants around the world, and this is in the top 3. Thank you, Camilla, for looking after Maria and me. Another reason for us to come back to Singapore."
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "No Menu Italian Restaurant Degustation Menu",
+     "No Menu Italian Restaurant Private Rooms",
+     "No Menu Italian Restaurant Private Chef",
+     "No Menu Italian Restaurant Delivery",
+     "No Menu Italian Restaurant Homemade Pasta",
+     "No Menu Italian Restaurant Wine"
+    ],
+    "price_for_product": null,
+    "offers": [
+     {
+      "label": "Newsletter exclusive offers",
+      "savings_inr": 0,
+      "terms": "Sign up to the newsletter to receive exclusive offers; no specific offer or savings stated."
+     }
+    ],
+    "url": "http://www.osvaldo.sg/"
+   },
+   "score": {
+    "total": 61,
+    "parts": {
+     "profile": {
+      "value": 92,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.4★ · 1050 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 71,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 17 in 90 days · owner replies 0% · attentive and warm service; authentic Italian food quality; rude or inattentive waitstaff; tagliatelle ragu praised"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 60,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published · 1 offers"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJYWuy22wZ2jER0SsGm6Lbbq8",
+    "name": "Teppei Japanese Restaurant",
+    "address": "1 Tras Link, #01-18 Orchid Hotel Singapore, Singapore 078867",
+    "lat": 1.2767220000000001,
+    "lng": 103.84394789999999,
+    "rating": 4.5,
+    "review_count": 918,
+    "photo_count": 10,
+    "website": null,
+    "maps_url": "https://maps.google.com/?cid=12641282695507618769&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "Japanese Restaurant",
+    "attributes": {
+     "serves_vegetarian": false,
+     "allows_dogs": false,
+     "delivery": false,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 14,
+    "last_90d": 5,
+    "owner_reply_rate": 0.075,
+    "avg_rating_read": 4.35,
+    "themes": [
+     "friendly welcoming staff",
+     "fresh high-quality ingredients",
+     "value for money omakase",
+     "uni quality inconsistent"
+    ],
+    "sample": [
+     "Chefs Teppei-San and Jinta are so affable and welcoming at all times! Freshness and originality of each dish is mind blowing, thank you for the culinary delights! Prices are fare at $100+ per omakase of 12 courses or one can opt for Ala carte options.",
+     "It is been awhile since my last visit. But the food is still amazing as always! The eggplant ice cream is very interesting.",
+     "Got the beef tataki at ~$20 after gst and svc charge! Sooo worth!There’s drink, side, soup 🥹Really loved this hidden gem without the omaksake menu~ do go before 12 else long queue",
+     "Just had lunch there. Had the negitoro kaisendon with uni. The miso soup they served was not even warm. The radish side dish was so old that I kept having to spit out the strands. Not a pleasant experience. The uni at the side looked dark and not fresh at all and smelled bad that I did not want to r",
+     "Love the freshness and the pride the cooking crew takes to prep the food. Standard is still as good after all these years:"
+    ]
+   },
+   "website": {
+    "found": false,
+    "reason": "no website on the listing",
+    "items": [],
+    "price_for_product": null,
+    "offers": [],
+    "url": null
+   },
+   "score": {
+    "total": 52,
+    "parts": {
+     "profile": {
+      "value": 95,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.5★ · 918 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 60,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 5 in 90 days · owner replies 8% · friendly welcoming staff; fresh high-quality ingredients; value for money omakase; uni quality inconsistent"
+     },
+     "visibility": {
+      "value": 25,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "#46 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 0,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "no website on the listing"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": 46
+  },
+  {
+   "place": {
+    "place_id": "ChIJaVH6Em0Z2jEReVw-iSTIIIk",
+    "name": "L'Entrecôte Singapore Duxton Hill, The Steak & Fries Bistro",
+    "address": "36 Duxton Hl, Singapore 089614",
+    "lat": 1.2784569,
+    "lng": 103.84279719999999,
+    "rating": 4.2,
+    "review_count": 1181,
+    "photo_count": 10,
+    "website": "https://www.lentrecote.com.sg/",
+    "maps_url": "https://maps.google.com/?cid=9881117641697811577&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": null,
+    "price_range": null,
+    "primary_type": "French Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": true,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 1,
+    "last_90d": 40,
+    "owner_reply_rate": 0.15,
+    "avg_rating_read": 4.475,
+    "themes": [
+     "consistently good steak and fries",
+     "friendly attentive servers",
+     "free flow fries and sauce",
+     "slow bread and wine service"
+    ],
+    "sample": [
+     "📍great location, rather central and easy to access⭐️ good vibes and the servers were attentive and friendlycritiques:1. server said they were going to bring bread our table to have with the escargot and pour our wine bottle, but only brought the bread half an hour later and did not refill the wine f",
+     "Pleasant place. Was able to cater for gluten free. The Burrata was fine and so was the entrecôte steak and chips 🍟 but had it without their signature sauce………which they couldn’t tell us if it had gluten in or not??!! Steak was nicely cooked.",
+     "Nice food good service and free flow fries. The bone marrow is extremely good. Steak was also good. Definitely will be back in future.",
+     "Had our 3rd anniversary here. It was great! Servers were tentive and cheerful. Will com here again!",
+     "Back here after 6 years. Everything stays the same. Equally good!!!"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://www.lentrecote.com.sg/"
+   },
+   "score": {
+    "total": 50,
+    "parts": {
+     "profile": {
+      "value": 92,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.2★ · 1181 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 74,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 40 in 90 days · owner replies 15% · consistently good steak and fries; friendly attentive servers; free flow fries and sauce; slow bread and wine service"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 0,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "no products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJ92OnDigZ2jERtE_LjBsCgL0",
+    "name": "Sushi Katori - Omakase Sushi restaurant Tanjong Pagar",
+    "address": "21 Tg Pagar Rd, #01-03, Singapore 088444",
+    "lat": 1.2795150000000002,
+    "lng": 103.84401030000001,
+    "rating": 4.9,
+    "review_count": 125,
+    "photo_count": 10,
+    "website": "https://sushikatori.com/",
+    "maps_url": "https://maps.google.com/?cid=13654916387536850868&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "Sushi Restaurant",
+    "attributes": {
+     "serves_vegetarian": false,
+     "allows_dogs": false,
+     "delivery": false,
+     "takeout": false,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 4,
+    "last_90d": 7,
+    "owner_reply_rate": 0.975,
+    "avg_rating_read": 4.875,
+    "themes": [
+     "Fresh, high-quality fish and ingredients",
+     "Warm, friendly chefs (Hiro, Katori)",
+     "Relaxed, pleasant atmosphere and decor",
+     "Unforgettable omakase experience"
+    ],
+    "sample": [
+     "Amazing omakase experience! The kamatoro was absolutely incredible, felt like in heaven for a while.Loved the atmosphere too. It’s relaxed and laid-back. You can still comfortably chat, have a laugh, and enjoy the experience without feeling like everything has to be so formal or serious.One of the b",
+     "Unforgettable experience! Pure magic ! Best omakase we have ever tasted.",
+     "Lucky managed to book for lunch. The food is excellent, professional friendly service, pleasant comfortable atmosphere and decor. Would definitely come back.",
+     "Been trying out few omakase restaurants that had been sitting on my list for a while, and Katori turned out to be one of the more enjoyable ones.The experience is very approachable and explanation-heavy, almost like a good introduction to counter-style omakase. There is a slightly tourist-friendly f",
+     "An exceptional omakase lunch in Singapore that feels genuinely authentic. From the moment we arrived, the staff greeted us with remarkable warmth and hospitality. Impeccable fish, masterly craftsmanship, and an unforgettable dining experience."
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Omakase sushi",
+     "Edo-style sushi",
+     "Seasonal set menu",
+     "Lunch Menu",
+     "Dinner Menu",
+     "Beverage Menu"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://sushikatori.com/"
+   },
+   "score": {
+    "total": 64,
+    "parts": {
+     "profile": {
+      "value": 93,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.9★ · 125 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 88,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 7 in 90 days · owner replies 98% · Fresh, high-quality fish and ingredients; Warm, friendly chefs (Hiro, Katori); Relaxed, pleasant atmosphere and decor; Unforgettable omakase experience"
+     },
+     "visibility": {
+      "value": 10,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "#101 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": 101
+  },
+  {
+   "place": {
+    "place_id": "ChIJYWuy22wZ2jERsatPbdPPXQ4",
+    "name": "Hana-hana Japanese Restaurant",
+    "address": "1 Tras Link, #01-17 Orchid Hotel Singapore, Singapore 078867",
+    "lat": 1.2768788,
+    "lng": 103.8438187,
+    "rating": 4.4,
+    "review_count": 349,
+    "photo_count": 10,
+    "website": null,
+    "maps_url": "https://maps.google.com/?cid=1035211996344069041&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 20,
+     "high": 30
+    },
+    "primary_type": "Japanese Restaurant",
+    "attributes": {
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 20,
+    "last_90d": 16,
+    "owner_reply_rate": 0.025,
+    "avg_rating_read": 4.5,
+    "themes": [
+     "Affordable prices and good value for money",
+     "Fresh sashimi and quality kaisendon",
+     "Free tea, miso soup, and radish sides",
+     "Noise and rowdy groups without staff intervention"
+    ],
+    "sample": [
+     "Nov 2026: good food and fast service. Place was a little small and squeezy though. Parts of the floor was also wet and was better if our drinks were refilled. But overall still ok.",
+     "Favorite dinner place, food is great, great prices, great service!",
+     "价格非常实惠的日本餐馆，20新左右就可以吃到海鲜don",
+     "A really good experience!! Highly recommend. Value for money and they surprised me with a candle on dessert for our anniversary! Will definitely come back again",
+     "tiny counter style Japanese spot tucked inside Orchid Hotel, with only about 14 seats. you sit facing the whole kitchen, so you can watch the chefs slicing sashimi and cooking the warm dishes. the staff were really friendly and the vibe was great overall.we ordered the Diced Steak Bara ($17) and Bee"
+    ]
+   },
+   "website": {
+    "found": false,
+    "reason": "no website on the listing",
+    "items": [],
+    "price_for_product": null,
+    "offers": [],
+    "url": null
+   },
+   "score": {
+    "total": 45,
+    "parts": {
+     "profile": {
+      "value": 80,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.4★ · 349 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 71,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 16 in 90 days · owner replies 2% · Affordable prices and good value for money; Fresh sashimi and quality kaisendon; Free tea, miso soup, and radish sides; Noise and rowdy groups without staff intervention"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 0,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "no website on the listing"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJ1x23LOUZ2jERKyDnoUa9HH4",
+    "name": "Gravy Restaurant and Bar",
+    "address": "1 Hoe Chiang Rd, Singapore 089310",
+    "lat": 1.2740302,
+    "lng": 103.8426192,
+    "rating": 4.6,
+    "review_count": 562,
+    "photo_count": 10,
+    "website": "https://www.gravy.sg/",
+    "maps_url": "https://maps.google.com/?cid=9087346259188457515&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 20,
+     "high": 30
+    },
+    "primary_type": "Indian Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 13,
+    "last_90d": 9,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 4.475,
+    "themes": [
+     "praise for mutton and lamb biryani",
+     "tender flavorful meat dishes",
+     "friendly attentive staff and service",
+     "hygiene concerns with shared frying oil"
+    ],
+    "sample": [
+     "This is a great little restaurant in Chinatown. The place is definitely North Indian with staff and customers speaking Hindi. Nice and clean atmosphere. I chose the veg bento of the day which consisted of paneer angaare, dal, rice, naan, papad, small pakora, and little salad. Very reasonably priced ",
+     "Very easy 5 stars for the food. The mutton biryani was delicious! Every bite was steeped in flavour. The gobi manchurian was also yummy. The first round of pappadum arrived soft but they refried them.The outside dining area could do with some cleaning up before the restaurant opens. Cigarette butts ",
+     "Ordered delivery via GrabHyderabadi Chicken: 5 starsChicken is thigh meat and super tender. Sauce is delicious and has some veggies in it I believeVegetarian Bento: 4.5 starsI live nearby and food arrived hot. Dal and veg main was butter paneer, with rice, roti, and a slice of raw cucumber onion car",
+     "Didn’t get to try their food but their Guinness is on point. They need to work on their nett pricing tho hhahaha",
+     "A wonderful dining experience with great food, a welcoming atmosphere, and professional service. Highly recommended."
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Gravy Restaurant & Bar",
+     "Gravy Bistro & Bar",
+     "Paneer Tikka",
+     "Dal Makhni",
+     "Paneer Makhani",
+     "Pindi Chole"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://www.gravy.sg/"
+   },
+   "score": {
+    "total": 58,
+    "parts": {
+     "profile": {
+      "value": 100,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.6★ · 562 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 60,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 9 in 90 days · owner replies 0% · praise for mutton and lamb biryani; tender flavorful meat dishes; friendly attentive staff and service; hygiene concerns with shared frying oil"
+     },
+     "visibility": {
+      "value": 10,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "#96 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": 96
+  },
+  {
+   "place": {
+    "place_id": "ChIJ1UPefHIZ2jERNw75Jntk0oM",
+    "name": "KOK Sen Restaurant",
+    "address": "4 Keong Saik Rd., Singapore 089110",
+    "lat": 1.2794333,
+    "lng": 103.84160969999999,
+    "rating": 4.1,
+    "review_count": 2120,
+    "photo_count": 10,
+    "website": "https://wa.me/6597272533",
+    "maps_url": "https://maps.google.com/?cid=9498765044175408695&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 20,
+     "high": 40
+    },
+    "primary_type": "Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": false
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 40,
+    "owner_reply_rate": 0.05,
+    "avg_rating_read": 3.8,
+    "themes": [
+     "Praised signature Big Prawn Hor Fun",
+     "Strong wok hei and flavourful dishes",
+     "Long waits and slow food service",
+     "Missed orders and unavailable items"
+    ],
+    "sample": [
+     "Old school Zichar. Ordered their famous Hor Fun, Dragon chicken and Claypot Yong Tau Fu. Food is good",
+     "Finally got to try the Big Prawn Hor Fun after seeing so many good reviews about it and it definitely lived up to the hype! I went alone and was lucky enough to get a table straight away without having to wait. The food was so good and the portion was huge. I couldn’t finish it all by myself! You ca",
+     "Some of the dishes was good.  What put this place is a thumb down due to (1) the low ceiling and close table proximity, seating inside is a torture to the ear.  Every table talking at the top of their voices, the echo and sound bounce off is so painful to the ear.  This is I. Additional to the waitr",
+     "I tried beef hor fun and sweet and sour pork. Both taste great",
+     "Waited for over half an hour for a seat and then over another half an hour for food. They delivered some food then removed all of them from our table without explanation. Ppl that came after us already have their food served and are almost done with eating. Food was eventually served over an hour la"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://wa.me/6597272533"
+   },
+   "score": {
+    "total": 49,
+    "parts": {
+     "profile": {
+      "value": 92,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.1★ · 2120 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 64,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 40 in 90 days · owner replies 5% · Praised signature Big Prawn Hor Fun; Strong wok hei and flavourful dishes; Long waits and slow food service; Missed orders and unavailable items"
+     },
+     "visibility": {
+      "value": 10,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "#67 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 0,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "no products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": 67
+  },
+  {
+   "place": {
+    "place_id": "ChIJJcm-KfIZ2jERd1BuMuGODiU",
+    "name": "Cenzo: Australian Italian Restaurant & Bar (Club st)",
+    "address": "81 Club St, Singapore 069449",
+    "lat": 1.2818634,
+    "lng": 103.8458084,
+    "rating": 4.7,
+    "review_count": 1073,
+    "photo_count": 10,
+    "website": "https://www.cenzo.com.sg/",
+    "maps_url": "https://maps.google.com/?cid=2670228726942158967&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": null,
+    "price_range": null,
+    "primary_type": "Italian Restaurant",
+    "attributes": {
+     "allows_dogs": true,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 40,
+    "owner_reply_rate": 0.7,
+    "avg_rating_read": 4.6,
+    "themes": [
+     "Consistently delicious, well-executed pasta and food",
+     "Friendly, attentive staff and service (Simon, Alvin)",
+     "Reservation and seating problems, long waits",
+     "Standout dishes like lobster campanelle and tiramisu"
+    ],
+    "sample": [
+     "Visited Cenzo for their Restaurant Week dinner set to celebrate a birthday, and it was a fantastic experience. Every course hit the mark—from the crab on toast and tuna carpaccio to the tableside cacio e pepe. Upgrading one of our mains to the heritage beef with maitake mushrooms was definitely the ",
+     "Overall delicious, was there for dining week. Great choice.Must try steak",
+     "Back for the second time in two months and Cenzo did not disappoint. We thoroughly enjoyed every course, from the starters to the pastas, meats & desserts. The food was consistently delicious and full of flavour. Looking forward to returning again soon!",
+     "The menu was excellent!-Uni, Crab & Burnt Butter-Jeju Black Pork Tenderloin, Tonnato sauce, Pickled Celery & Fennel-Campanelle, Slipper Lobster, Crab & Chilli-Murry Cod, Pickled Mussels & Tomato-Drew's Tiramisu (Must)Simon and team were proactively checking on the diners, and the Chefs were busy fir",
+     "Decent two course lunch at cenzo. Service and food was good , atmosphere was enjoyable. Thankfully no booking was required on this day"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "CENZO Restaurant dining experience"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://www.cenzo.com.sg/"
+   },
+   "score": {
+    "total": 65,
+    "parts": {
+     "profile": {
+      "value": 100,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.7★ · 1073 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 89,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 40 in 90 days · owner replies 70% · Consistently delicious, well-executed pasta and food; Friendly, attentive staff and service (Simon, Alvin); Reservation and seating problems, long waits; Standout dishes like lobster campanelle and tiramisu"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "1 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJ6fBlRHsZ2jERuDtMge1ovMQ",
+    "name": "Alice Boulangerie & Restaurant - Icon Village",
+    "address": "12 Gopeng St, #01-05/11 Icon Village, Singapore 078877",
+    "lat": 1.2752371,
+    "lng": 103.8444719,
+    "rating": 4.5,
+    "review_count": 1390,
+    "photo_count": 10,
+    "website": "https://www.aliceboulangerie.com.sg/",
+    "maps_url": "https://maps.google.com/?cid=14176321096341273528&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 30,
+     "high": 60
+    },
+    "primary_type": "Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 40,
+    "owner_reply_rate": 0.5,
+    "avg_rating_read": 4.85,
+    "themes": [
+     "attentive friendly service",
+     "Rachel praised repeatedly",
+     "delicious food and desserts",
+     "cozy ambiance for celebrations"
+    ],
+    "sample": [
+     "Great food and great service. I liked the brocolli. Has a good char and zing to it!",
+     "There are so few restaurants these days where you enjoy great cooking and excellent service of staff!We had a wonderful overall dining experience largely due to Rachel. She’s attentive but not pushy, recommends dishes and refills our water quietly and elegantly, never once disrupting our conversatio",
+     "It was a chill Thursday evening, and I'd say it was well spent here. It was our first visit, and Rachel and her team made us feel right at home. Their attention to detail and friendliness, and the care they took to make sure we had a great time, really stood out.The food was delicious, and we'll def",
+     "I got the Truffle Portobello as recommended by the female server (along with a hot americano) and it was absolutely delicious. Perhaps the best mushroom sandwich I have ever had. The bun was nicely toasted just enough, and there was a generous amount of mushrooms and cheese. It tasted very fresh and",
+     "Food was excellent, especially the miso corn. The service was very attentive and warm. Ambience is nice and quiet for a catch up."
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Noël Christmas Cake",
+     "Enchanted",
+     "Squirrel Whole Cake",
+     "Christmas Panettone",
+     "Brandy Fruit Cake",
+     "Christmas Kirsch Madeleines"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://www.aliceboulangerie.com.sg/"
+   },
+   "score": {
+    "total": 64,
+    "parts": {
+     "profile": {
+      "value": 100,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.5★ · 1390 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 85,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 40 in 90 days · owner replies 50% · attentive friendly service; Rachel praised repeatedly; delicious food and desserts; cozy ambiance for celebrations"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJC6Mlw7cZ2jERnNdKs8rpdfc",
+    "name": "Napolizz Italian Restaurant & Bar (Anson House)",
+    "address": "72 Anson Rd, #01-02A, Singapore 079911",
+    "lat": 1.2738376999999999,
+    "lng": 103.8446074,
+    "rating": 4.1,
+    "review_count": 178,
+    "photo_count": 10,
+    "website": "https://napolizz.com.sg/",
+    "maps_url": "https://maps.google.com/?cid=17831415356444039068&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 20,
+     "high": 30
+    },
+    "primary_type": "Italian Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 6,
+    "owner_reply_rate": 0.025,
+    "avg_rating_read": 4.4,
+    "themes": [
+     "Friendly, attentive service",
+     "Thin crispy pizza crust praised",
+     "Generous portions and good value",
+     "Quiet ambience with pleasant live music"
+    ],
+    "sample": [
+     "Hidden gem in the CBD especially on weekends when it's super quiet! Friendly service and piping hot food!",
+     "Unfortunately the food had too much salt for my palate. Otherwise it would have been great.",
+     "Stopped by Napolizz for a late dinner before heading out for drinks and ended up having a really nice meal. They had a promotion where you get a free Margherita pizza with a bottle of wine, which obviously we couldn’t say no to hahaha. Not sure if the promotion runs every day though, so definitely c",
+     "delivery said 1hour but took 2hours to come, terrible service, called the phone number but no one picked up, terrible, such a bad experience in all the times we have ordered",
+     "I used to eat at this restaurant when I worked at this location three years ago. I loved the pizza and pasta. Hence, I am very disappointed that the food tasted different this round. The pizza was most disappointing. The dough was dry and topping was not fresh. It seemed like a re-heated or overnigh"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Pizza",
+     "Pasta",
+     "Appetizers",
+     "Salads",
+     "Dessert",
+     "Combos"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://napolizz.com.sg/"
+   },
+   "score": {
+    "total": 52,
+    "parts": {
+     "profile": {
+      "value": 85,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.1★ · 178 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 60,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 6 in 90 days · owner replies 2% · Friendly, attentive service; Thin crispy pizza crust praised; Generous portions and good value; Quiet ambience with pleasant live music"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJJ8s24l8Z2jERmHd_s9Vxa1s",
+    "name": "Restaurant Fiz",
+    "address": "21 Tg Pagar Rd, #01-01/02 Next to the Fairfield Methodist Church, Singapore 088444",
+    "lat": 1.2796868,
+    "lng": 103.8440099,
+    "rating": 4.9,
+    "review_count": 407,
+    "photo_count": 10,
+    "website": "http://www.restaurantfiz.sg/",
+    "maps_url": "https://maps.google.com/?cid=6587484042612930456&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "Fine Dining Restaurant",
+    "attributes": {
+     "serves_vegetarian": false,
+     "allows_dogs": false,
+     "delivery": false,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 29,
+    "owner_reply_rate": 0.05,
+    "avg_rating_read": 4.875,
+    "themes": [
+     "creative Nusantara and Southeast Asian flavours",
+     "friendly attentive service staff",
+     "food presentation and portions praised",
+     "service inconsistent or disjointed at times"
+    ],
+    "sample": [
+     "We were a group of 6 recently visited the restaurant. At first I was slightly concerned about the privacy but the restaurant reserved private room for us so we could discuss business and personal matters comfortably.Once arrived we were greeted by staffs who were very polite and friendly. The menu w",
+     "The food was absolutely amazing, but the service was even more exceptional! Every dish was thoughtfully curated and beautifully presented, showcasing familiar Southeast Asian flavours in such a creative and refined manner. I especially  loved how the stories and inspirations behind each dish were sh",
+     "Exceptional food and service. Thank you Chef and team for an incredible evening. A must try for an evening meal in Singapore.",
+     "We visited Fiz for a special anniversary dinner spending approximately $830 for three guests, including our 13-year-old son. Unfortunately, the overall experience did not quite meet our expectations especially considering the price point.On a positive note, all three of us absolutely loved the Kudap",
+     "Had a wonderful dinner here. Nice ambience.All the dishes are very good!"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [],
+    "price_for_product": null,
+    "offers": [],
+    "url": "http://www.restaurantfiz.sg/"
+   },
+   "score": {
+    "total": 60,
+    "parts": {
+     "profile": {
+      "value": 93,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.9★ · 407 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 75,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 29 in 90 days · owner replies 5% · creative Nusantara and Southeast Asian flavours; friendly attentive service staff; food presentation and portions praised; service inconsistent or disjointed at times"
+     },
+     "visibility": {
+      "value": 50,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "#11 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 0,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "no products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": 11
+  },
+  {
+   "place": {
+    "place_id": "ChIJLZsA1pgZ2jERtOV1BqqcmK8",
+    "name": "Hachi Restaurant",
+    "address": "10 Hoe Chiang Rd, #01-07 Keppel South Central, Singapore 089315",
+    "lat": 1.2744011,
+    "lng": 103.84255259999999,
+    "rating": 4.6,
+    "review_count": 275,
+    "photo_count": 10,
+    "website": "http://www.hachirestaurant.com/",
+    "maps_url": "https://maps.google.com/?cid=12653035407164171700&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "Japanese Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": false,
+     "takeout": false,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 18,
+    "last_90d": 8,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 4.95,
+    "themes": [
+     "excellent service and friendly staff",
+     "high-quality fresh omakase and sushi",
+     "pricey but worth the quality",
+     "cozy atmosphere and private rooms for groups"
+    ],
+    "sample": [
+     "The food was just okay for me personally. But the service and atmosphere were great, and they have private rooms that are perfect for group dining. It’s pretty pricey compared to a normal restaurant since it’s Omakase.",
+     "食事、サービスは素晴らしかった。ワインリストが少し物足りないが、日本酒のラインナップは十分。窓からの景色はイマイチ。",
+     "Really delicious earnest Japanese food. Every course was made to perfection. Excellent service as well.",
+     "Had a wonderful belated birthday dinner.  The Hachi Omakase in Autumn was amazing and delicious. The food was perfectly prepared and presented in a special way. I especially loved the Chef’s seasonal sashimi selection, steamed kegani hairy crab and the charcoal grilled Wagyu beef. Excellent service ",
+     "Had an unforgettable dining and 🎂 birthday experience, great culinary precision and genuinely uplifting atmosphere. From the moment you walk through the doors, friendly n cheerful service staff n chefs, warm aesthetics and thoughtful layout set a relaxing, happy mood that immediately lets you unwind"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [],
+    "price_for_product": null,
+    "offers": [],
+    "url": "http://www.hachirestaurant.com/"
+   },
+   "score": {
+    "total": 47,
+    "parts": {
+     "profile": {
+      "value": 93,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.6★ · 275 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 65,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 8 in 90 days · owner replies 0% · excellent service and friendly staff; high-quality fresh omakase and sushi; pricey but worth the quality; cozy atmosphere and private rooms for groups"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 0,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "no products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJK-a8X2sZ2jERMDuQGOcyCQg",
+    "name": "Element Restaurant Amara Singapore",
+    "address": "165 Tg Pagar Rd, Level One Amara Singapore, Singapore 088539",
+    "lat": 1.2749177,
+    "lng": 103.8437106,
+    "rating": 4.2,
+    "review_count": 660,
+    "photo_count": 10,
+    "website": "https://singapore.amarahotels.com/dining/element",
+    "maps_url": "https://maps.google.com/?cid=579049995224759088&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 20,
+     "high": 30
+    },
+    "primary_type": "Restaurant",
+    "attributes": {
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 40,
+    "owner_reply_rate": 0.875,
+    "avg_rating_read": 4.05,
+    "themes": [
+     "promotion discounts not honoured",
+     "unexpected price changes at buffet",
+     "fresh seafood praised",
+     "friendly attentive staff"
+    ],
+    "sample": [
+     "I wanted to share my experience as a warning for other diners.I received a WhatsApp promotion from Amara Hotel offering a 50% discount on the dinner buffet at Element. When I arrived today, the staff provided only a 25% reduction via Eatigo rather than honouring the direct offer from the hotel.I avo",
+     "201126 $78++ per pax buffet lunch / Bad! Esp since I booked on 4th Nov for a 20th Nov lunch, via Eatigo for a table of 6 The sample pricing was at $36... when I arrived,  nobody updated me that it was a Festive Lunch at $78++.  How on earth would i know that prices moves just like that.  Another tab",
+     "Great lunch buffet at Element! Fresh seafood, tasty local favorites, and attentive staff who cleared plates promptly. The desserts were a lovely finish. Worth a visit for a midday meal!",
+     "Top notch service and fresh seafood. Love their lobsters and crab legs! Well done to the team for providing us with a pleasant and cosy experience/environment.",
+     "Appreciate the help from Enistine for the special arrangement for tonight’s dinner. Thank you to the team 👍🏻"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Festive Buffet Dinner (Rotation 1)",
+     "Festive Buffet Dinner (Rotation 2)",
+     "Festive Buffet Lunch (Rotation 1)",
+     "Festive Buffet Lunch (Rotation 2)",
+     "Cafe Oriental",
+     "Lobby Bar"
+    ],
+    "price_for_product": null,
+    "offers": [
+     {
+      "label": "A Season Of More",
+      "savings_inr": 0,
+      "terms": "Up to 20% off, breakfast for two, late check-out and a little surprise when you book direct"
+     },
+     {
+      "label": "Tis' the Season to Give",
+      "savings_inr": 0,
+      "terms": "Exquisitely curated Christmas hampers"
+     }
+    ],
+    "url": "https://singapore.amarahotels.com/dining/element"
+   },
+   "score": {
+    "total": 66,
+    "parts": {
+     "profile": {
+      "value": 92,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.2★ · 660 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 87,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 40 in 90 days · owner replies 88% · promotion discounts not honoured; unexpected price changes at buffet; fresh seafood praised; friendly attentive staff"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 60,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published · 2 offers"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJKzxvhMgZ2jERHky9AvuFnNc",
+    "name": "White Bird Restaurant",
+    "address": "182 Cecil St, #02-12 Frasers Tower, Singapore 069547",
+    "lat": 1.2785132000000001,
+    "lng": 103.84733690000002,
+    "rating": 4.8,
+    "review_count": 438,
+    "photo_count": 10,
+    "website": "https://whitebirdrestaurant.com/",
+    "maps_url": "https://maps.google.com/?cid=15536440127650614302&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 40,
+    "owner_reply_rate": 0.975,
+    "avg_rating_read": 4.8,
+    "themes": [
+     "warm and attentive staff",
+     "good value for multi-course meals",
+     "birthday and celebration extras",
+     "tables too close and noisy atmosphere"
+    ],
+    "sample": [
+     "It’s my first time at White Bird and I’m impressed by the service, very friendly staff & this dining felt special and different, pretty homely. The Miyazaki Wagyu A5 thou 😍 And the refreshing osmanthus lychee yuzu dessert 💯",
+     "Very good value for multi-course menus (starting around S$90++), generous portions, warm and attentive staff.​Environment is casual rather than quiet fine dining.​Worth it for an affordable, lively multi-course meal with friendly service.",
+     "We celebrated a friend’s birthday here and were bowled over by the great service and delectable food. Every dish was a hit. They took and printed out a photo for us for free and prepared a longevity udon and extra mochi dessert for the birthday girl. If I have to be nitpick, the last dessert was a t",
+     "Came to celebrate birthday and was at the first seating 1130am. Food was pretty ok. And at the end, the servers sang birthday songs at the various tables who had birthday celebrations. I honestly think the whole place could do better with better music. It’s blasting, spot lights where just shining a",
+     "Portions of the dishes were just nice. Sufficient intervals between dishes. All staff were well versed with the dishes and provided excellent service. Celebrated our anniversary tonight and we got a pretty dessert plate on the house and a lovely pic taken by the staff + signed by the chef!"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "7-element French Omakase"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://whitebirdrestaurant.com/"
+   },
+   "score": {
+    "total": 65,
+    "parts": {
+     "profile": {
+      "value": 93,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.8★ · 438 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 97,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 40 in 90 days · owner replies 98% · warm and attentive staff; good value for multi-course meals; birthday and celebration extras; tables too close and noisy atmosphere"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "1 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJTy0ppOgZ2jERe6fBEYFCvVY",
+    "name": "Coucou Authentic Swiss Restaurant and Bar",
+    "address": "9 Craig Rd, Singapore 089669",
+    "lat": 1.2776437999999999,
+    "lng": 103.842759,
+    "rating": 4.5,
+    "review_count": 937,
+    "photo_count": 10,
+    "website": "http://coucou.sg/",
+    "maps_url": "https://maps.google.com/?cid=6250224979976234875&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 50,
+     "high": 90
+    },
+    "primary_type": "Swiss Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 10,
+    "last_90d": 24,
+    "owner_reply_rate": 0.95,
+    "avg_rating_read": 4.625,
+    "themes": [
+     "Cheese fondue praised as outstanding and authentic",
+     "Friendly, attentive staff and servers",
+     "Birthday and anniversary surprises by staff",
+     "Pricing seen as high for value"
+    ],
+    "sample": [
+     "We love Coucou and have returned twice now, Donna is exceptionally kind and the food is excellent. Eight thumbs up from us all! Do try the spaetzli, which is delicious.",
+     "Excellent food and service! Jason, our server took great care of us",
+     "Malaoff with side salad was surprisingly good. We initially didnt order the salad however we were recommended by the staff and it was a pleasant surprise.Tried their exclusive christmas edition: fondue with truffle which was really delicious. Cheese wasnt too strong and it paired really well with th",
+     "Came here during weekend lunch hour and it was not too crowded. We ordered the croute aux champignons (mushroom toast) for appetiser and it was simply amazing! Highly recommend it for anyone who loves mushrooms, the sauce was super delicious. We also had the original Swiss fondue with steamed vegeta",
+     "For authentic swiss food, this is the place you must visit"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Apero Assiette Valaisanne",
+     "Rösti & Saucisse de Saint-Gall",
+     "Rösti Après-Ski",
+     "Fondue Moitié-Moitié",
+     "La Fondue à Séb",
+     "Emincé de Veau à la Zurichoise"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "http://coucou.sg/"
+   },
+   "score": {
+    "total": 72,
+    "parts": {
+     "profile": {
+      "value": 100,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.5★ · 937 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 95,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 24 in 90 days · owner replies 95% · Cheese fondue praised as outstanding and authentic; Friendly, attentive staff and servers; Birthday and anniversary surprises by staff; Pricing seen as high for value"
+     },
+     "visibility": {
+      "value": 25,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "#33 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": 33
+  },
+  {
+   "place": {
+    "place_id": "ChIJe8_wgHIZ2jERzHYmjtT4fpI",
+    "name": "Esquina",
+    "address": "16 Jiak Chuan Rd, Singapore 089267",
+    "lat": 1.2798595,
+    "lng": 103.8420714,
+    "rating": 4.5,
+    "review_count": 1312,
+    "photo_count": 10,
+    "website": "http://esquina.com.sg/",
+    "maps_url": "https://maps.google.com/?cid=10556148168404661964&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "Spanish Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 3,
+    "last_90d": 40,
+    "owner_reply_rate": 0.7,
+    "avg_rating_read": 4.775,
+    "themes": [
+     "Counter seating watching chefs cook",
+     "Food praised as delicious and high quality",
+     "Friendly, attentive service",
+     "Paella and signature tapas standouts"
+    ],
+    "sample": [
+     "Dinner at Esquina was a real pleasure, and the service was wonderful — always a reason to return.We enjoyed the Padrón peppers, Ibérico ham, croquettes and potatoes, and olives with sardines. The paella was particularly good, and the pork with asparagus made for a satisfying main course. Everything ",
+     "Simply amazing! Had a wonderful dinner here with my bestie last night, and the entire experience was exceptional!The food was absolutely heavenly! We were seated at the bar, which gave us a fantastic front-row view of all the action in the kitchen. It was such a treat watching the chefs work their m",
+     "Had a wonderful dining experience at this modern Spanish tapas bar! 🇪🇸Despite having a relatively small kitchen, it was bustling with activity and constantly serving an endless stream of customers.The food was beautifully presented, and everything we tried tasted just as good as it looked. The Angus",
+     "Dropped by on a Fri night.  Had counter seatings as I didn’t make any prior reservations. Place was packed with outdoor seatings.Nice to watch the kitchen team work like a seamless clockwork… preparing your tapas dishes efficiently.The food here is generally good using quality ingredients.The servic",
+     "烤乳猪很棒（但没什么特别调味，就是简单的烤乳猪），其他tapas点了几个推荐的，味道中等偏上一点，价格中等偏贵一点，整体就还行吧。pealla夹生，甚至我看到都是烤箱烤的米饭，给到一个拉。但是wine by glass选的挺差的，不知道是保存不当还是怎样，味道都很尖锐。"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Spanish and Catalan tapas",
+     "Seabass a la plancha",
+     "Pimientos de Padron",
+     "Wine",
+     "Gift card"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "http://esquina.com.sg/"
+   },
+   "score": {
+    "total": 67,
+    "parts": {
+     "profile": {
+      "value": 100,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.5★ · 1312 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 91,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 40 in 90 days · owner replies 70% · Counter seating watching chefs cook; Food praised as delicious and high quality; Friendly, attentive service; Paella and signature tapas standouts"
+     },
+     "visibility": {
+      "value": 10,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "#57 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "5 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": 57
+  },
+  {
+   "place": {
+    "place_id": "ChIJpc_euAwZ2jER-6AtSZ4spRQ",
+    "name": "The Southbridge Hotel Restaurant and Whiskey Bar",
+    "address": "210 S Bridge Rd, Singapore 058759",
+    "lat": 1.2833702999999999,
+    "lng": 103.84581779999999,
+    "rating": 4.1,
+    "review_count": 1484,
+    "photo_count": 10,
+    "website": "http://www.thesouthbridgehotel.com/",
+    "maps_url": "https://maps.google.com/?cid=1487644310259998971&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": true,
+    "price_level": null,
+    "price_range": null,
+    "primary_type": "Restaurant",
+    "attributes": {
+     "allows_dogs": false,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 7,
+    "last_90d": 2,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 3.5,
+    "themes": [
+     "loud nighttime noise from nearby club",
+     "poor room size and cramped layouts",
+     "no-window or misleading room descriptions",
+     "friendly staff and attentive service"
+    ],
+    "sample": [
+     "Für zwei Nächte gebucht und sind nach der ersten geflüchtet.Lauter Club neben dem Hotel. Am Donnerstag schallte die Musik bis 2 Uhr ins Zimmer und lies keinen Schlaf zu.Auf mehrfache Nachfrage wurde ein Zimmer Wechsel gestattet. Im zweiten Zimmer war die Badezimmer Decke komplett bedeckt mit schwarz",
+     "도심지에 가깝고, 공항접근성도 좋고. 지하철등 대중교통수단을 이용하기 편하다",
+     "好評：1. 有自己獨立的衛浴，空間也比想像中的大。2. 我的房間剛好有窗戶，採光非常好，住起來很舒服。3. 櫃檯人員與房務清潔人員都很親切，會講中文與英文。4. 房間乾淨。5. 飯店地理位置很好，交通與生活機能方便。待改善：1. 電視收訊非常不好，常常沒有訊號。2. 因為樓下是可以看比賽的餐廳，所以如果晚上剛好有比較多的人吃飯看球賽，隔音會比較不好。3. 剛好有一個插座不是這麼靈敏。",
+     "Room with no window, with the bed pushed up against the wall… not just 1 side but 3 sides.",
+     "The name has changed"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Aberfeldy 12 YO",
+     "Beer O'Clock",
+     "Reverse Beer O'Clock",
+     "Draught Beer of the Day",
+     "Breakfast coffee (Americano, Coffee Latte, Flat White, Cappu",
+     "Cocktails (Happy Hour)"
+    ],
+    "price_for_product": null,
+    "offers": [
+     {
+      "label": "Aberfeldy 12 YO Terra special deal (One bottle)",
+      "savings_inr": 0,
+      "terms": "One bottle $128.8; Twins $198.8 (prices stated in $, not INR)"
+     },
+     {
+      "label": "Beer O'Clock Regular Promotion",
+      "savings_inr": 0,
+      "terms": "11AM–5PM: $5; 5PM–6PM: $6; 6PM–7PM: $7; 7PM–8PM: $8"
+     },
+     {
+      "label": "Reverse Beer O'Clock",
+      "savings_inr": 0,
+      "terms": "8PM–12AM: $7"
+     },
+     {
+      "label": "Breakfast promotion",
+      "savings_inr": 0,
+      "terms": "Until 11:30 AM daily; purchase any breakfast item and get 1 FREE coffee (Americano, Coffee Latte, Flat White, Cappuccino)"
+     }
+    ],
+    "url": "http://www.thesouthbridgehotel.com/"
+   },
+   "score": {
+    "total": 52,
+    "parts": {
+     "profile": {
+      "value": 92,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.1★ · 1484 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 43,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 2 in 90 days · owner replies 0% · loud nighttime noise from nearby club; poor room size and cramped layouts; no-window or misleading room descriptions; friendly staff and attentive service"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 60,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published · 4 offers"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJp2UFL20Z2jERJC_y2icO1kg",
+    "name": "Fleur De Sel Le Restaurant",
+    "address": "64 Tras St, Singapore 079003",
+    "lat": 1.2777778,
+    "lng": 103.8441667,
+    "rating": 4.5,
+    "review_count": 348,
+    "photo_count": 10,
+    "website": "http://www.fleurdesel.com.sg/",
+    "maps_url": "https://maps.google.com/?cid=5248397980086710052&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "French Restaurant",
+    "attributes": {
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 3,
+    "last_90d": 4,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 4.425,
+    "themes": [
+     "praise for food quality and fresh French cuisine",
+     "friendly, professional, attentive service",
+     "warm, elegant ambience and atmosphere",
+     "complaints about set menu limits and dry dishes"
+    ],
+    "sample": [
+     "ร้านอาหารชื่อ \"Fleur de Sel\" (แปลว่าดอกเกลือในภาษาฝรั่งเศส) มีอยู่หลายแห่งทั้งในสิงคโปร์ ฝรั่งเศส และประเทศอื่นๆ  ร้านอาหารฝรั่งเศสสมัยใหม่ในย่าน CBD ของเชฟ Alexandre Lozachmeur ที่ได้รับการแนะนำใน MICHELIN Guide บรรยากาศอบอุ่น มีครัวเปิดและบาร์    มีเมนูเซ็ตมื้อกลางวันและมื้อค่ำ (เซ็ตดินเนอร์ประมาณ",
+     "Very nice french restaurant, good causine, friendly and professional staff. Can recommend for a business and private dinner.",
+     "I went there few days ago and can’t say I had a great time. Food for me was not super exciting. Definitely no wahoo factor ! Your typical French food and a super high price .  The best thing was definitely the foie gras , rest lacked of je ne sais quoi ! Also terrible wine list . The affordable bott",
+     "Delicious food and wine and great service!I fully recommend.",
+     "Had the dinner set menu (Fleur De Sel + Degustation).While I enjoyed several of the dishes, the overall experience fell short of my expectations.Main disappointment was the main course, the slow-cooked venison, which was quite dry and chewy.On a positive note, both service and atmosphere were great."
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Fleur De Sel"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "http://www.fleurdesel.com.sg/"
+   },
+   "score": {
+    "total": 59,
+    "parts": {
+     "profile": {
+      "value": 93,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.5★ · 348 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 59,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 4 in 90 days · owner replies 0% · praise for food quality and fresh French cuisine; friendly, professional, attentive service; warm, elegant ambience and atmosphere; complaints about set menu limits and dry dishes"
+     },
+     "visibility": {
+      "value": 25,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "#39 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "1 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": 39
+  },
+  {
+   "place": {
+    "place_id": "ChIJgwJlSXMZ2jERGrsN1WJyQjs",
+    "name": "Chinatown Seafood Restaurant",
+    "address": "2 Trengganu St, Singapore 058456",
+    "lat": 1.2833668000000003,
+    "lng": 103.8443466,
+    "rating": 3.9,
+    "review_count": 1717,
+    "photo_count": 10,
+    "website": "https://chinatown.sg/dine/chinatown-seafood-restaurant/",
+    "maps_url": "https://maps.google.com/?cid=4270101165507459866&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": false,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 20,
+     "high": 70
+    },
+    "primary_type": "Seafood Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": false,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 1,
+    "last_90d": 32,
+    "owner_reply_rate": 0.25,
+    "avg_rating_read": 3.625,
+    "themes": [
+     "rude or unhelpful staff",
+     "high prices and service charges",
+     "good chilli crab and seafood",
+     "tourist trap in Chinatown"
+    ],
+    "sample": [
+     "Nice roadside experience, good came quickly. I ordered Singapore noodles in Singapore and they were below average. I’m not sure what went wrong but I left disappointed.",
+     "Great hamburger here and cheesy fries. Also had fresh steamed fish. recommend food here.",
+     "这次来八道馆鱼虾蟹吃饭，整体感觉还不错。店里主打鱼虾蟹料理，菜式选择蛮丰富，喜欢海鲜的朋友应该会比较喜欢。几个人一起吃可以点不同的菜，鱼、虾、蟹搭配着吃，选择比较多。海鲜适合趁热享用，配上米饭也很下饭。店内氛围轻松，适合朋友聚餐或家庭吃饭。想吃海鲜、",
+     "Very bad food",
+     "Quite expensive but very good food"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Chinese cuisine",
+     "Gelato",
+     "Garden Dessert",
+     "Honglim Curry Puff",
+     "Nakey Dessert",
+     "Fusion cuisine"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://chinatown.sg/dine/chinatown-seafood-restaurant/"
+   },
+   "score": {
+    "total": 50,
+    "parts": {
+     "profile": {
+      "value": 72,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "3.9★ · 1717 reviews · 10 photos · hours yes · phone no"
+     },
+     "trust": {
+      "value": 67,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 32 in 90 days · owner replies 25% · rude or unhelpful staff; high prices and service charges; good chilli crab and seafood; tourist trap in Chinatown"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJF7VhiuQZ2jER8VrBhwpvLzM",
+    "name": "Suzuki Restaurant",
+    "address": "83 Neil Rd, #01-09 Mondrian Hotel, Singapore 089813",
+    "lat": 1.2786719,
+    "lng": 103.8420781,
+    "rating": 4.8,
+    "review_count": 107,
+    "photo_count": 10,
+    "website": "https://www.suzukiomakase.com/",
+    "maps_url": "https://maps.google.com/?cid=3688288710857677553&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": false,
+     "takeout": false,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 38,
+    "last_90d": 8,
+    "owner_reply_rate": 0.5,
+    "avg_rating_read": 4.65,
+    "themes": [
+     "chefs explain dishes warmly",
+     "fresh high-quality sushi and sashimi",
+     "attentive friendly service",
+     "rice texture and greasy tempura complaints"
+    ],
+    "sample": [
+     "suzuki restaurant was such a wonderful experience!! the chefs were professional but really friendly at the same time and answered all our questions regarding the dishes servedthe chawanmushi with peanut sauce and tempura dish were my favourites, the dessert was also really refreshing after a wholeso",
+     "This was the Tsuki option on the menu. Ingredients are good, premium, generous, but I found the rice texture lacking, could be a bit firmer, but the seasoning was heavy, which I liked. The tempura was a touch greasy and they could have done without it.It was a birthday celebration and in true sushiy",
+     "Had a lovely experience dining here, atmosphere was very relaxing and the food was great. The chefs and wait staff were polite and very knowledgeable about the menu as well",
+     "Very good food, expertly crafted by Chef Wong. Tho not a native japanese, his art is great n very friendly , explained to us the dishes very well. Good value for lunchSmall place works well as everyone gets to see the chefs up close at work",
+     "My second visit at Suzuki. Chef is patient enough to explain each every dish with us. You can see the chef in action preparing the food. I would say top notch service with very good omsakase dinner. Very fresh sashimi. Overall experience is great, will come back again!"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Japanese omakase cuisine at Suzuki"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "https://www.suzukiomakase.com/"
+   },
+   "score": {
+    "total": 55,
+    "parts": {
+     "profile": {
+      "value": 93,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.8★ · 107 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 64,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 8 in 90 days · owner replies 50% · chefs explain dishes warmly; fresh high-quality sushi and sashimi; attentive friendly service; rice texture and greasy tempura complaints"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "1 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJQz71mW0Z2jERTptORkTlnlQ",
+    "name": "Man Man Japanese Unagi Restaurant",
+    "address": "1 Keong Saik Rd., #01-01, Singapore 089109",
+    "lat": 1.278892,
+    "lng": 103.8413362,
+    "rating": 4.4,
+    "review_count": 3358,
+    "photo_count": 10,
+    "website": null,
+    "maps_url": "https://maps.google.com/?cid=6097563026906323790&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "moderate",
+    "price_range": {
+     "currency": "SGD",
+     "low": 30,
+     "high": 50
+    },
+    "primary_type": "Japanese Restaurant",
+    "attributes": {
+     "serves_vegetarian": false,
+     "allows_dogs": false,
+     "delivery": true,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "serves_beer": true,
+     "serves_wine": false
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 29,
+    "owner_reply_rate": 0.075,
+    "avg_rating_read": 4.375,
+    "themes": [
+     "Delicious charcoal-grilled unagi",
+     "Friendly and helpful service",
+     "Lunch set value concerns",
+     "Bones in unagi"
+    ],
+    "sample": [
+     "Authentic and tasty unagi hitsumabushi",
+     "Food was average. Rice, unagi and sauce.",
+     "Warm service and excellent unagi dishes variety",
+     "31st October 2026, 7PM. Just finished having dinner with my family and my 11-month baby. Yang Ling the head staff was extremely helpful. She helped us a lot including preparing our table, and helped to heat up my baby’s food. She also make sure everything is okay during our visit. The staff with pin",
+     "The lunch set is delicious and offers great value for money. The service is also excellent."
+    ]
+   },
+   "website": {
+    "found": false,
+    "reason": "no website on the listing",
+    "items": [],
+    "price_for_product": null,
+    "offers": [],
+    "url": null
+   },
+   "score": {
+    "total": 49,
+    "parts": {
+     "profile": {
+      "value": 87,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.4★ · 3358 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 71,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 29 in 90 days · owner replies 8% · Delicious charcoal-grilled unagi; Friendly and helpful service; Lunch set value concerns; Bones in unagi"
+     },
+     "visibility": {
+      "value": 10,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "#99 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 0,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "no website on the listing"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": 99
+  },
+  {
+   "place": {
+    "place_id": "ChIJfw9hfzkZ2jER_FJdxDQVQWg",
+    "name": "QIN Restaurant & Bar",
+    "address": "10 Cross St, Level 4, Singapore 048417",
+    "lat": 1.2826395,
+    "lng": 103.8482904,
+    "rating": 4.5,
+    "review_count": 304,
+    "photo_count": 10,
+    "website": "http://www.qin.com.sg/",
+    "maps_url": "https://maps.google.com/?cid=7512308969807631100&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "Restaurant",
+    "attributes": {
+     "serves_vegetarian": true,
+     "allows_dogs": false,
+     "delivery": false,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": true,
+     "good_for_groups": true,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 6,
+    "last_90d": 27,
+    "owner_reply_rate": 0.0,
+    "avg_rating_read": 4.675,
+    "themes": [
+     "warm friendly staff service",
+     "attentive professional service",
+     "creative flavourful dishes",
+     "beautiful ambience and views"
+    ],
+    "sample": [
+     "We’ve been here a few times, and the team always greets us with warm smiles. Such a lovely place with great food and friendly service!The Shiro Ika, Kagoshima Hamachi, and Lar Rou Donabe are must-tries. Everything was delicious!Always happy to come back. Highly recommended! 😊",
+     "Had dinner with friends on Friday and had a wonderful experience! Beautiful ambience, delicious and flavourful food, and Special thanks to Jordan and the friendly team for their warm hospitality and for taking such good care of us throughout the evening!Highly recommend the Har Cheong Pork Belly, Ka",
+     "We were returning diners within a month to celebrate 2 birthday occasions. Service by Gwen was thotful, sweet & generous.  The tasting menu from start to finish was flavourful esp the Mei Ren Gou & La Rou Donabe.Tks Gwen for giving my mum & aunt a memorable evening!!",
+     "Great food, great service !!",
+     "We had a wonderful experience at The Clan Hotel Singapore, and a special mention goes to Raj, the manager, for his outstanding hospitality and exceptional customer service."
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "QIN Restaurant & Bar dinner",
+     "Dinner Menu",
+     "Premium Set Menu (lunch & dinner)",
+     "Wines (750ml) corkage",
+     "Champagnes (750ml) corkage",
+     "Hard Liquor (750ML) corkage"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "http://www.qin.com.sg/"
+   },
+   "score": {
+    "total": 58,
+    "parts": {
+     "profile": {
+      "value": 93,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.5★ · 304 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 72,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 27 in 90 days · owner replies 0% · warm friendly staff service; attentive professional service; creative flavourful dishes; beautiful ambience and views"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "6 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  },
+  {
+   "place": {
+    "place_id": "ChIJUxbM0vIZ2jERo5vPpSassYg",
+    "name": "Nishikane (Kappo Omakase Restaurant)",
+    "address": "78 Tras St, #01-01, Singapore 079017",
+    "lat": 1.2774482999999999,
+    "lng": 103.84414799999999,
+    "rating": 4.7,
+    "review_count": 127,
+    "photo_count": 10,
+    "website": "http://nishikane.sg/",
+    "maps_url": "https://maps.google.com/?cid=9849843142026566563&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+    "phone": true,
+    "hours": true,
+    "open_status": "OPERATIONAL",
+    "country": "SG",
+    "open_now": false,
+    "price_level": "very_expensive",
+    "price_range": {
+     "currency": "SGD",
+     "low": 100,
+     "high": null
+    },
+    "primary_type": "Japanese Restaurant",
+    "attributes": {
+     "allows_dogs": false,
+     "delivery": false,
+     "takeout": true,
+     "dine_in": true,
+     "takes_reservations": true,
+     "outdoor_seating": false,
+     "serves_beer": true,
+     "serves_wine": true
+    }
+   },
+   "reviews": {
+    "count_read": 40,
+    "newest_days": 0,
+    "last_90d": 12,
+    "owner_reply_rate": 0.975,
+    "avg_rating_read": 4.425,
+    "themes": [
+     "Beautiful presentation and plating",
+     "Fresh, high-quality ingredients",
+     "Attentive, warm service",
+     "Poor value for price"
+    ],
+    "sample": [
+     "Good food with fresh ingredients wonderfully presented.",
+     "Second visit and still as impressive as ever! The highlight was definitely the Uni Garden add-on ($60), featuring three varieties of premium Hokkaido uni paired with bluefin tuna sashimi – a must-try for uni lovers!The seasonal 6-course omakase ($160) was equally delightful, especially the Omi Wagyu",
+     "The prettiest omakase perfect for the year-end festivities! ✨New Uni GardenFeatures 3 types of sea urchin and bluefin tuna sashimi.",
+     "Brilliant. A real treat for all 5 senses.",
+     "Fantastic!"
+    ]
+   },
+   "website": {
+    "found": true,
+    "reason": null,
+    "items": [
+     "Nishikane Kappo Omakase monthly menus",
+     "Nishikane Lunch Menu",
+     "Nishikane Dinner Menu",
+     "Nishikane Wine Menu",
+     "Nishikane Gyukatsu Kyoto Katsugyu"
+    ],
+    "price_for_product": null,
+    "offers": [],
+    "url": "http://nishikane.sg/"
+   },
+   "score": {
+    "total": 64,
+    "parts": {
+     "profile": {
+      "value": 93,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google listing",
+      "detail": "4.7★ · 127 reviews · 10 photos · hours yes · phone yes"
+     },
+     "trust": {
+      "value": 93,
+      "unit": "score",
+      "state": "measured",
+      "source": "Google reviews",
+      "detail": "40 newest read · 12 in 90 days · owner replies 98% · Beautiful presentation and plating; Fresh, high-quality ingredients; Attentive, warm service; Poor value for price"
+     },
+     "visibility": {
+      "value": 0,
+      "unit": "score",
+      "state": "estimated",
+      "source": "Google map search",
+      "proxy": "local search rank × monthly searches (listing traffic is visible only to the owner)",
+      "detail": "not in the top 100 for 'restaurant near Tanjong Pagar, Singapore' · 1,242,200 searches a month"
+     },
+     "catalogue": {
+      "value": 40,
+      "unit": "score",
+      "state": "measured",
+      "source": "store website",
+      "detail": "5 products named · no price published"
+     }
+    },
+    "total_basis": "all four parts"
+   },
+   "local_rank": null
+  }
+ ]
+}
