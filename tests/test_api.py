@@ -288,3 +288,37 @@ async def test_seller_spend_is_counted_even_when_its_turn_fails(app_env, monkeyp
     async with client() as c:
         r = await c.post("/agents/s1/a2a", json=rpc)
     assert "error" in r.json() and abs(app_env.store.spend_on(app_env.today()) - 0.02) < 1e-9
+
+
+def hosted(monkeypatch, passcode="open-sesame-river-42"):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("DEMO_PASSCODE", passcode)
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+
+
+async def test_guessing_from_one_network_block_is_blocked_together(app_env, monkeypatch):
+    hosted(monkeypatch)
+    async with client() as c:
+        for i in range(8):
+            await c.post("/api/login", json={"name": "X", "passcode": "guess"}, headers={"x-vercel-forwarded-for": f"203.0.113.{i}"})
+        r = await c.post("/api/login", json={"name": "X", "passcode": "guess"}, headers={"x-vercel-forwarded-for": "203.0.113.99"})
+        other = await c.post("/api/login", json={"name": "A", "passcode": "open-sesame-river-42"},
+                             headers={"x-vercel-forwarded-for": "198.51.100.7"})
+    assert r.status_code == 429 and other.status_code == 200
+
+
+async def test_flood_bounds_guess_rate_across_instances(app_env, monkeypatch):
+    hosted(monkeypatch)
+    import time as _t
+    app_env.store.put("login_fail:all", [_t.time()] * 500)
+    assert app_env.store.try_lock("login_slot", 60)          # another instance just took the one slot
+    async with client() as c:
+        r = await c.post("/api/login", json={"name": "A", "passcode": "open-sesame-river-42"},
+                         headers={"x-vercel-forwarded-for": "198.51.100.7"})
+    assert r.status_code == 429 and "few seconds" in r.json()["detail"]
+
+
+async def test_hosted_short_passcode_refuses(app_env, monkeypatch):
+    hosted(monkeypatch, passcode="short")
+    async with client() as c:
+        assert (await c.get("/api/agent")).status_code == 503

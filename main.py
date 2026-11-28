@@ -4,6 +4,7 @@ import asyncio
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import time
@@ -437,6 +438,15 @@ LOGIN_PER_IP, LOGIN_WINDOW_S, LOGIN_PER_HOUR = 8, 900, 60  # wrong passcodes: bl
 LOGIN_SLOWDOWN_S = 2.0
 
 
+def network_block(ip: str) -> str:
+    """Guesses are counted per /24 (IPv4) or /64 (IPv6), so hopping addresses buys nothing."""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    return str(ipaddress.ip_network(f"{ip}/{24 if addr.version == 4 else 64}", strict=False))
+
+
 def client_ip(request: Request) -> str:
     """The caller's address. On Vercel, its own header (which callers can't set); locally, the socket."""
     if os.getenv("VERCEL"):
@@ -477,7 +487,7 @@ def session_name(request: Request) -> Optional[str]:
 
 @app.middleware("http")
 async def gate(request: Request, call_next):
-    if os.getenv("VERCEL") and os.getenv("DEMO_PASSCODE") and not os.getenv("SESSION_SECRET"):
+    if os.getenv("VERCEL") and os.getenv("DEMO_PASSCODE") and (not os.getenv("SESSION_SECRET") or len(os.getenv("DEMO_PASSCODE", "")) < 16):
         return JSONResponse({"detail": "This demo is not configured yet."}, status_code=503)  # never a guessable cookie key
     if not os.getenv("DEMO_PASSCODE"):
         if os.getenv("VERCEL"):  # hosted without a passcode: fail closed, never an open paid demo
@@ -501,14 +511,17 @@ async def gate(request: Request, call_next):
 async def login(body: dict, request: Request):
     passcode = os.getenv("DEMO_PASSCODE", "")
     name = " ".join(str(body.get("name") or "").split())[:40]
-    ip = client_ip(request)
+    net = network_block(client_ip(request))
     now = time.time()
     tries = {k: [t for t in (store.get(k) or []) if t > now - w] for k, w in
-             ((f"login_fail:{ip}", LOGIN_WINDOW_S), ("login_fail:all", 3600))}
-    if len(tries[f"login_fail:{ip}"]) >= LOGIN_PER_IP:  # only the guessing address is blocked
+             ((f"login_fail:{net}", LOGIN_WINDOW_S), ("login_fail:all", 3600))}
+    if len(tries[f"login_fail:{net}"]) >= LOGIN_PER_IP:  # the guessing network block is blocked
         raise HTTPException(status_code=429, detail="Too many wrong passcodes. Try again in 15 minutes.")
-    if len(tries["login_fail:all"]) >= LOGIN_PER_HOUR:  # a flood from many addresses slows answers, never locks anyone out
-        await asyncio.sleep(LOGIN_SLOWDOWN_S)
+    if len(tries["login_fail:all"]) >= LOGIN_PER_HOUR:
+        # a flood from many networks: one passcode check per LOGIN_SLOWDOWN_S across every instance, held in the
+        # database, so total guesses stay bounded; a real person waits seconds, never an hour
+        if not store.try_lock("login_slot", LOGIN_SLOWDOWN_S):
+            raise HTTPException(status_code=429, detail="Many sign-in attempts right now. Try again in a few seconds.")
     if not passcode or not hmac.compare_digest(str(body.get("passcode") or ""), passcode):
         for k, ts in tries.items():
             store.put(k, (ts + [now])[-200:])
