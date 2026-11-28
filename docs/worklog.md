@@ -126,3 +126,7 @@
 4. Ran 6 real buyer/seller conversations, seller tone from its reviews; Annalakshmi booked at SGD 30; $0.063.
 5. Built static/proto/index.html: welcome CTA, passport, map, scan, discovery, conversation web, deal, business lens.
 6. Walked all 8 scenes at 1440 and 390: 0 errors, no sideways scroll after fixing the header width.
+
+## 2026-11-28 — /proto deployed for review
+1. Pushed abb34eb with [deploy] so the prototype can be reviewed on Vercel.
+2. Walked all 8 scenes on agent-market-phi.vercel.app/proto at 1440 and 390: 0 errors.
