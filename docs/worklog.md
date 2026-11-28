@@ -99,3 +99,11 @@
 1. Shop names and addresses from Google are written as text, never formulas, in Excel and CSV.
 2. An Excel upload is refused if it unpacks past 20 MB; any sheet past 2,000 rows is refused.
 3. Three new tests failed first, then passed; 109 tests pass.
+
+## 2026-11-28 — First production deploy on Vercel
+1. Created and linked Vercel project agent-market (Pro team), region sin1; repo already connected.
+2. Copied 12 settings from .env to production by name; values never printed.
+3. Pushed 665baaf "[deploy]" under anirudhSyal; build Ready in 27 s.
+4. Live at https://agent-market-phi.vercel.app: health ok, 30 shops from Neon, API refuses unsigned calls.
+5. Signed-in replay walk at 1440 and 390: finale, 5 conversations, 0 errors.
+6. Live run run-820aa409 on production ($0.057): 4 offers, bought from Unicorn at ₹66,500 in 26 s.
