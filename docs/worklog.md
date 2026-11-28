@@ -130,3 +130,15 @@
 ## 2026-11-28 — /proto deployed for review
 1. Pushed abb34eb with [deploy] so the prototype can be reviewed on Vercel.
 2. Walked all 8 scenes on agent-market-phi.vercel.app/proto at 1440 and 390: 0 errors.
+
+## 2026-11-28 — Prototype v2 from Anirudh's review
+1. Setup is now five guided steps: persona templates, loves by domain, shopping style, objective, wallet and limit.
+2. The model distils the passport into one mandate; edits redraft it live and say the replay used the saved one.
+3. Every restaurant agent has a personality the model wrote from its reviews; price stance and pace are simulated, labelled.
+4. Shop agents now see the conversation so far; before, they answered each message cold and repeated themselves.
+5. Map tiles moved to Esri (Carto needed a key); the map flies in and takes a dragged box.
+6. Scan is a radar sweep from home; each business is born in a live feed with its persona.
+7. Discovery is five ordered checks; each drop names its reason; ranking says why #1 beats #2.
+8. Conversation is a web of agents with travelling messages, a followed thread and a live terms table.
+9. Approve and Keep work, with Undo; the ticket and wallet follow the choice. Business copy names exact counts.
+10. Re-ran the conversations: $0.098. Walked every control at 1440 and 390: 0 errors.

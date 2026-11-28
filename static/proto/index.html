@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Market · how agents will shop</title>
+<title>Agent Market · your agent shops for you</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,156 +13,257 @@
 <style>
   *{box-sizing:border-box} html,body{margin:0;height:100%}
   body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
-  .app{display:grid;grid-template-rows:62px 1fr;grid-template-columns:minmax(0,1fr);height:100vh}
-  .top{display:flex;align-items:center;gap:22px;padding:0 24px;border-bottom:1px solid var(--line);background:rgba(7,9,15,.85);backdrop-filter:blur(10px);position:relative;z-index:5}
+  button{font:inherit}
+  .app{display:grid;grid-template-rows:60px 1fr;grid-template-columns:minmax(0,1fr);height:100vh}
+  .top{display:flex;align-items:center;gap:20px;padding:0 22px;border-bottom:1px solid var(--line);background:rgba(7,9,15,.86);backdrop-filter:blur(10px);position:relative;z-index:20}
   .brand{font:500 12px var(--mono);letter-spacing:.2em;color:var(--accent);white-space:nowrap}
-  .steps{display:flex;gap:4px;align-items:center;flex:1;min-width:0;justify-content:center;overflow-x:auto;scrollbar-width:none}
+  .steps{display:flex;gap:2px;align-items:center;flex:1;min-width:0;justify-content:center;overflow-x:auto;scrollbar-width:none}
   .st{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;color:var(--ink-3);font-size:13px;white-space:nowrap}
-  .st i{font:500 10px var(--mono);width:22px;height:22px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-style:normal}
+  .st:hover{color:var(--ink-2)}
+  .st i{font:500 10px var(--mono);width:21px;height:21px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-style:normal}
   .st.done{color:var(--ink-2)} .st.done i{border-color:var(--green);color:var(--green)}
   .st[aria-current="true"]{background:var(--blue-tint);color:var(--ink)} .st[aria-current="true"] i{background:var(--accent);color:#07090f;border-color:var(--accent)}
-  .who{font-size:13px;color:var(--ink-3);white-space:nowrap}
-  .stage{display:grid;grid-template-columns:minmax(360px,410px) 1fr;min-height:0}
-  .side{border-right:1px solid var(--line);padding:30px 28px 40px;overflow-y:auto;position:relative}
-  .side::before{content:"";position:absolute;inset:0;background:radial-gradient(80% 50% at 0% 0%,var(--wash-1),transparent 70%);pointer-events:none}
+  .who{font-size:12.5px;color:var(--ink-3);white-space:nowrap;display:flex;gap:10px;align-items:center}
+  .tag{font:500 10px var(--mono);letter-spacing:.14em;color:var(--ink-3)}
+  .stage{display:grid;grid-template-columns:minmax(340px,380px) minmax(0,1fr);min-height:0}
+  .side{border-right:1px solid var(--line);padding:26px 26px 36px;overflow-y:auto;position:relative}
+  .side::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 45% at 0% 0%,var(--wash-1),transparent 70%);pointer-events:none}
+  .side>*{position:relative}
   .scene{position:relative;min-height:0;overflow:hidden}
-  .scene>.pane{position:absolute;inset:0;overflow-y:auto;padding:30px 34px 48px;opacity:0;pointer-events:none;transition:opacity .32s var(--ease)}
-  .scene>.pane.on{opacity:1;pointer-events:auto}
-  #mapPane{padding:0}
+  .pane{position:absolute;inset:0;overflow-y:auto;padding:30px 34px 60px;opacity:0;pointer-events:none;transition:opacity .32s var(--ease)}
+  .pane.on{opacity:1;pointer-events:auto}
+  #mapPane{padding:0;overflow:hidden}
   #map{position:absolute;inset:0}
-  .cta{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  .btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:99px;font-size:14.5px;font-weight:500;white-space:nowrap}
-  .btn.primary{background:var(--accent);color:#07090f;box-shadow:0 0 28px var(--accent-glow)}
+  .h-hero{font-size:clamp(30px,2.6vw,40px)}
+  .lede{font-size:15px;margin-top:14px}
+  .cta{margin-top:24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:99px;font-size:14.5px;font-weight:500;white-space:nowrap;transition:transform .15s,box-shadow .2s}
+  .btn.primary{background:var(--accent);color:#07090f;box-shadow:0 0 28px var(--accent-glow)} .btn.primary:hover{transform:translateY(-1px)}
   .btn.ghost{border:1px solid var(--line-2);color:var(--ink)} .btn.ghost:hover{border-color:var(--accent)}
-  .btn.big{padding:16px 26px;font-size:16px}
-  .quiet{font-size:12.5px;color:var(--ink-3);line-height:1.5;margin-top:10px}
-  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line-2);font-size:12px;color:var(--ink-2);white-space:nowrap}
-  .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink-3)}
+  .btn.sm{padding:7px 13px;font-size:12.5px}
+  .btn.big{padding:15px 26px;font-size:16px}
+  .btn.done{background:var(--green-tint);color:var(--green);box-shadow:none;cursor:default}
+  .quiet{font-size:12.5px;color:var(--ink-3);line-height:1.5}
+  .mono{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line-2);font-size:12px;color:var(--ink-2);white-space:nowrap;background:transparent}
+  .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none}
   .chip.ok{background:var(--green-tint);border-color:transparent;color:var(--ink)} .chip.ok::before{background:var(--green)}
   .chip.bad{background:var(--red-tint);border-color:transparent;color:var(--ink)} .chip.bad::before{background:var(--red)}
   .chip.warn{background:var(--amber-tint);border-color:transparent;color:var(--ink)} .chip.warn::before{background:var(--amber)}
   .chip.info{background:var(--blue-tint);border-color:transparent;color:var(--ink)} .chip.info::before{background:var(--blue)}
-  .chip.sim{border-style:dashed} .chip.sim::before{background:transparent;border:1px dashed var(--ink-3)}
+  .chip.sim{border-style:dashed;color:var(--ink-2)} .chip.sim::before{background:transparent;border:1px dashed var(--ink-3)}
+  .chip.plain::before{display:none}
+  button.chip{cursor:pointer} button.chip:hover{border-color:var(--accent)}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-  .mono{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+  .key{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;font-size:12px;color:var(--ink-3)}
 
-  /* the person: avatar + passport */
-  .me{display:flex;gap:14px;align-items:center}
-  .av{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:300 22px var(--sans);color:#07090f;
-      background:radial-gradient(circle at 30% 30%,#c7d3ff,var(--accent));box-shadow:0 0 0 4px rgba(142,166,255,.15),0 0 34px var(--accent-glow);flex:none}
-  .av.sm{width:40px;height:40px;font-size:16px}
-  .passport{margin-top:18px;border:1px solid var(--line-2);border-radius:14px;background:linear-gradient(180deg,rgba(142,166,255,.06),transparent);overflow:hidden}
-  .passport .band{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
-  .passport .body{padding:14px 16px}
-  .kv{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:5px 0;color:var(--ink-2)} .kv b{font-weight:400;color:var(--ink);text-align:right}
-  .sec{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
-  .wallet{display:flex;align-items:baseline;gap:10px;margin-top:10px} .wallet b{font:200 40px var(--sans);letter-spacing:-.03em}
-  .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-  .cat{all:unset;cursor:pointer;border:1px solid var(--line-2);border-radius:12px;padding:12px;font-size:13px;color:var(--ink-2);text-align:center}
-  .cat[aria-pressed="true"]{border-color:var(--accent);color:var(--ink);background:var(--blue-tint)}
-  .field{display:block;margin-top:12px;font-size:12px;color:var(--ink-3)}
-  .inp{display:block;width:100%;margin-top:6px;background:var(--bg-2);border:1px solid var(--line-2);border-radius:10px;padding:11px 13px;color:var(--ink);font:400 14px var(--sans)}
+  /* your agent */
+  .av{position:relative;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:300 22px var(--sans);color:#07090f;flex:none;
+      background:radial-gradient(circle at 30% 30%,#dfe6ff,var(--accent));box-shadow:0 0 0 4px rgba(142,166,255,.14),0 0 34px var(--accent-glow)}
+  .av::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(142,166,255,.35);animation:halo 2.8s ease-out infinite}
+  @keyframes halo{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+  .idc{border:1px solid var(--line-2);border-radius:16px;padding:16px;background:linear-gradient(160deg,rgba(142,166,255,.09),transparent 60%)}
+  .idc .row{display:flex;gap:14px;align-items:center}
+  .idc .nm{font-size:17px} .idc .ps{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+  .mandate{margin-top:14px;font-size:14px;line-height:1.55;color:var(--ink);padding-left:12px;border-left:2px solid var(--accent)}
+  .mandate small{display:block;margin-top:6px;font-size:11.5px;color:var(--ink-3)}
+  .idc .lim{display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
+  .idc .lim+.lim{margin-top:0;border-top:0;padding-top:4px}
+  .idc .lim b{font-weight:400;color:var(--ink)}
+  .flash{animation:flash .7s var(--ease)} @keyframes flash{0%{background:rgba(142,166,255,.25)}100%{background:transparent}}
+  .story{margin-top:26px}
 
-  /* welcome */
-  .hello{max-width:760px;margin:9vh auto 0;text-align:left}
-  .hello .h-hero{font-size:clamp(36px,4vw,60px)}
-  .lastrun{margin-top:34px;border:1px solid var(--line-2);border-radius:16px;padding:22px 24px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;background:linear-gradient(120deg,rgba(142,166,255,.08),transparent 60%)}
-  .lastrun h3{margin:6px 0 0;font-weight:300;font-size:22px}
+  /* setup */
+  .setup{max-width:780px;margin:0 auto}
+  .ring{display:flex;gap:6px;margin:16px 0 22px}
+  .ring i{flex:1;height:3px;border-radius:2px;background:var(--line-2);transition:background .3s}
+  .ring i.on{background:var(--accent)} .ring i.done{background:var(--green)}
+  .stepc{border:1px solid var(--line-2);border-radius:18px;padding:24px 26px;background:linear-gradient(180deg,rgba(255,255,255,.025),transparent);animation:rise .4s var(--ease)}
+  .stepc h2{margin:6px 0 0;font-weight:300;font-size:26px;letter-spacing:-.02em} .stepc h2 em,.biz h2 em{font-family:var(--serif);color:var(--accent);font-size:1.08em}
+  .stepc p.why{margin:8px 0 0;color:var(--ink-2);font-size:14px;line-height:1.55}
+  .doneline{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
+  .doneline b{font-weight:400;color:var(--ink)} .doneline .ok{color:var(--green);font:500 11px var(--mono);letter-spacing:.1em;margin-right:10px}
+  .doneline button{all:unset;cursor:pointer;font-size:12px;color:var(--accent)}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+  .tile{all:unset;cursor:pointer;border:1px solid var(--line-2);border-radius:14px;padding:14px 15px;transition:border-color .2s,background .2s}
+  .tile b{display:block;font-weight:400;font-size:15px} .tile span{display:block;margin-top:4px;font-size:12px;color:var(--ink-3);line-height:1.4}
+  .tile:hover{border-color:var(--accent)} .tile[aria-pressed="true"]{border-color:var(--accent);background:var(--blue-tint)}
+  .dom{margin-top:16px} .dom .mono{display:block;margin-bottom:8px}
+  .pick{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:99px;border:1px solid var(--line-2);font-size:13px;color:var(--ink-2);margin:0 6px 6px 0;transition:all .15s}
+  .pick:hover{border-color:var(--accent)} .pick[aria-pressed="true"]{background:var(--blue-tint);border-color:var(--accent);color:var(--ink)}
+  .pick[aria-pressed="true"]::before{content:"✓";font-size:11px;color:var(--accent)}
+  .seg{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .seg>span{font-size:13.5px;color:var(--ink-2)}
+  .money{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}
+  .money .box{border:1px solid var(--line);border-radius:14px;padding:16px}
+  .money b.big{display:block;font:200 42px var(--sans);letter-spacing:-.03em;margin-top:6px}
+  input[type=range]{width:100%;accent-color:var(--accent);margin-top:10px}
+  .ready{margin-top:18px;border:1px solid var(--green);border-radius:18px;padding:22px 24px;background:linear-gradient(160deg,rgba(82,201,143,.08),transparent 60%);animation:rise .4s var(--ease)}
 
-  /* scan list */
-  .agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-  .ag{border:1px solid var(--line);border-radius:12px;padding:12px 14px;opacity:0;transform:translateY(6px);transition:all .45s var(--ease)}
-  .ag.in{opacity:1;transform:none}
-  .ag h4{margin:0;font-weight:500;font-size:14px;display:flex;justify-content:space-between;gap:8px}
-  .ag h4 span{font:300 20px var(--sans)}
-  .ag .t{font-size:12px;color:var(--ink-3);margin-top:3px}
-  .ag .tone{font-size:12.5px;color:var(--ink-2);margin-top:8px;line-height:1.45}
+  /* where & what */
+  .ask{margin-top:18px;border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;background:var(--bg-2)}
+  .ask input{all:unset;width:100%;font-size:15px;color:var(--ink)}
+  .readback{margin-top:12px;font-size:13px;color:var(--ink-2);line-height:1.6}
+  .readback b{color:var(--ink);font-weight:500}
+  .mapnote{position:absolute;left:18px;bottom:18px;z-index:500;background:var(--surface);border:1px solid var(--line-2);border-radius:99px;padding:8px 14px;font-size:12.5px;color:var(--ink-2);backdrop-filter:blur(8px)}
+  .mapdraw{position:absolute;left:18px;top:18px;z-index:500;background:var(--surface)}
+  .radar{position:absolute;width:1600px;height:1600px;margin:-800px 0 0 -800px;border-radius:50%;pointer-events:none;z-index:450;opacity:0;transition:opacity .4s;
+         background:conic-gradient(from 0deg,transparent 0deg 315deg,rgba(142,166,255,.05) 325deg,rgba(142,166,255,.3) 359.4deg,rgba(220,228,255,.95) 360deg)}
+  .radar.on{opacity:1}
+  .pin{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(142,166,255,.22),0 0 14px var(--accent-glow);transition:all .4s var(--ease);transform:scale(0)}
+  .pin.in{transform:scale(1)} .pin.pop{animation:pop .6s var(--ease)} @keyframes pop{0%{transform:scale(2.6)}100%{transform:scale(1)}}
+  .pin.home{background:#fff;width:16px;height:16px;transform:scale(1)}
+  .pin.drop{background:var(--ink-3);box-shadow:none;opacity:.45} .pin.pass{background:var(--green);box-shadow:0 0 12px rgba(82,201,143,.6)}
+  .pin.win{background:var(--green);width:18px;height:18px;box-shadow:0 0 0 6px rgba(82,201,143,.25),0 0 26px rgba(82,201,143,.8)}
+  .leaflet-container{background:var(--bg-2);font-family:var(--sans)}
+  .leaflet-tooltip{background:var(--surface);color:var(--ink);border:1px solid var(--line-2);font:500 12px var(--sans);box-shadow:none}
+  .leaflet-control-attribution{background:rgba(7,9,15,.6)!important;color:var(--ink-3)!important;font-size:10px} .leaflet-control-attribution a{color:var(--ink-2)!important}
+  .boxsel{position:absolute;border:1.5px dashed var(--accent);background:rgba(142,166,255,.08);z-index:460;pointer-events:none}
 
-  /* discovery */
-  .funnel{display:flex;gap:0;margin-top:6px;border-top:1px solid var(--line-2)}
-  .funnel>div{flex:1;padding:14px 16px;border-left:1px solid var(--line)} .funnel>div:first-child{border-left:0;padding-left:0}
-  .funnel b{display:block;font:200 38px var(--sans);letter-spacing:-.03em} .funnel span{font-size:12.5px;color:var(--ink-2)}
-  .reading{display:flex;gap:10px;align-items:center;margin:22px 0 12px;font-size:14px;color:var(--ink-2)}
+  /* scan feed */
+  .feed{position:absolute;top:0;right:0;bottom:0;width:410px;z-index:600;background:rgba(7,9,15,.92);backdrop-filter:blur(10px);border-left:1px solid var(--line);
+        display:flex;flex-direction:column;transform:translateX(100%);transition:transform .32s var(--ease)}
+  .feed.on{transform:none}
+  .feed .head{padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+  .counts{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px}
+  .counts b{display:block;font:200 30px var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums} .counts span{font-size:11.5px;color:var(--ink-3)}
+  .now{margin-top:12px;font-size:12.5px;color:var(--ink-2);display:flex;gap:8px;align-items:center;min-height:20px}
   .dots i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin-right:3px;animation:pulse 1.2s infinite}
   .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
   @keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
-  table.sig{width:100%;border-collapse:collapse;font-size:12.5px}
-  .sig th{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:8px 8px;border-bottom:1px solid var(--line-2);white-space:nowrap}
-  .sig td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink-2);opacity:.18;transition:opacity .4s}
-  .sig tr.read td{opacity:1}
-  .sig tr.cur td{background:rgba(142,166,255,.06)}
-  .sig td.nm{color:var(--ink);font-weight:500;min-width:170px}
-  .sig .v{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-  .sig .v::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink-3)}
-  .sig .v.ok::before{background:var(--green)} .sig .v.bad::before{background:var(--red)} .sig .v.unk::before{background:var(--amber)}
-  .verdict{font-size:12px} .verdict.ok{color:var(--green)} .verdict.bad{color:var(--red)}
-  .rank{margin-top:10px}
-  .rk{display:grid;grid-template-columns:26px 1fr 60px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-  .rk .n{font:500 11px var(--mono);color:var(--ink-3)} .rk .nm{font-size:14px}
-  .rk .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:7px;background:var(--line)}
-  .rk .bar i{display:block;height:100%;width:0;transition:width 1.1s var(--ease)}
-  .rk .f{font:200 24px var(--sans);text-align:right}
+  .births{flex:1;overflow-y:auto;padding:4px 20px 20px}
+  .birth{padding:13px 0;border-bottom:1px solid var(--line);animation:rise .45s var(--ease);cursor:pointer}
+  .birth:hover .bn{color:var(--accent)}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .birth .n{display:flex;justify-content:space-between;gap:8px} .birth .bn{font-size:14px;transition:color .15s} .birth .n span{font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+  .persona{margin-top:5px;font-family:var(--serif);font-style:italic;font-size:16px;color:var(--accent)}
+  .birth .src{display:flex;gap:10px;margin-top:6px;font:500 9.5px var(--mono);letter-spacing:.06em;color:var(--ink-3)}
+  .birth .src i{font-style:normal} .birth .src i.y{color:var(--green)}
+
+  /* discovery */
+  .disc{max-width:1000px}
+  .top30{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px}
+  .top30 i{width:15px;height:15px;border-radius:4px;background:var(--accent);opacity:.85;transition:all .5s var(--ease)}
+  .top30 i.out{background:var(--red);opacity:.35} .top30 i.pass{background:var(--green);opacity:1}
+  .flow{position:relative;margin-top:26px;padding-left:36px}
+  .flow::before{content:"";position:absolute;left:11px;top:8px;bottom:8px;width:1px;background:var(--line-2)}
+  .flow .dot{position:absolute;left:8px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent-glow);animation:travel 3s linear infinite}
+  @keyframes travel{0%{top:0}100%{top:calc(100% - 7px)}}
+  .gate{position:relative;padding:18px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:6px 18px;opacity:.22;transition:opacity .45s}
+  .gate.lit{opacity:1}
+  .gate::before{content:attr(data-n);position:absolute;left:-36px;top:18px;width:23px;height:23px;border-radius:50%;background:var(--bg);border:1px solid var(--line-2);font:500 10px var(--mono);display:grid;place-items:center;color:var(--ink-3)}
+  .gate.lit::before{border-color:var(--accent);color:var(--accent)}
+  .gate h3{margin:0;font-weight:400;font-size:17px} .gate .say{margin-top:6px;font-size:13.5px;color:var(--ink-2);line-height:1.5;max-width:64ch}
+  .gate .say b{color:var(--ink);font-weight:500}
+  .gate .num{text-align:right} .gate .num b{display:block;font:200 40px var(--sans);letter-spacing:-.03em;line-height:1;color:var(--red)}
+  .gate .num b.zero{color:var(--ink-3)} .gate .num span{display:block;font-size:12px;color:var(--ink-3);margin-top:5px}
+  .gate .chips{grid-column:1/-1}
+  .short{margin-top:36px}
+  .rk{display:grid;grid-template-columns:28px minmax(0,1fr) 54px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .rk:hover .nm{color:var(--accent)}
+  .rk .n{font:500 11px var(--mono);color:var(--ink-3)} .rk .nm{font-size:14.5px;transition:color .15s}
+  .rk .nm small{font-size:12px;color:var(--ink-3);margin-left:8px}
+  .bar{display:flex;height:7px;border-radius:4px;overflow:hidden;margin-top:8px;background:var(--line)}
+  .bar i{display:block;height:100%;width:0;transition:width 1.1s var(--ease);border-right:1px solid var(--bg)}
+  .rk .f{font:200 26px var(--sans);text-align:right}
   .why{margin-top:18px;padding:14px 16px;border-left:2px solid var(--accent);background:var(--blue-tint);font-size:14px;line-height:1.55;color:var(--ink-2)}
   .why b{color:var(--ink);font-weight:500}
-  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--ink-3)}
-  .legend i{display:inline-block;width:10px;height:6px;border-radius:2px;margin-right:5px}
+  .legend i{display:inline-block;width:12px;height:6px;border-radius:2px;margin-right:6px;vertical-align:middle}
 
   /* conversation web */
-  .web{display:grid;grid-template-columns:minmax(220px,260px) 1fr;gap:0;height:100%}
-  .web .mine{padding:8px 26px 0 0;border-right:1px solid var(--line)}
-  .threads{padding-left:26px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-content:start}
-  .th{border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:150px;position:relative;transition:border-color .3s}
-  .th.live{border-color:rgba(142,166,255,.5);box-shadow:0 0 24px rgba(142,166,255,.08)}
-  .th.won{border-color:var(--green)} .th.lost{opacity:.72}
-  .th header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  .th header b{font-weight:500;font-size:14px}
-  .th .sub{font-size:11.5px;color:var(--ink-3);margin-top:2px}
-  .msgs{margin-top:10px;display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto}
-  .m{font-size:13px;line-height:1.5;padding:8px 11px;border-radius:10px;max-width:92%}
+  .talk{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);gap:24px}
+  .web{width:100%;height:auto;display:block;max-height:60vh}
+  .web line{stroke:var(--line-2);stroke-width:1;transition:stroke .3s}
+  .web line.live{stroke:rgba(142,166,255,.65)} .web line.won{stroke:var(--green);stroke-width:1.5} .web line.lost{stroke:rgba(242,114,106,.4);stroke-dasharray:4 5}
+  .web .pk{fill:var(--accent);filter:drop-shadow(0 0 6px #8ea6ff)} .web .pk.shop{fill:#f2f4ff}
+  .web .node{cursor:pointer}
+  .web .node circle.b{fill:var(--bg-2);stroke:var(--line-2);stroke-width:1.2;transition:all .3s}
+  .web .node:hover circle.b{stroke:var(--accent)}
+  .web .node.focus circle.b{stroke:var(--accent);stroke-width:2.5}
+  .web .node.live circle.b{stroke:rgba(142,166,255,.8)} .web .node.won circle.b{stroke:var(--green);fill:rgba(82,201,143,.14)} .web .node.lost circle.b{stroke:var(--red);fill:rgba(242,114,106,.08)}
+  .web .node text{fill:var(--ink);font:500 15px var(--sans)} .web .node text.p{fill:var(--accent);font:italic 500 16px var(--serif)}
+  .web .node text.s{fill:var(--ink-3);font:500 11.5px var(--mono);letter-spacing:.08em}
+  .web .node text.i{font:300 16px var(--sans);pointer-events:none} .web .unread{pointer-events:none}
+  .web .unread{fill:var(--accent)}
+  .web .hub text{fill:#07090f;font:300 26px var(--sans)}
+  .web .halo{fill:none;stroke:rgba(142,166,255,.4);animation:halo2 2.8s ease-out infinite;transform-origin:center;transform-box:fill-box}
+  @keyframes halo2{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.4);opacity:0}}
+  .matrixw{overflow-x:auto}
+  .matrix{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+  .matrix th{font:500 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:7px 6px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+  .matrix td{padding:9px 6px;border-bottom:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+  .matrix tr{cursor:pointer} .matrix tr.focus td{background:rgba(142,166,255,.07)} .matrix td.nm{color:var(--ink);max-width:170px;overflow:hidden;text-overflow:ellipsis}
+  .mk{display:inline-flex;align-items:center;gap:5px} .mk::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-2);flex:none}
+  .mk.y::before{background:var(--green)} .mk.n::before{background:var(--red)} .mk.n{color:var(--ink)}
+  .thread{border:1px solid var(--line-2);border-radius:16px;display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:460px;background:rgba(255,255,255,.015);position:sticky;top:0}
+  .thread .th{padding:14px 16px;border-bottom:1px solid var(--line)}
+  .thread .th b{font-weight:500;font-size:15px} .thread .th .sub{font-size:12.5px;color:var(--ink-2);margin-top:4px;line-height:1.5}
+  .msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:120px}
+  .m{font-size:13.5px;line-height:1.55;padding:9px 12px;border-radius:12px;max-width:90%;animation:rise .3s var(--ease)}
   .m.you{align-self:flex-start;background:var(--blue-tint);color:var(--ink)}
   .m.shop{align-self:flex-end;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink-2)}
   .m small{display:block;font:500 9.5px var(--mono);letter-spacing:.12em;color:var(--ink-3);margin-bottom:3px;text-transform:uppercase}
-  .typing{font:500 11px var(--mono);color:var(--ink-3);align-self:flex-end}
-  .wire{position:absolute;left:-26px;top:28px;width:26px;height:2px;background:linear-gradient(90deg,transparent,var(--accent));opacity:0}
-  .th.live .wire{opacity:.8;animation:flow 1.4s linear infinite}
-  @keyframes flow{0%{background-position:-26px 0}100%{background-position:26px 0}}
-  .ctl{display:flex;gap:8px;align-items:center;margin-top:16px}
+  .typing{font:500 11px var(--mono);color:var(--ink-3)} .typing.you{align-self:flex-start} .typing.shop{align-self:flex-end}
+  .ledger{border-top:1px solid var(--line);padding:10px 16px 12px}
+  .ledger .r{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;color:var(--ink-2)}
+  .ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
   /* deal */
-  .ticket{margin-top:20px;border:1px solid var(--green);border-radius:16px;overflow:hidden}
-  .ticket .band{display:flex;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line)}
-  .ticket .body{padding:16px}
-  .ticket .price{font:200 46px var(--sans);letter-spacing:-.03em;color:var(--green)}
-  .ask{margin-top:18px;border:1px solid var(--amber);border-radius:14px;padding:16px;background:var(--amber-tint)}
-  .lost{margin-top:8px}
-  .lr{display:grid;grid-template-columns:1fr auto;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
-  .lr b{font-weight:500} .lr p{margin:4px 0 0;font-size:13px;color:var(--ink-2);line-height:1.5}
+  .deal{max-width:940px}
+  .ticket{border:1px solid var(--green);border-radius:18px;overflow:hidden;animation:rise .4s var(--ease)}
+  .ticket .band{display:flex;justify-content:space-between;align-items:center;padding:11px 18px;border-bottom:1px solid var(--line)}
+  .ticket .body{padding:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
+  .ticket .price{font:200 48px var(--sans);letter-spacing:-.03em;color:var(--green);line-height:1.05;margin-top:6px}
+  .wal{text-align:right} .wal b{display:block;font:200 30px var(--sans);letter-spacing:-.02em} .wal span{font-size:12px;color:var(--ink-3)}
+  .askc{margin-top:18px;border:1px solid var(--amber);border-radius:18px;padding:18px 20px;background:var(--amber-tint);transition:all .3s}
+  .askc p.q{font-size:16px;line-height:1.55;margin:8px 0 0} .askc p.q b{font-weight:500}
+  .askc.settled{border-color:var(--line-2);background:transparent}
+  .lr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:15px 0;border-bottom:1px solid var(--line)}
+  .lr b{font-weight:500;cursor:pointer} .lr b:hover{color:var(--accent)}
+  .lr .pp{font-family:var(--serif);font-style:italic;color:var(--accent);font-size:14px;margin-left:8px}
+  .lr q{display:block;margin-top:6px;font-size:13px;color:var(--ink-2);line-height:1.55;quotes:"“" "”"}
+  .lr .chips{margin-top:0;justify-content:flex-end;align-content:flex-start}
 
   /* business lens */
-  .stages{display:grid;gap:0;margin-top:22px}
-  .stg{display:grid;grid-template-columns:120px 1fr;gap:22px;padding:22px 0;border-top:1px solid var(--line)}
-  .stg .big{font:200 52px var(--sans);letter-spacing:-.04em;line-height:1}
-  .stg h3{margin:0;font-weight:400;font-size:19px} .stg p{margin:6px 0 0;color:var(--ink-2);font-size:14px;line-height:1.55;max-width:70ch}
-  .stg .names{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
-  .lesson{margin-top:10px;font-size:13.5px;color:var(--ink);padding-left:12px;border-left:2px solid var(--accent)}
+  .biz{max-width:1000px}
+  .biz h2{font-weight:300;font-size:32px;margin:10px 0 0;letter-spacing:-.02em;max-width:26ch}
+  .stg{display:grid;grid-template-columns:110px minmax(0,1fr);gap:24px;padding:24px 0;border-top:1px solid var(--line)}
+  .stg:first-of-type{margin-top:22px}
+  .stg .big{font:200 56px var(--sans);letter-spacing:-.04em;line-height:1}
+  .stg .big small{display:block;font:400 12px var(--sans);letter-spacing:0;color:var(--ink-3);margin-top:6px}
+  .stg h3{margin:0;font-weight:400;font-size:19px} .stg p{margin:6px 0 0;color:var(--ink-2);font-size:14px;line-height:1.55;max-width:72ch}
+  .stg .fix{margin-top:12px;font-size:13.5px;color:var(--ink);padding-left:12px;border-left:2px solid var(--accent)}
 
-  .pin{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(142,166,255,.25),0 0 14px var(--accent-glow);transition:all .4s}
-  .pin.home{background:#fff;width:16px;height:16px}
-  .pin.drop{background:var(--ink-3);box-shadow:none;opacity:.5} .pin.pass{background:var(--green)} .pin.win{background:var(--green);width:18px;height:18px;box-shadow:0 0 0 5px rgba(82,201,143,.25),0 0 24px rgba(82,201,143,.7)}
-  .leaflet-container{background:var(--bg-2);font-family:var(--sans)}
-  .leaflet-tooltip{background:var(--surface);color:var(--ink);border:1px solid var(--line-2);font:500 12px var(--sans);box-shadow:none}
-  .maplabel{position:absolute;left:20px;bottom:20px;z-index:500;background:var(--surface);border:1px solid var(--line-2);border-radius:99px;padding:8px 14px;font-size:12.5px;color:var(--ink-2)}
-  .proto-tag{font:500 10px var(--mono);letter-spacing:.14em;color:var(--ink-3);white-space:nowrap}
+  /* drawer */
+  .drawer{position:fixed;top:60px;right:0;bottom:0;width:min(450px,100vw);z-index:800;background:var(--bg);border-left:1px solid var(--line-2);
+          transform:translateX(100%);transition:transform .28s var(--ease);display:flex;flex-direction:column;box-shadow:-30px 0 60px rgba(0,0,0,.45)}
+  .drawer::before{content:"";position:absolute;inset:0;background:radial-gradient(80% 40% at 100% 0%,var(--wash-1),transparent 70%);pointer-events:none}
+  .drawer.on{transform:none}
+  .drawer .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 22px 14px;border-bottom:1px solid var(--line);position:relative}
+  .drawer .dh b{display:block;font-weight:400;font-size:19px;margin-top:4px}
+  .drawer .db{padding:16px 22px 30px;overflow-y:auto;position:relative}
+  .drawer .lead{font-size:14px;line-height:1.55;color:var(--ink-2);margin:0} .drawer .lead b{color:var(--ink);font-weight:500}
+  .drawer .mono{display:block;margin-top:22px;margin-bottom:4px}
+  .kv{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink-2)} .kv b{font-weight:400;color:var(--ink);text-align:right}
+  .x{all:unset;cursor:pointer;color:var(--ink-3);font-size:22px;line-height:1;padding:2px 6px} .x:hover{color:var(--ink)}
+
+  /* welcome */
+  .hello{max-width:840px;margin:6vh auto 0}
+  .hello .h-hero{font-size:clamp(38px,4.2vw,62px)}
+  .lastrun{margin-top:32px;border:1px solid var(--line-2);border-radius:18px;padding:24px 26px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;
+           background:linear-gradient(120deg,rgba(142,166,255,.11),transparent 60%)}
+  .lastrun h3{margin:8px 0 0;font-weight:300;font-size:23px}
+  .hello .stats{margin-top:30px}
 
   @media (max-width:900px){
-    .app{height:auto;min-height:100vh} .stage{grid-template-columns:minmax(0,1fr)} .top{padding:0 14px;gap:12px}
-    .sig thead{display:none} .sig,.sig tbody{display:block} .sig tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
-    .sig td{border:0;padding:0} .sig td.nm,.sig td.verdict{grid-column:1/-1;min-width:0}
-    .scene>.pane{padding:22px 16px 40px} .side{padding:24px 16px 32px} .side{border-right:0;border-bottom:1px solid var(--line)}
-    .scene{min-height:70vh} .scene>.pane{position:relative;display:none} .scene>.pane.on{display:block}
-    #mapPane{height:60vh} .web{grid-template-columns:1fr} .web .mine{border-right:0;padding:0 0 16px}
-    .threads{padding-left:0;grid-template-columns:1fr} .who{display:none} .steps{justify-content:flex-start}
-    .stg{grid-template-columns:1fr} .lastrun{grid-template-columns:1fr} .funnel{flex-wrap:wrap}
+    .app{height:auto;min-height:100vh} .stage{grid-template-columns:minmax(0,1fr)} .top{padding:0 12px;gap:10px} .who{display:none}
+    .side{border-right:0;border-bottom:1px solid var(--line);padding:22px 16px 28px}
+    .scene{min-height:70vh} .pane{position:relative;display:none;padding:22px 16px 40px;overflow:visible} .pane.on{display:block}
+    #mapPane{height:78vh;overflow:hidden} .feed{width:100%;top:auto;height:55%;border-left:0;border-top:1px solid var(--line);transform:translateY(100%)}
+    .tiles{grid-template-columns:1fr 1fr} .seg{grid-template-columns:1fr} .money{grid-template-columns:1fr}
+    .talk{grid-template-columns:minmax(0,1fr)} .thread{height:70vh;position:relative} .gate{grid-template-columns:minmax(0,1fr) 80px}
+    .stg{grid-template-columns:1fr;gap:8px} .lastrun{grid-template-columns:1fr} .ticket .body{grid-template-columns:1fr} .wal{text-align:left}
+    .matrixw{overflow-x:auto} .lr{grid-template-columns:1fr} .lr .chips{justify-content:flex-start} .hello .stats.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -172,14 +273,16 @@
   <header class="top">
     <div class="brand">AGENT MARKET</div>
     <nav class="steps" id="steps"></nav>
-    <div class="who"><span class="proto-tag">PROTOTYPE · REAL DATA</span> · <span id="who"></span></div>
+    <div class="who"><span class="tag">PROTOTYPE · REAL DATA</span><span id="who"></span></div>
   </header>
   <main class="stage">
     <aside class="side" id="side"></aside>
     <section class="scene">
       <div class="pane" id="welcomePane"></div>
-      <div class="pane" id="mapPane"><div id="map"></div><div class="maplabel" id="maplabel"></div></div>
-      <div class="pane" id="scanPane"></div>
+      <div class="pane" id="setupPane"></div>
+      <div class="pane" id="mapPane"><div id="map"></div><div class="radar" id="radar"></div>
+        <button class="btn ghost sm mapdraw" id="drawBtn">Draw a box</button><div class="mapnote" id="mapnote"></div>
+        <div class="feed" id="feed"></div></div>
       <div class="pane" id="discPane"></div>
       <div class="pane" id="talkPane"></div>
       <div class="pane" id="dealPane"></div>
@@ -187,233 +290,489 @@
     </section>
   </main>
 </div>
+<aside class="drawer" id="drawer" aria-label="Details"><div class="dh"><div id="dTitle"></div><button class="x" data-close aria-label="Close">×</button></div><div class="db" id="dBody"></div></aside>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 (async () => {
-  const $ = (s) => document.querySelector(s);
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
   const [scan, talk, me] = await Promise.all([fetch("/proto/scan.json").then((r) => r.json()), fetch("/proto/talk.json").then((r) => r.json()),
     fetch("/api/me").then((r) => r.json()).catch(() => ({}))]);
-  const P = talk.passport, CUR = talk.currency, money = (n) => n == null ? "—" : `${CUR} ${Number(n).toLocaleString("en-SG")}`;
-  const NAME = (me.name || P.name || "you").split(" ")[0];
+  const P = talk.passport, CUR = talk.currency, AG = talk.agents || {};
+  const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
+  const NAME = cap((me.name || P.name || "you").split(" ")[0]);
   const shops = scan.shops, byId = Object.fromEntries(shops.map((s) => [s.place.place_id, s]));
-  const disc = talk.discovery, dById = Object.fromEntries(disc.map((d) => [d.id, d]));
-  const tById = Object.fromEntries(talk.talks.map((t) => [t.id, t]));
-  const dec = talk.decision, winner = talk.talks.find((t) => dec.winner && t.name.startsWith(dec.winner.slice(0, 12)));
-  const passed = disc.filter((d) => d.passed), talked = talk.talks;
+  const disc = talk.discovery;
+  const talked = talk.talks, tById = Object.fromEntries(talked.map((t) => [t.id, t]));
+  const dec = talk.decision;
+  const short = (n) => n.split(" (")[0].split(" - ")[0].replace(/\s+[㐀-鿿].*$/, "");
+  const sameShop = (a, b) => short(a).slice(0, 14).toLowerCase() === short(b).slice(0, 14).toLowerCase();
+  const winner = talked.find((t) => dec.winner && sameShop(t.name, dec.winner));
+  const ag = (id) => AG[id] || { persona: "The quiet listing", traits: [], voice: "", price_stance: "", pace: "" };
+  $("#who").textContent = me.name ? cap(me.name) : "";
 
-  const SCENES = [
-    ["Welcome", "welcomePane"], ["Your agent", "welcomePane"], ["Where & what", "mapPane"], ["The scan", "scanPane"],
-    ["Discovery", "discPane"], ["The conversation", "talkPane"], ["The deal", "dealPane"], ["What it means", "bizPane"],
-  ];
-  let cur = 0, played = new Set();
-  $("#who").textContent = `${me.name || "Signed in"}`;
+  /* ============ your agent: one state, drawn everywhere ============ */
+  const PERSONAS = {
+    "Founder & CEO": { sub: "Time is the scarce thing", objective: "Save my time", style: { price: "Fair price", pace: "Decides fast", talk: "Polite, firm", new: "Likes new places" } },
+    "Executive": { sub: "Reliable, no surprises", objective: "Best quality", style: { price: "Best quality", pace: "Decides fast", talk: "Polite, firm", new: "Sticks to favourites" } },
+    "Entrepreneur": { sub: "Every coin works", objective: "Best price", style: { price: "Cheapest", pace: "Weighs it up", talk: "Haggles hard", new: "Likes new places" } },
+    "Creator": { sub: "Taste first", objective: "Discover new things", style: { price: "Fair price", pace: "Weighs it up", talk: "Polite, firm", new: "Likes new places" } },
+    "Parent": { sub: "Safe, simple, on time", objective: "Save my time", style: { price: "Fair price", pace: "Decides fast", talk: "Never haggles", new: "Sticks to favourites" } },
+    "Student": { sub: "Most for the least", objective: "Best price", style: { price: "Cheapest", pace: "Weighs it up", talk: "Haggles hard", new: "Likes new places" } },
+  };
+  const LOVES = {
+    Food: ["Indian", "South Indian", "Vegetarian", "Vegan", "Italian", "Japanese", "Street food"],
+    Movies: ["Thrillers", "Sci-fi", "Drama", "Comedy", "Documentaries"],
+    Gadgets: ["Apple", "Android", "Audio", "Cameras", "Wearables"],
+    Travel: ["City breaks", "Beaches", "Mountains"],
+    Fitness: ["Running", "Yoga", "Gym"],
+  };
+  const STYLE = { price: ["Cheapest", "Fair price", "Best quality"], pace: ["Decides fast", "Weighs it up"],
+    talk: ["Haggles hard", "Polite, firm", "Never haggles"], new: ["Sticks to favourites", "Likes new places"] };
+  const STYLE_L = { price: "On price", pace: "Deciding", talk: "Negotiating", new: "New places" };
+  const OBJ = { "Save my time": "Books well and fast; asks you only when it matters", "Best price": "Pushes every deal to its floor",
+    "Best quality": "The best option, even at a higher price", "Discover new things": "Finds places and products you haven't tried" };
+  const saved = { persona: P.persona, loves: JSON.parse(JSON.stringify(P.loves)), style: { price: "Fair price", pace: "Decides fast", talk: "Polite, firm", new: "Likes new places" },
+    objective: P.objective, limit: P.auto_approve, contact: P.contact };
+  const ME = { ...JSON.parse(JSON.stringify(saved)), wallet: 500 };
+  const edited = () => { const { wallet, ...rest } = ME; return JSON.stringify(rest) !== JSON.stringify(saved); };
+  const mandate = () => {
+    if (!edited()) return { text: P.mandate, rules: P.rules, by: "Written by your agent from your passport" };
+    const food = (ME.loves.Food || []).slice(0, 3).join(", ");
+    return { text: `You buy for ${NAME}, a ${ME.persona.toLowerCase()}: ${OBJ[ME.objective].toLowerCase()}. ${ME.style.price}, ${ME.style.pace.toLowerCase()}, ${ME.style.talk.toLowerCase()}${food ? `; food: ${food}` : ""}.`,
+      rules: [ME.objective, ME.style.price, ME.style.talk, `Pays alone up to ${money(ME.limit)}`], by: "Drafted from your changes · this replay ran on the saved passport" };
+  };
+  const idCard = (full) => { const m = mandate();
+    return `<div class="idc" id="idc"><div class="row"><div class="av">${esc(NAME[0])}</div><div><div class="nm">${esc(NAME)}'s agent</div>
+      <div class="ps">${esc(ME.persona)} · one agent for everything you buy</div></div></div>
+      <div class="mandate">${esc(m.text)}<small>${esc(m.by)}</small></div>
+      <div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div>
+      ${full ? `<div class="chips">${Object.values(ME.loves).flat().map((l) => `<span class="chip info">${esc(l)}</span>`).join("")}</div>` : ""}
+      <div class="lim"><span>Wallet</span><b>${ME.wallet.toLocaleString()} SI coins</b></div>
+      <div class="lim"><span>Pays alone up to</span><b>${money(ME.limit)}</b></div>
+      ${full ? `<div class="lim"><span>Reaches you on</span><b>${esc(ME.contact)}</b></div>` : ""}</div>`; };
+  const refreshId = () => { const el = $("#idc"); if (!el) return; el.outerHTML = idCard(cur === 1); $("#idc").classList.add("flash"); };
 
+  /* ============ scenes ============ */
+  const SCENES = [["Welcome", "welcomePane"], ["Your agent", "setupPane"], ["Where & what", "mapPane"], ["The scan", "mapPane"],
+    ["Discovery", "discPane"], ["The conversation", "talkPane"], ["The deal", "dealPane"], ["What it means", "bizPane"]];
+  let cur = 0; const played = new Set();
   function steps() {
     $("#steps").innerHTML = SCENES.slice(1).map(([t], i) => `<button class="st ${i + 1 < cur ? "done" : ""}" data-go="${i + 1}" aria-current="${i + 1 === cur}"><i>${i + 1 < cur ? "✓" : String(i + 1).padStart(2, "0")}</i>${t}</button>`).join("");
   }
   function go(n) {
-    cur = n; steps();
-    document.querySelectorAll(".scene>.pane").forEach((p) => p.classList.toggle("on", p.id === SCENES[n][1]));
+    if (n < 0 || n >= SCENES.length) return;
+    cur = n; steps(); closeDrawer();
+    $$(".pane").forEach((p) => p.classList.toggle("on", p.id === SCENES[n][1]));
+    $("#feed").classList.toggle("on", n === 3); $("#drawBtn").style.display = n === 2 ? "" : "none";
     SIDES[n](); PANES[n]?.();
-    if (SCENES[n][1] === "mapPane") setTimeout(() => map.invalidateSize(), 50);
+    if (SCENES[n][1] === "mapPane") setTimeout(() => map.invalidateSize(), 60);
+    $(".side").scrollTop = 0;
   }
   document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) go(+g.dataset.go); });
-
-  const passport = (compact) => `<div class="me"><div class="av${compact ? " sm" : ""}">${esc(NAME[0])}</div><div><div class="mono">Your agent</div>
-      <div style="font-size:${compact ? 15 : 18}px;margin-top:3px">${esc(NAME)}'s dining agent</div></div></div>
-    <div class="passport"><div class="band"><span class="mono" style="color:var(--accent)">Agent passport</span><span class="chip ok">set</span></div><div class="body">
-      <div class="kv"><span>Wants</span><b>${esc(P.want)}</b></div>
-      <div class="kv"><span>Lives</span><b>${esc(P.lives)}</b></div>
-      <div class="kv"><span>Budget for two</span><b>${money(P.budget)}</b></div>
-      <div class="kv"><span>Pays alone up to</span><b>${money(P.auto_approve)}</b></div>
-      ${compact ? "" : `<div class="kv"><span>Pays with</span><b>${esc(P.pays_with)}</b></div><div class="kv"><span>Reach me on</span><b>${esc(P.contact)}</b></div>`}
-      <div class="chips">${P.must.map((m) => `<span class="chip ok">${esc(m)}</span>`).join("")}${P.breakers.map((m) => `<span class="chip bad">no ${esc(m)}</span>`).join("")}</div>
-    </div></div>`;
-
-  /* ---------------- side panels: the story, one CTA each */
+  document.addEventListener("keydown", (e) => { if (e.target.closest("input")) return;
+    if (e.key === "Escape") closeDrawer(); if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); });
   const side = (html) => { $("#side").innerHTML = html; };
-  const SIDES = [
-    () => side(`<div class="eyebrow">Agent Market</div><h1 class="h-hero">Your agent shops. <em>Shops</em> answer with agents.</h1>
-      <p class="lede">Real businesses near you, each turned into an agent from its <b>listing, reviews and website</b>. Your agent finds them, ranks them and negotiates with them, while you watch.</p>`),
-    () => side(`<div class="eyebrow">01 · Your agent</div><h1 class="h-hero">Give your agent a <em>passport</em></h1>
-      <p class="lede">Who you are, where you live, how you pay, how to reach you, and what you want. It shops only inside these lines.</p>
-      ${passport(false)}<div class="cta"><button class="btn primary" data-go="2">Next: where and what</button></div>`),
-    () => side(`<div class="eyebrow">02 · Where and what</div><h1 class="h-hero">Draw where you <em>are</em></h1>
-      <p class="lede">Anywhere in the world. This box is <b>${esc(scan.area)}</b>; prices follow the place, in <b>${CUR}</b>.</p>
-      <label class="field">What you want<input class="inp" value="${esc(P.want)}, ${esc(P.cuisine)}, vegetarian"></label>
-      <label class="field">Kind of business<input class="inp" value="${esc(scan.category)}"></label>
-      <div class="cta"><button class="btn primary" data-go="3">Scan this area</button></div>`),
-    () => side(`<div class="eyebrow">03 · The scan</div><h1 class="h-hero">Every restaurant gets an <em>agent</em></h1>
-      <p class="lede">We read <b>${shops.length} real businesses</b> from Google: listing, ratings, reviews, website and local search. Each becomes an agent that speaks the way its reviews describe its people.</p>
-      <div class="stats c3"><div><b>${shops.length}</b><span>Found</span><small>Google listings</small></div><div><b>${shops.filter((s) => s.reviews).length}</b><span>Reviews read</span><small>personality</small></div><div><b>${shops.filter((s) => s.website.found).length}</b><span>Websites read</span><small>menu, offers</small></div></div>
-      <p class="note"><span class="chip ok" style="margin-right:6px">real</span> from public sources. <span class="chip sim" style="margin:0 6px">simulated</span> table times, deposits, payment, discount: no public source has them, so each is drawn per restaurant.</p>
-      <div class="cta"><button class="btn primary" data-go="4">Send my agent to discover</button></div>`),
-    () => side(`${passport(true)}<div class="eyebrow" style="margin-top:26px">04 · Discovery</div><h1 class="h-hero">Your agent reads <em>every</em> signal</h1>
-      <p class="lede">For each of the ${shops.length}: is it really a restaurant, does it state vegetarian food, its price for two, distance, rating and reviews, local search rank, and how agent-ready it is. A must-have it can't confirm is a no.</p>
-      <div class="cta"><button class="btn primary" data-go="5">Talk to the shortlist</button></div>`),
-    () => side(`${passport(true)}<div class="eyebrow" style="margin-top:26px">05 · The conversation</div><h1 class="h-hero">${talked.length} conversations, <em>at once</em></h1>
-      <p class="lede">Your agent asks each restaurant's agent for a table at 8 pm, a vegetarian menu, the price for two, deposit and payment. Then it pushes on price. Slowed down so you can follow it.</p>
-      <div class="cta"><button class="btn primary" data-go="6">See the deal</button></div>`),
-    () => side(`${passport(true)}<div class="eyebrow" style="margin-top:26px">06 · The deal</div><h1 class="h-hero">${dec.needs_you ? `Your agent needs <em>you</em>` : `Your agent booked it <em>itself</em>`}</h1>
-      <p class="lede">${esc(dec.why)}</p><div class="cta"><button class="btn primary" data-go="7">What it means for businesses</button></div>`),
-    () => side(`<div class="eyebrow">07 · What it means</div><h1 class="h-hero">${shops.length} restaurants. <em>One</em> table.</h1>
-      <p class="lede">Every business that lost, lost for a reason it can fix: agents couldn't find it, couldn't confirm what a diner needs, or couldn't strike a deal.</p>
-      <div class="cta"><button class="btn primary" data-go="0">Start again</button></div>`),
+  const story = (eyebrow, head, lede, cta) => `<div class="story"><div class="eyebrow">${eyebrow}</div><h1 class="h-hero">${head}</h1>
+      ${lede ? `<p class="lede">${lede}</p>` : ""}${cta ? `<div class="cta">${cta}</div>` : ""}</div>`;
+
+  /* ---------- drawer ---------- */
+  function openDrawer(title, html) { $("#dTitle").innerHTML = title; $("#dBody").innerHTML = html; $("#dBody").scrollTop = 0; $("#drawer").classList.add("on"); }
+  function closeDrawer() { $("#drawer").classList.remove("on"); }
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeDrawer();
+    const s = e.target.closest("[data-shop]"); if (s) shopDrawer(s.dataset.shop); });
+
+  /* ---------- discovery checks: shared by discovery and the business lens ---------- */
+  const GATES = [
+    { k: "veg", q: "Does it say it serves vegetarian food?", why: `You're vegetarian, so this is a must-have. <b>Unconfirmed means no:</b> your agent won't guess on your behalf.`,
+      test: (s) => s.vegetarian === true, fail: (s) => s.vegetarian === false ? "says no vegetarian food" : "vegetarian not stated", kind: (s) => s.vegetarian === false ? "fit" : "missing" },
+    { k: "price", q: `Does it show a price within ${money(P.budget)} for two?`, why: `Your budget is ${money(P.budget)} for two. <b>No published price range means the budget can't be checked.</b>`,
+      test: (s) => s.price_for_two != null && s.price_for_two <= P.budget, fail: (s) => s.price_for_two == null ? "no price range" : `from ${money(s.price_for_two)} for two`, kind: (s) => s.price_for_two == null ? "missing" : "fit" },
+    { k: "dist", q: `Is it within ${P.radius_km} km of home?`, why: `You decide fast and value your time, so dinner stays close.`,
+      test: (s) => s.distance_km <= P.radius_km, fail: (s) => `${s.distance_km} km away`, kind: () => "fit" },
+    { k: "rating", q: `Is it rated ${P.min_rating} or higher?`, why: `A fair price, not the cheapest: quality has a floor.`,
+      test: (s) => (s.rating || 0) >= P.min_rating, fail: (s) => `rated ${s.rating}`, kind: () => "fit" },
+    { k: "ready", q: `Can an agent deal with it? Agent-ready ${P.min_agent_score}+`, why: `How complete and answerable its listing, reviews and website are. <b>Below ${P.min_agent_score}, too much would be guesswork.</b>`,
+      test: (s) => (s.agent_score || 0) >= P.min_agent_score, fail: (s) => `agent-ready ${s.agent_score}`, kind: () => "fit" },
   ];
+  const gated = disc.map((d) => { const fails = GATES.filter((g) => !g.test(d.signals)); const first = fails[0];
+    return { ...d, fails, first, kind: first ? first.kind(d.signals) : null }; });
+  const gById = Object.fromEntries(gated.map((g) => [g.id, g]));
+  const passed = gated.filter((g) => !g.first);
 
-  /* ---------------- 0 welcome: one clear CTA */
-  const PANES = [];
-  PANES[0] = () => { $("#welcomePane").innerHTML = `<div class="hello"><div class="eyebrow">Welcome</div>
-      <h1 class="h-hero">${esc(NAME)}, watch an agent <em>book</em> dinner</h1>
-      <p class="lede">A real scan of ${shops.length} restaurants in ${esc(scan.area)}. Your agent found ${passed.length} that fit, talked to ${talked.length} at once and booked one.</p>
-      <div class="lastrun"><div><div class="mono">The last run</div><h3>${esc(P.want)} · ${esc(scan.area)}</h3>
-        <div class="quiet">${shops.length} restaurants read · ${passed.length} passed · ${talked.length} conversations · ${winner ? `booked ${esc(winner.name)}` : "no deal"}</div></div>
+  /* ---------- what each restaurant's agent offered, term by term ---------- */
+  const terms = (t) => {
+    const lines = t.log.filter((l) => l.from === "shop"); const last = lines[lines.length - 1] || {};
+    const said = (re) => lines.some((l) => re.test(`${l.text} ${l.deposit || ""}`));
+    const tbl = last.table || "";
+    const table = !tbl ? { v: "—", ok: null } : /8:(?!00)\d\d/.test(tbl) || !/\b8(:00)?\s*pm/i.test(tbl) ? { v: tbl, ok: false } : { v: "8 pm", ok: true };
+    const pay = last.payment || [];
+    const cashOnly = pay.length ? pay.every((p) => /cash/i.test(p)) : said(/cash only/i);
+    const dep = last.deposit || (lines.length ? "none" : "—");
+    const full = /full prepayment/i.test(dep) || said(/requires? full prepayment|full prepayment is required/i);
+    const veg = byId[t.id].place.attributes.serves_vegetarian;
+    return { table, veg: { v: lines.length ? (veg ? "yes" : "unclear") : "—", ok: lines.length ? !!veg : null },
+      price: { v: last.price != null ? money(last.price) : "—", n: last.price, ok: last.price != null ? last.price <= P.budget : null },
+      deposit: { v: full ? "full prepayment" : dep.replace(/ to hold the table/i, " to hold"), ok: lines.length ? !full : null }, payment: { v: pay.length ? pay.join(", ") : "—", ok: pay.length ? !cashOnly : null } };
+  };
+  const T = Object.fromEntries(talked.map((t) => [t.id, terms(t)]));
+  const lostOn = (t) => { const x = T[t.id], out = [];
+    if (x.payment.ok === false) out.push("cash only"); if (x.deposit.ok === false) out.push("full prepayment");
+    if (x.table.ok === false) out.push(`no 8 pm table`); return out; };
+  const otherWhy = (t) => (dec.others || []).find((o) => sameShop(o.name, t.name));
+
+  /* ---------- a restaurant's full record ---------- */
+  function shopDrawer(id) {
+    const s = byId[id], g = gById[id], p = s.place, t = tById[id], sig = g.signals, a = ag(id);
+    const won = winner && winner.id === id;
+    const lead = won ? `<b>Booked.</b> It confirmed every must-have in its first reply and held its price.`
+      : !g.first ? (t ? `<b>Passed every check, then lost in the conversation:</b> ${esc(lostOn(t).join(", ") || otherWhy(t)?.why_not || "another place fit better")}.` : `<b>Passed every check;</b> held in reserve, ${passed.findIndex((x) => x.id === id) + 1}th on the shortlist.`)
+      : `<b>Dropped at check ${GATES.indexOf(g.first) + 1}:</b> ${esc(g.first.fail(sig))}.${g.fails.length > 1 ? ` It also fails: ${esc(g.fails.slice(1).map((f) => f.fail(sig)).join(", "))}.` : ""}`;
+    const term = (k, v) => `<div class="kv"><span>${k}</span><b><span class="mk ${v.ok === false ? "n" : v.ok ? "y" : ""}">${esc(v.v)}</span></b></div>`;
+    openDrawer(`<div class="mono">${won ? "Booked" : g.first ? "Dropped at discovery" : t ? "Lost in the conversation" : "Shortlisted"}</div><b>${esc(p.name)}</b>`,
+      `<p class="lead">${lead}</p>
+      <span class="mono">Its agent</span>
+      <div class="persona" style="margin-top:4px">${esc(a.persona)}</div>
+      <p class="lead" style="margin-top:6px">${esc(a.voice)}</p>
+      <div class="chips">${a.traits.map((x) => `<span class="chip info">${esc(x)}</span>`).join("")}${a.price_stance ? `<span class="chip sim">${esc(a.price_stance)}</span><span class="chip sim">${esc(a.pace)}</span>` : ""}</div>
+      <p class="quiet" style="margin-top:8px">Personality written from its reviews and listing. Price stance and reply speed are simulated.</p>
+      <span class="mono">What your agent checked</span>
+      ${GATES.map((x) => `<div class="kv"><span>${esc(x.q)}</span><b><span class="mk ${x.test(sig) ? "y" : "n"}">${x.test(sig) ? "yes" : esc(x.fail(sig))}</span></b></div>`).join("")}
+      <span class="mono">What it read</span>
+      <div class="kv"><span>Google listing</span><b>${esc(p.primary_type || "Restaurant")} · ${p.rating}★ · ${p.review_count.toLocaleString()} reviews</b></div>
+      <div class="kv"><span>Price on Google</span><b>${p.price_range ? `${money(p.price_range.low)}${p.price_range.high ? "–" + p.price_range.high : "+"} per person` : "not published"}</b></div>
+      <div class="kv"><span>Reviews say</span><b>${esc((s.reviews?.themes || []).slice(0, 3).join("; ") || "not read")}</b></div>
+      <div class="kv"><span>Website</span><b>${s.website.found ? "read" : "not found"}</b></div>
+      <div class="kv"><span>Local search, restaurants</span><b>${s.local_rank ? "#" + s.local_rank : "not in the top 100"}</b></div>
+      <div class="kv"><span>Agent-ready score</span><b>${s.score.total} / 100</b></div>
+      <div class="kv"><span>From home</span><b>${sig.distance_km} km</b></div>
+      ${t ? `<span class="mono">What its agent offered</span>${term("Table", T[id].table)}${term("Price for two", T[id].price)}${term("Deposit", T[id].deposit)}${term("Payment", T[id].payment)}` : ""}`);
+  }
+
+  /* ============ 0 welcome ============ */
+  const SIDES = [], PANES = [];
+  SIDES[0] = () => side(`<div class="idc"><div class="row"><div class="av">${esc(NAME[0])}</div><div><div class="nm">${esc(NAME)}'s agent</div><div class="ps">${esc(P.persona)} · ready</div></div></div>
+      <div class="mandate">${esc(P.mandate)}</div></div>
+      ${story("Agent Market", "One agent that <em>shops</em> for you", `It knows what you like, finds real businesses, reads them, and negotiates with their agents. You approve only what needs you.`)}`);
+  PANES[0] = () => { $("#welcomePane").innerHTML = `<div class="hello"><div class="eyebrow">Welcome back</div>
+      <h1 class="h-hero">${esc(NAME)}, your agent booked <em>dinner</em></h1>
+      <p class="lede" style="max-width:58ch">It scanned ${shops.length} real restaurants in ${esc(scan.area)}, dropped ${gated.length - passed.length} with a reason for each, negotiated with ${talked.length} restaurant agents at once and booked ${winner ? esc(short(winner.name)) : "none"}.</p>
+      <div class="lastrun"><div><div class="mono">Last run · ${esc(P.want)}</div><h3>${winner ? `${esc(short(winner.name))} · ${money(winner.last?.price_for_two)} for two` : "No booking"}</h3>
+        <div class="quiet" style="margin-top:6px">Watch how it chose, step by step, at reading pace.</div></div>
         <button class="btn primary big" data-go="1">Watch the last run</button></div>
-      <div class="cta"><button class="btn ghost" data-go="1">Set up your own agent</button></div></div>`; };
-  PANES[1] = () => { $("#welcomePane").innerHTML = `<div class="hello" style="margin-top:4vh"><div class="eyebrow">Set up · prototype</div>
-      <h1 class="h-hero" style="font-size:34px">What your agent <em>knows</em> about you</h1>
-      <label class="field">About you<input class="inp" value="${esc(P.about)}"></label>
-      <label class="field">Where you live<input class="inp" value="${esc(P.lives)}"></label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label class="field">Reach me on<input class="inp" value="${esc(P.contact)}"></label>
-      <label class="field">Pays alone up to<input class="inp" value="${money(P.auto_approve)}"></label></div>
-      <div class="sec"><div class="mono">Wallet</div><div class="wallet"><b>500</b><span class="quiet" style="margin:0">SI coins · demo money, nothing real moves</span></div>
-        <div class="cta" style="margin-top:12px"><button class="btn ghost">Add 500 SI coins</button></div></div>
-      <div class="sec"><div class="mono">What are you shopping for?</div><div class="cats">
-        <button class="cat" aria-pressed="false">Phones</button><button class="cat" aria-pressed="true">Restaurants</button><button class="cat" aria-pressed="false">Salons</button></div>
-        <div class="chips" style="margin-top:14px"><span class="chip info">cuisine: ${esc(P.cuisine)}</span><span class="chip ok">vegetarian</span><span class="chip info">party of 2</span><span class="chip info">Friday 8 pm</span><span class="chip info">${money(P.budget)} for two</span><span class="chip">quiet enough to talk</span></div>
-        <p class="quiet">Each kind of shopping has its own questions: a restaurant asks cuisine, diet, party size and time; a phone asks model, warranty and delivery.</p></div></div>`; };
+      <div class="stats c4"><div><b>${shops.length}</b><span>Read</span><small>listings, reviews, websites</small></div><div><b>${gated.length - passed.length}</b><span>Dropped</span><small>each with its reason</small></div>
+        <div><b>${talked.length}</b><span>Negotiated</span><small>agent to agent</small></div><div><b>1</b><span>Booked</span><small>without asking you</small></div></div></div>`; };
 
-  /* ---------------- map */
-  const map = L.map("map", { zoomControl: false, attributionControl: true });
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { attribution: "© OpenStreetMap © CARTO", maxZoom: 19 }).addTo(map);
-  const [s0, w0, n0, e0] = scan.box;
-  L.rectangle([[s0, w0], [n0, e0]], { color: "#8ea6ff", weight: 1, dashArray: "5 5", fill: false }).addTo(map);
-  map.fitBounds([[s0, w0], [n0, e0]], { padding: [30, 30] });
-  L.marker(talk.home, { icon: L.divIcon({ className: "", html: `<div class="pin home"></div>`, iconSize: [16, 16] }) }).addTo(map).bindTooltip("You live here");
+  /* ============ 1 your agent: guided, one step at a time ============ */
+  const SETUP = ["Who you are", "What you love", "How you shop", "What it's for", "Money and reach"];
+  let sstep = 0;
+  SIDES[1] = () => side(`${idCard(true)}${story("01 · Your agent", `Make it <em>yours</em>`, `One agent buys everything for you. What you tell it here is its passport: it shops only inside these lines.`,
+      sstep >= SETUP.length ? `<button class="btn primary" data-go="2">Next: where and what</button>` : "")}`);
+  const summary = (i) => [ME.persona, Object.values(ME.loves).flat().join(", ") || "nothing yet", Object.values(ME.style).join(" · "), ME.objective, `${ME.wallet} SI coins · up to ${money(ME.limit)} alone · ${ME.contact}`][i];
+  PANES[1] = () => {
+    const body = [
+      () => `<h2>Who are <em>you</em>?</h2><p class="why">Pick the closest. It sets defaults you can change in the next steps.</p>
+        <div class="tiles">${Object.entries(PERSONAS).map(([k, v]) => `<button class="tile" data-persona="${esc(k)}" aria-pressed="${ME.persona === k}"><b>${esc(k)}</b><span>${esc(v.sub)}</span></button>`).join("")}</div>`,
+      () => `<h2>What do you <em>love</em>?</h2><p class="why">Your agent leads with these when it searches, and drops places that can't confirm them.</p>
+        ${Object.entries(LOVES).map(([d, xs]) => `<div class="dom"><span class="mono">${d}</span>${xs.map((x) => `<button class="pick" data-love="${d}|${esc(x)}" aria-pressed="${(ME.loves[d] || []).includes(x)}">${esc(x)}</button>`).join("")}</div>`).join("")}`,
+      () => `<h2>How do you <em>shop</em>?</h2><p class="why">This is how your agent talks and decides for you: how hard it pushes, how fast it settles.</p>
+        ${Object.entries(STYLE).map(([k, xs]) => `<div class="seg"><span>${STYLE_L[k]}</span><div>${xs.map((x) => `<button class="pick" data-style="${k}|${esc(x)}" aria-pressed="${ME.style[k] === x}">${esc(x)}</button>`).join("")}</div></div>`).join("")}`,
+      () => `<h2>What is it <em>for</em>?</h2><p class="why">The one thing it optimises when two options are close.</p>
+        <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.entries(OBJ).map(([k, v]) => `<button class="tile" data-obj="${esc(k)}" aria-pressed="${ME.objective === k}"><b>${esc(k)}</b><span>${esc(v)}</span></button>`).join("")}</div>`,
+      () => `<h2>Money and <em>reach</em></h2><p class="why">Your agent pays from this wallet. Above the limit, it asks you first.</p>
+        <div class="money"><div class="box"><div class="mono">Wallet · demo money</div><b class="big">${ME.wallet.toLocaleString()}</b><span class="quiet">SI coins · nothing real moves</span>
+          <div class="cta" style="margin-top:12px"><button class="btn ghost sm" id="addCoins">Add 500 SI coins</button></div></div>
+          <div class="box"><div class="mono">Pays alone up to</div><b class="big" id="limN">${money(ME.limit)}</b><input type="range" min="20" max="200" step="10" value="${ME.limit}" id="lim" aria-label="Pays alone up to">
+          <span class="quiet">per purchase</span></div></div>
+        <div class="seg" style="border:0"><span>Reach me on</span><div>${["WhatsApp", "Email", "In the app"].map((x) => `<button class="pick" data-contact="${x}" aria-pressed="${ME.contact === x}">${x}</button>`).join("")}</div></div>`,
+    ];
+    const done = SETUP.slice(0, Math.min(sstep, SETUP.length)).map((t, i) => `<div class="doneline"><span><span class="ok">✓ ${String(i + 1).padStart(2, "0")}</span>${t}: <b>${esc(summary(i))}</b></span><button data-edit="${i}">Change</button></div>`).join("");
+    const m = mandate();
+    $("#setupPane").innerHTML = `<div class="setup"><div class="eyebrow">Set up your agent · ${Math.min(sstep + 1, SETUP.length)} of ${SETUP.length}</div>
+      <div class="ring">${SETUP.map((_, i) => `<i class="${i < sstep ? "done" : i === sstep ? "on" : ""}"></i>`).join("")}</div>${done}
+      ${sstep < SETUP.length ? `<div class="stepc" style="margin-top:${done ? 18 : 0}px"><div class="mono">${String(sstep + 1).padStart(2, "0")} · ${SETUP[sstep]}</div>${body[sstep]()}
+        <div class="cta"><button class="btn primary" id="snext">${sstep === SETUP.length - 1 ? "Finish my agent" : `Next: ${SETUP[sstep + 1].toLowerCase()}`}</button></div></div>`
+      : `<div class="ready"><div class="mono" style="color:var(--green)">Your agent is ready</div><p style="font-size:20px;line-height:1.5;margin:10px 0 0;font-weight:300">${esc(m.text)}</p>
+        <div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div><p class="quiet" style="margin-top:12px">${esc(m.by)}.</p></div>`}</div>`;
+  };
+  $("#setupPane").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.persona) { ME.persona = b.dataset.persona; const d = PERSONAS[ME.persona]; ME.objective = d.objective; ME.style = { ...d.style }; }
+    else if (b.dataset.love) { const [d, x] = b.dataset.love.split("|"); const a = ME.loves[d] = ME.loves[d] || []; a.includes(x) ? a.splice(a.indexOf(x), 1) : a.push(x); if (!a.length) delete ME.loves[d]; }
+    else if (b.dataset.style) { const [k, x] = b.dataset.style.split("|"); ME.style[k] = x; }
+    else if (b.dataset.obj) ME.objective = b.dataset.obj;
+    else if (b.dataset.contact) ME.contact = b.dataset.contact;
+    else if (b.id === "addCoins") ME.wallet += 500;
+    else if (b.id === "snext") sstep++;
+    else if (b.dataset.edit) sstep = +b.dataset.edit;
+    else return;
+    PANES[1](); if (b.id === "snext" || b.dataset.edit) SIDES[1](); else refreshId();
+  });
+  $("#setupPane").addEventListener("input", (e) => { if (e.target.id !== "lim") return; ME.limit = +e.target.value; $("#limN").textContent = money(ME.limit); refreshId(); });
+
+  /* ============ map: where and what, then the live scan ============ */
+  const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([12, 100], 3);
+  L.control.zoom({ position: "bottomright" }).addTo(map);
+  const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+  L.tileLayer(esri + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors", maxZoom: 16 }).addTo(map);
+  L.tileLayer(esri + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "overlayPane", opacity: .9 }).addTo(map);
+  const [s0, w0, n0, e0] = scan.box, BOX = [[s0, w0], [n0, e0]];
+  const boxLayer = L.rectangle(BOX, { color: "#8ea6ff", weight: 1.5, dashArray: "6 6", fill: true, fillOpacity: .04 }).addTo(map);
+  L.marker(talk.home, { icon: L.divIcon({ className: "", html: `<div class="pin home"></div>`, iconSize: [16, 16] }), zIndexOffset: 1000 }).addTo(map).bindTooltip("Home");
   const pins = {};
-  shops.forEach((s) => { const p = s.place; pins[p.place_id] = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: "", html: `<div class="pin" style="opacity:0"></div>`, iconSize: [12, 12] }) }).addTo(map).bindTooltip(esc(p.name)); });
+  shops.forEach((s) => { const p = s.place;
+    pins[p.place_id] = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: "", html: `<div class="pin"></div>`, iconSize: [12, 12] }) }).addTo(map).bindTooltip(esc(p.name));
+    pins[p.place_id].on("click", () => shopDrawer(p.place_id)); });
   const pinEl = (id) => pins[id].getElement()?.firstChild;
-  PANES[2] = async () => { $("#maplabel").textContent = `${scan.area} · ${scan.country} · prices in ${CUR}`; };
+  const setPins = (fn) => shops.forEach((s) => { const el = pinEl(s.place.place_id); if (el) el.className = "pin " + fn(s.place.place_id); });
+  let flown = false, drawing = false;
 
-  /* ---------------- 3 the scan: shops become agents, one by one */
+  $("#drawBtn").onclick = () => { drawing = !drawing; $("#drawBtn").textContent = drawing ? "Drag on the map" : "Draw a box"; drawing ? map.dragging.disable() : map.dragging.enable(); };
+  let startPt = null, sel = null;
+  const mp = (e) => { const r = $("#map").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  $("#map").addEventListener("pointerdown", (e) => { if (!drawing) return; startPt = mp(e); sel = document.createElement("div"); sel.className = "boxsel"; $("#mapPane").appendChild(sel); });
+  $("#map").addEventListener("pointermove", (e) => { if (!startPt) return; const [x, y] = mp(e);
+    Object.assign(sel.style, { left: Math.min(x, startPt[0]) + "px", top: Math.min(y, startPt[1]) + "px", width: Math.abs(x - startPt[0]) + "px", height: Math.abs(y - startPt[1]) + "px" }); });
+  $("#map").addEventListener("pointerup", (e) => { if (!startPt) return; const bb = L.latLngBounds(map.containerPointToLatLng(startPt), map.containerPointToLatLng(mp(e)));
+    sel.remove(); startPt = null; drawing = false; map.dragging.enable(); $("#drawBtn").textContent = "Draw a box";
+    if (bb.getNorth() - bb.getSouth() < .002) return;
+    boxLayer.setBounds(bb); const other = !bb.intersects(L.latLngBounds(BOX));
+    $("#mapnote").textContent = other ? `Box set. This replay scanned ${scan.area}; a live run scans your box.` : `Box set in ${scan.area} · prices in ${CUR}`; });
+
+  const cuisines = () => (ME.loves.Food || []).filter((x) => !/street/i.test(x)).join(", ") || "any cuisine";
+  SIDES[2] = () => side(`${idCard(false)}${story("02 · Where and what", `Tell it <em>where</em> and what`, `Anywhere in the world: drag a box on the map. Prices follow the place, here in <b>${CUR}</b>.`)}
+      <div class="ask"><input id="want" value="${esc(P.want)}" aria-label="What you want"></div>
+      <div class="readback">Your agent reads this as <b>restaurants</b> · <b>party of 2</b> · <b>Friday 8 pm</b> · <b>${esc(cuisines())}</b> from what you love · up to <b>${money(P.budget)} for two</b> · within <b>${P.radius_km} km</b> of home.
+        <div class="chips">${P.must.map((m) => `<span class="chip ok">${esc(m)}</span>`).join("")}${P.breakers.map((m) => `<span class="chip bad">never ${esc(m)}</span>`).join("")}</div></div>
+      <div class="cta"><button class="btn primary" data-go="3">Scan this area</button></div>`);
+  PANES[2] = async () => {
+    $("#mapnote").textContent = `${scan.area} · ${scan.country} · prices in ${CUR}`;
+    setPins(() => played.has(3) ? "in" : "");
+    if (flown) return map.fitBounds(BOX, { padding: [50, 50] });
+    flown = true; await sleep(350);
+    map.flyTo([1.3, 103.83], 11, { duration: 2 }); await sleep(2200);
+    if (cur === 2) map.flyToBounds(BOX, { padding: [50, 50], duration: 1.8 });
+  };
+
+  /* ---------- 3 the scan: sweep from home; each business is born as an agent with a personality ---------- */
+  const bearing = (lat, lng) => { const [hy, hx] = talk.home; const dx = (lng - hx) * Math.cos(hy * Math.PI / 180), dy = lat - hy; return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; };
+  const order = [...shops].sort((a, b) => bearing(a.place.lat, a.place.lng) - bearing(b.place.lat, b.place.lng));
+  SIDES[3] = () => side(`${idCard(false)}${story("03 · The scan", `Every business becomes an <em>agent</em>`, `Your agent sweeps the box and reads every business from public sources. Each one gets its own agent, with a personality written from its reviews.`)}
+      <div class="key"><span class="chip ok">read</span> Google, reviews, websites <span class="chip sim">simulated</span> tables, deposits, payment, price stance</div>
+      <div class="cta" id="scanCta">${played.has(3) ? `<button class="btn primary" data-go="4">Send my agent to discover</button>` : ""}</div>`);
   PANES[3] = async () => {
-    const sorted = [...shops].sort((a, b) => (b.score.total || 0) - (a.score.total || 0));
-    $("#scanPane").innerHTML = `<div class="eyebrow">${shops.length} real businesses · ${esc(scan.area)}</div><h2 class="h-sec" style="font-weight:300;font-size:28px;margin:10px 0 20px">Each one, now an <em>agent</em></h2>
-      <div class="agents">${sorted.map((s) => { const p = s.place, th = (s.reviews?.themes || []).slice(0, 2);
-        return `<div class="ag" data-id="${p.place_id}"><h4>${esc(p.name)}<span>${s.score.total ?? "—"}</span></h4>
-          <div class="t">${esc(p.primary_type || "Restaurant")} · ${p.rating ?? "—"}★ (${p.review_count.toLocaleString()}) · agent-ready score</div>
-          <div class="tone">${th.length ? `Speaks like its reviews: <i>${th.map(esc).join("; ")}</i>` : "No reviews read: its agent has no voice yet"}</div>
-          <div class="chips">${p.attributes.serves_vegetarian === true ? `<span class="chip ok">vegetarian</span>` : p.attributes.serves_vegetarian === false ? `<span class="chip bad">no vegetarian</span>` : `<span class="chip warn">veg not stated</span>`}
-            ${p.price_range ? `<span class="chip info">${money(p.price_range.low)}${p.price_range.high ? "–" + p.price_range.high : "+"} pp</span>` : `<span class="chip warn">no price</span>`}
-            <span class="chip sim">table, deposit, payment</span></div></div>`; }).join("")}</div>`;
-    if (played.has(3)) { document.querySelectorAll(".ag").forEach((a) => a.classList.add("in")); return; }
-    played.add(3);
-    for (const a of document.querySelectorAll(".ag")) { a.classList.add("in"); const el = pinEl(a.dataset.id); if (el) el.style.opacity = 1; await sleep(110); }
-  };
-
-  /* ---------------- 4 discovery: what it reads, who drops and why, how it ranks */
-  const PARTS = [["agent_ready", "Agent-ready", "var(--accent)"], ["rating", "Rating", "#b49cff"], ["price_fit", "Price fit", "var(--green)"], ["cuisine", "Cuisine", "var(--amber)"], ["distance", "Distance", "#5fd3e6"]];
-  PANES[4] = async () => {
-    const v = (cls, t) => `<span class="v ${cls}">${esc(t)}</span>`;
-    const rowsHTML = disc.map((d) => { const s = d.signals;
-      const veg = s.vegetarian === true ? v("ok", "yes") : s.vegetarian === false ? v("bad", "no") : v("unk", "not stated");
-      const price = s.price_for_two == null ? v("unk", "not stated") : v(s.price_for_two <= P.budget ? "ok" : "bad", money(s.price_for_two));
-      return `<tr data-id="${d.id}"><td class="nm">${esc(d.name)}<div class="quiet" style="margin:2px 0 0">${esc(s.type)}</div></td>
-        <td>${v(s.rating >= P.min_rating ? "ok" : "bad", `${s.rating}★ · ${s.reviews.toLocaleString()}`)}<div class="quiet" style="margin:3px 0 0;max-width:180px">${esc((s.review_themes || [])[0] || "")}</div></td>
-        <td>${veg}</td><td>${price}</td><td>${v(s.distance_km <= P.radius_km ? "ok" : "bad", s.distance_km + " km")}</td>
-        <td>${v(s.local_rank ? "ok" : "unk", s.local_rank ? "#" + s.local_rank : "not in top 100")}</td>
-        <td>${v(s.agent_score >= P.min_agent_score ? "ok" : "bad", s.agent_score)}</td>
-        <td class="verdict ${d.passed ? "ok" : "bad"}">${d.passed ? "Passed" : esc(d.reasons[0])}</td></tr>`; }).join("");
-    const top = passed.slice(0, 2);
-    $("#discPane").innerHTML = `<div class="funnel"><div><b id="f1">0</b><span>Read</span></div><div><b id="f2">0</b><span>Dropped, with a reason</span></div><div><b id="f3">0</b><span>Passed its rules</span></div><div><b id="f4">0</b><span>Shortlisted to talk</span></div></div>
-      <div class="reading" id="reading"><span class="dots"><i></i><i></i><i></i></span><span id="readingT">Reading each restaurant…</span></div>
-      <table class="sig"><thead><tr><th>Restaurant</th><th>Rating · reviews</th><th>Vegetarian</th><th>For two</th><th>Distance</th><th>Local search</th><th>Agent-ready</th><th>Verdict</th></tr></thead><tbody>${rowsHTML}</tbody></table>
-      <div id="rankBox" style="display:none;margin-top:30px"><div class="eyebrow">How it ranks the ${passed.length} that passed</div>
-        <div class="legend">${PARTS.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div>
-        <div class="rank">${passed.map((d, i) => `<div class="rk"><span class="n">${String(i + 1).padStart(2, "0")}</span><div><div class="nm">${esc(d.name)}</div>
-          <div class="bar">${PARTS.map(([k, , c]) => `<i data-w="${d.parts[k]}" style="background:${c}"></i>`).join("")}</div></div><span class="f">${d.fit}</span></div>`).join("")}</div>
-        ${top.length === 2 ? `<div class="why"><b>Why ${esc(top[0].name)} ranks above ${esc(top[1].name)}:</b> ${PARTS.map(([k, n]) => [n, top[0].parts[k] - top[1].parts[k]]).filter(([, x]) => x).map(([n, x]) => `${n} ${x > 0 ? "+" : ""}${x}`).join(", ")}. Price fit carries most of it: ${money(top[0].signals.price_for_two)} against ${money(top[1].signals.price_for_two)} for two.</div>` : ""}</div>`;
-    const rows = [...document.querySelectorAll(".sig tbody tr")];
-    const done = () => { rows.forEach((r) => r.classList.add("read")); $("#f1").textContent = disc.length; $("#f2").textContent = disc.length - passed.length;
-      $("#f3").textContent = passed.length; $("#f4").textContent = talked.length; $("#reading").innerHTML = `<span class="chip ok">done</span><span>${disc.length - passed.length} dropped, each for a reason it could fix · ${passed.length} passed · ${talked.length} shortlisted</span>`;
-      $("#rankBox").style.display = ""; setTimeout(() => document.querySelectorAll(".rk .bar i").forEach((i) => i.style.width = i.dataset.w + "%"), 60);
-      disc.forEach((d) => { const el = pinEl(d.id); if (el) el.className = "pin " + (d.passed ? "pass" : "drop"); }); };
-    if (played.has(4)) return done();
-    played.add(4);
-    let dropped = 0, ok = 0;
-    for (const [i, r] of rows.entries()) {
-      const d = dById[r.dataset.id];
-      r.classList.add("cur", "read"); $("#readingT").textContent = `Reading ${d.name}: rating, reviews, vegetarian, price, distance, local search…`;
-      await sleep(520); r.classList.remove("cur");
-      d.passed ? ok++ : dropped++; $("#f1").textContent = i + 1; $("#f2").textContent = dropped; $("#f3").textContent = ok;
+    map.fitBounds(BOX, { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] });
+    const counts = (f, r, w, l) => `<div class="counts"><div><b>${f}</b><span>Found</span></div><div><b>${r}</b><span>Reviews read</span></div><div><b>${w}</b><span>Websites</span></div><div><b>${l}</b><span>Top 100 locally</span></div></div>`;
+    const birth = (s) => { const p = s.place, a = ag(p.place_id);
+      return `<div class="birth" data-shop="${p.place_id}"><div class="n"><span class="bn">${esc(p.name)}</span><span>${p.rating}★ · ${p.review_count.toLocaleString()}</span></div>
+        <div class="persona">${esc(a.persona)}</div>
+        <div class="chips" style="margin-top:6px">${a.traits.map((x) => `<span class="chip plain">${esc(x)}</span>`).join("")}</div>
+        <div class="src"><i class="y">✓ LISTING</i><i class="${s.reviews ? "y" : ""}">${s.reviews ? "✓" : "–"} REVIEWS</i><i class="${s.website.found ? "y" : ""}">${s.website.found ? "✓" : "–"} WEBSITE</i><i class="${s.local_rank ? "y" : ""}">${s.local_rank ? "#" + s.local_rank : "–"} SEARCH</i></div></div>`; };
+    const stage = (t) => `<div class="now"><span class="dots"><i></i><i></i><i></i></span><span>${t}</span></div>`;
+    const doneLine = `<div class="now"><span class="chip ok">done</span><span>${shops.length} agents ready · tap one to meet it</span></div>`;
+    const done = played.has(3);
+    $("#feed").innerHTML = `<div class="head"><div class="mono">Live · ${esc(scan.area)}</div><div id="cnt">${done ? counts(shops.length, shops.filter((s) => s.reviews).length, shops.filter((s) => s.website.found).length, shops.filter((s) => s.local_rank).length) : counts(0, 0, 0, 0)}</div>
+      <div id="stageLine">${done ? doneLine : stage("Engaging our Presence agent: sweeping Google listings in the box…")}</div></div><div class="births" id="births">${done ? order.map(birth).reverse().join("") : ""}</div>`;
+    if (done) return setPins(() => "in");
+    played.add(3); setPins(() => "");
+    await sleep(700);
+    const radar = $("#radar"); const p0 = map.latLngToContainerPoint(talk.home); radar.style.left = p0.x + "px"; radar.style.top = p0.y + "px";
+    radar.classList.add("on"); const SWEEP = 12000, t0 = performance.now();
+    const spin = () => { const a = Math.min(360, (performance.now() - t0) / SWEEP * 360); radar.style.transform = `rotate(${a}deg)`;
+      if (a < 360 && cur === 3) requestAnimationFrame(spin); else radar.classList.remove("on"); };
+    requestAnimationFrame(spin);
+    let f = 0, r = 0, w = 0, l = 0;
+    for (const s of order) {
+      const wait = bearing(s.place.lat, s.place.lng) / 360 * SWEEP - (performance.now() - t0); if (wait > 0) await sleep(wait);
+      if (cur !== 3) { played.delete(3); return; }
+      const el = pinEl(s.place.place_id); if (el) el.className = "pin in pop";
+      f++; if (s.reviews) r++; if (s.website.found) w++; if (s.local_rank) l++;
+      $("#cnt").innerHTML = counts(f, r, w, l);
+      const nm = esc(short(s.place.name));
+      $("#stageLine").innerHTML = stage(f % 3 === 1 ? `Engaging our Presence agent: reading ${nm}'s listing…` : f % 3 === 2 ? `Our Reputation agent: reading ${s.place.review_count.toLocaleString()} reviews, writing ${nm}'s personality…` : `Our Insights agent: local search and website for ${nm}…`);
+      $("#births").insertAdjacentHTML("afterbegin", birth(s));
     }
-    done();
+    await sleep(700); if (cur !== 3) return;
+    $("#stageLine").innerHTML = doneLine;
+    $("#scanCta").innerHTML = `<button class="btn primary" data-go="4">Send my agent to discover</button>`;
   };
 
-  /* ---------------- 5 the conversation: you on the left, the web of shop agents on the right, at reading pace */
-  let talkRun = 0;
+  /* ============ 4 discovery: five checks in order, every drop with its reason ============ */
+  const PARTS = [["agent_ready", "Agent-ready", 1], ["rating", "Rating", .78], ["price_fit", "Price fit", .58], ["cuisine", "Your cuisine", .4], ["distance", "Close to home", .24]];
+  SIDES[4] = () => side(`${idCard(false)}${story("04 · Discovery", `${gated.length} read. <em>${passed.length}</em> fit.`, `Your agent checks every business against your passport, in order. Each drops at the first check it fails, and you see exactly why. Tap any name for everything it read.`,
+      `<button class="btn primary" data-go="5">Talk to the top ${talked.length}</button>`)}`);
+  PANES[4] = async () => {
+    let left = gated.slice();
+    const rows = GATES.map((g, i) => { const out = left.filter((d) => d.first === g); left = left.filter((d) => d.first !== g); return { g, i, out, remain: left.length }; });
+    const top = passed.slice(0, 2), diff = top.length === 2 ? PARTS.map(([k, n]) => [n, top[0].parts[k] - top[1].parts[k]]).filter(([, x]) => x) : [];
+    $("#discPane").innerHTML = `<div class="disc"><div class="eyebrow">${gated.length} restaurants in ${esc(scan.area)} · one square each</div>
+      <div class="top30" id="top30">${gated.map((d) => `<i data-id="${d.id}" title="${esc(d.name)}"></i>`).join("")}</div>
+      <div class="flow"><span class="dot"></span>${rows.map(({ g, i, out, remain }) => `<div class="gate" data-n="${i + 1}" id="gate${i}">
+        <div><h3>${esc(g.q)}</h3><div class="say">${g.why}</div></div>
+        <div class="num"><b class="${out.length ? "" : "zero"}">${out.length}</b><span>${out.length ? "dropped" : "none dropped"} · ${remain} go on</span></div>
+        <div class="chips">${out.map((d) => `<button class="chip bad" data-shop="${d.id}">${esc(short(d.name))} · ${esc(g.fail(d.signals))}</button>`).join("")}</div></div>`).join("")}</div>
+      <div class="short" id="short" style="display:none"><div class="eyebrow">The ${passed.length} that fit, ranked for you</div>
+        <div class="key legend">${PARTS.map(([, n, o]) => `<span><i style="background:var(--accent);opacity:${o}"></i>${n}</span>`).join("")}</div>
+        ${passed.map((d, i) => `<div class="rk" data-shop="${d.id}"><span class="n">${String(i + 1).padStart(2, "0")}</span><div><div class="nm">${esc(short(d.name))}<small>${esc(ag(d.id).persona)} · ${i < talked.length ? "talks next" : "held in reserve"}</small></div>
+          <div class="bar">${PARTS.map(([k, , o]) => `<i data-w="${d.parts[k]}" style="background:var(--accent);opacity:${o}"></i>`).join("")}</div></div><span class="f">${d.fit}</span></div>`).join("")}
+        ${diff.length ? `<div class="why"><b>Why ${esc(short(top[0].name))} is first:</b> ${diff.map(([n, x]) => `${n} ${x > 0 ? "+" : ""}${x}`).join(", ")}. Price fit decides it: ${money(top[0].signals.price_for_two)} against ${money(top[1].signals.price_for_two)} for two, and you asked for a fair price.</div>` : ""}</div></div>`;
+    const finish = () => { $$(".gate").forEach((g) => g.classList.add("lit")); $("#short").style.display = "";
+      gated.forEach((d) => { $(`#top30 i[data-id="${d.id}"]`).className = d.first ? "out" : "pass"; });
+      setTimeout(() => $$(".rk .bar i").forEach((i) => i.style.width = i.dataset.w + "%"), 60);
+      setPins((id) => "in " + (gById[id].first ? "drop" : "pass")); };
+    if (played.has(4)) return finish();
+    played.add(4);
+    for (const { i, out } of rows) {
+      if (cur !== 4) { played.delete(4); return; }
+      $(`#gate${i}`).classList.add("lit"); $(`#gate${i}`).scrollIntoView({ block: "nearest", behavior: "smooth" });
+      for (const d of out) { $(`#top30 i[data-id="${d.id}"]`).className = "out"; await sleep(110); }
+      await sleep(1300);
+    }
+    if (cur !== 4) { played.delete(4); return; }
+    finish(); $("#short").scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+
+  /* ============ 5 the conversation: a live web of agents ============ */
+  let talkRun = 0, focusId = talked[0]?.id, speed = 1;
+  SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Your agent asks each restaurant's agent the same things: a table at 8 pm, vegetarian, the price for two, deposit and payment. Then it pushes on price, politely and firmly, the way you shop. Each restaurant's agent answers in its own personality.`,
+      `<button class="btn primary" data-go="6">See the deal</button>`)}`);
   PANES[5] = async () => {
-    const me = ++talkRun;
-    $("#talkPane").innerHTML = `<div class="web"><div class="mine"><div class="me"><div class="av">${esc(NAME[0])}</div><div><div class="mono">Talking to ${talked.length} shop agents</div><div class="quiet" style="margin:3px 0 0">from ${esc(NAME)}'s passport</div></div></div><div class="ctl"><span class="mono" id="clock">0 s</span><button class="btn ghost" id="faster" style="padding:7px 12px;font-size:12.5px">Faster</button></div>
-      <p class="quiet">Every line is a real message between your agent and that restaurant's agent. Table times, deposits and payment rules are drawn per restaurant; how each agent talks comes from its reviews.</p></div>
-      <div class="threads">${talked.map((t) => { const d = dById[t.id];
-        return `<div class="th" id="th-${t.id}"><span class="wire"></span><header><div><b>${esc(t.name)}</b><div class="sub">Fit ${d.fit} · ${esc(byId[t.id].place.primary_type || "")} · replies in ~${t.terms.reply_seconds}s</div></div><span class="chip" id="st-${t.id}">waiting</span></header>
-          <div class="msgs" id="ms-${t.id}"></div></div>`; }).join("")}</div></div>`;
-    let speed = 1; $("#faster").onclick = () => { speed = speed === 1 ? 3 : 1; $("#faster").textContent = speed === 1 ? "Faster" : "Reading pace"; };
-    const t0 = Date.now(); const clock = setInterval(() => { if (me !== talkRun) return clearInterval(clock); const c = $("#clock"); if (c) c.textContent = Math.round((Date.now() - t0) / 1000) + " s"; }, 500);
-    const type = async (box, who, text) => {
-      const el = document.createElement("div"); el.className = "m " + who; el.innerHTML = `<small>${who === "you" ? `${esc(NAME)}'s agent` : "Shop agent"}</small><span></span>`;
-      box.appendChild(el); const span = el.querySelector("span");
-      for (let i = 0; i < text.length; i += 2) { if (me !== talkRun) return; span.textContent = text.slice(0, i + 2); box.scrollTop = box.scrollHeight; await sleep(26 / speed); }
-    };
+    const run = ++talkRun, W = 820, H = 560, cx = W / 2, cy = H / 2, R = 215;
+    const pos = talked.map((t, i) => { const a = -Math.PI / 3 + i * 2 * Math.PI / talked.length; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+    const state = Object.fromEntries(talked.map((t) => [t.id, { n: 0, done: false }]));
+    const idx = (id) => talked.findIndex((t) => t.id === id);
+    $("#talkPane").innerHTML = `<div class="talk"><div><svg class="web" viewBox="0 0 ${W} ${H}" id="web">
+        <defs><radialGradient id="hubg" cx="35%" cy="35%"><stop offset="0" stop-color="#dfe6ff"/><stop offset="1" stop-color="#8ea6ff"/></radialGradient></defs>
+        ${talked.map((t, i) => `<line id="ln-${i}" x1="${cx}" y1="${cy}" x2="${pos[i][0]}" y2="${pos[i][1]}"/>`).join("")}
+        <g class="hub"><circle class="halo" cx="${cx}" cy="${cy}" r="44"/><circle cx="${cx}" cy="${cy}" r="40" fill="url(#hubg)"/><text x="${cx}" y="${cy + 9}" text-anchor="middle">${esc(NAME[0])}</text></g>
+        <text x="${cx}" y="${cy + 64}" text-anchor="middle" style="fill:var(--ink);font:500 13px var(--sans)">${esc(NAME)}'s agent</text>
+        ${talked.map((t, i) => { const [x, y] = pos[i], up = y < cy - 10, base = up ? y - 40 : y + 50;
+          return `<g class="node" data-node="${t.id}" id="nd-${i}"><circle class="b" cx="${x}" cy="${y}" r="27"/><text class="i" x="${x}" y="${y + 6}" text-anchor="middle">${esc(short(t.name)[0])}</text>
+          <circle class="unread" id="ur-${i}" cx="${x + 20}" cy="${y - 20}" r="0"/>
+          <text x="${x}" y="${base + (up ? -36 : 0)}" text-anchor="middle">${esc(short(t.name).slice(0, 26))}</text>
+          <text class="p" x="${x}" y="${base + (up ? -17 : 19)}" text-anchor="middle">${esc(ag(t.id).persona.replace(/^The /, "").slice(0, 30))}</text>
+          <text class="s" id="ns-${i}" x="${x}" y="${base + (up ? 0 : 37)}" text-anchor="middle">WAITING</text></g>`; }).join("")}
+        <g id="pk"></g></svg>
+        <div class="ctl"><span class="mono" id="clock">0 s</span><button class="btn ghost sm" id="faster">${speed === 1 ? "Faster" : "Reading pace"}</button><span class="quiet">Tap any restaurant to follow its conversation.</span></div>
+        <div class="mono" style="margin-top:20px">What each agent has offered so far <span class="chip sim" style="margin-left:6px">terms simulated</span></div>
+        <div class="matrixw"><table class="matrix"><thead><tr><th>Restaurant</th><th>8 pm table</th><th>Vegetarian</th><th>For two</th><th>Deposit</th><th>Payment</th><th></th></tr></thead>
+          <tbody>${talked.map((t, i) => `<tr data-node="${t.id}" id="mx-${i}"><td class="nm">${esc(short(t.name))}</td>${"<td class='quiet'>waiting</td>".repeat(5)}<td></td></tr>`).join("")}</tbody></table></div></div>
+      <div><div class="thread" id="thread"></div></div></div>`;
+    $("#faster").onclick = () => { speed = speed === 1 ? 3 : 1; $("#faster").textContent = speed === 1 ? "Faster" : "Reading pace"; };
+    const mark = (v) => `<span class="mk ${v.ok === false ? "n" : v.ok ? "y" : ""}">${esc(String(v.v).slice(0, 22))}</span>`;
+    const partial = (t, n) => terms({ ...t, log: t.log.slice(0, n) });
+    const verdict = (t) => { const won = winner && winner.id === t.id; return won ? "YOUR AGENT'S PICK" : (lostOn(t)[0] || otherWhy(t)?.lost_because || "not picked").toUpperCase(); };
+    const drawRow = (t) => { const i = idx(t.id), st = state[t.id];
+      if (!t.log.slice(0, st.n).some((l) => l.from === "shop")) return; const x = partial(t, st.n); const won = winner && winner.id === t.id;
+      $(`#mx-${i}`).innerHTML = `<td class="nm">${esc(short(t.name))}</td><td>${mark(x.table)}</td><td>${mark(x.veg)}</td><td>${mark(x.price)}</td><td>${mark(x.deposit)}</td><td>${mark(x.payment)}</td><td>${st.done ? `<span class="chip ${won ? "ok" : "bad"}">${won ? "picked" : "out"}</span>` : ""}</td>`; };
+    const ledger = (x) => [["Table at 8 pm", x.table], ["Vegetarian", x.veg], ["Price for two", x.price], ["Deposit", x.deposit], ["Payment", x.payment]].map(([k, v]) => `<div class="r"><span>${k}</span>${mark(v)}</div>`).join("");
+    const msg = (who, text) => `<div class="m ${who}"><small>${who === "you" ? `${esc(NAME)}'s agent` : "Restaurant's agent"}</small><span>${esc(text)}</span></div>`;
+    const focus = (id) => { focusId = id; const t = tById[id], i = idx(id), st = state[id], a = ag(id);
+      $$(".web .node").forEach((n) => n.classList.toggle("focus", n.dataset.node === id)); $$(".matrix tr").forEach((r) => r.classList.toggle("focus", r.dataset.node === id));
+      $(`#ur-${i}`).setAttribute("r", 0);
+      $("#thread").innerHTML = `<div class="th"><b data-shop="${id}" style="cursor:pointer">${esc(t.name)}</b><div class="persona">${esc(a.persona)}</div>
+        <div class="sub">${esc(a.voice)}</div><div class="chips" style="margin-top:8px">${a.traits.map((x) => `<span class="chip plain">${esc(x)}</span>`).join("")}<span class="chip sim">${esc(a.price_stance)}</span><span class="chip sim">${esc(a.pace)}</span></div></div>
+        <div class="msgs" id="msgs">${t.log.slice(0, st.n).map((m) => msg(m.from, m.text)).join("")}</div>
+        <div class="ledger" id="ledger">${ledger(partial(t, st.n))}</div>`;
+      $("#msgs").scrollTop = 1e6; };
+    $("#web").addEventListener("click", (e) => { const n = e.target.closest("[data-node]"); if (n) focus(n.dataset.node); });
+    $(".matrix").addEventListener("click", (e) => { const n = e.target.closest("[data-node]"); if (n) focus(n.dataset.node); });
+    const packet = (i, fromShop) => { const [x, y] = pos[i]; const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("r", 5); c.setAttribute("class", "pk" + (fromShop ? " shop" : "")); $("#pk").appendChild(c);
+      const a = fromShop ? [x, y] : [cx, cy], b = fromShop ? [cx, cy] : [x, y], t0 = performance.now(), d = 1000 / speed;
+      const step = () => { const k = Math.min(1, (performance.now() - t0) / d), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+        c.setAttribute("cx", a[0] + (b[0] - a[0]) * e); c.setAttribute("cy", a[1] + (b[1] - a[1]) * e); k < 1 ? requestAnimationFrame(step) : c.remove(); }; step(); };
+    focus(focusId);
+    const instant = played.has(5); played.add(5);
+    const t0 = Date.now(); const clock = setInterval(() => { if (run !== talkRun || cur !== 5) return clearInterval(clock); $("#clock").textContent = Math.round((Date.now() - t0) / 1000) + " s"; }, 500);
     const one = async (t, k) => {
-      await sleep(k * 700 / speed);
-      const box = $("#ms-" + t.id), th = $("#th-" + t.id), st = $("#st-" + t.id); if (!box) return;
-      th.classList.add("live"); st.className = "chip info"; st.textContent = "talking";
+      const i = idx(t.id), st = state[t.id];
+      if (!instant) await sleep(k * 1100 / speed);
+      if (run !== talkRun) return;
+      $(`#nd-${i}`).classList.add("live"); $(`#ln-${i}`).classList.add("live"); $(`#ns-${i}`).textContent = "TALKING";
       for (const m of t.log) {
-        if (me !== talkRun) return;
-        if (m.from === "shop") { const ty = document.createElement("div"); ty.className = "typing"; ty.textContent = "shop agent is typing…"; box.appendChild(ty); await sleep((m.wait || 2) * 600 / speed); ty.remove(); }
-        await type(box, m.from, m.text); await sleep(500 / speed);
+        if (run !== talkRun) return;
+        if (!instant) {
+          const wait = m.from === "shop" ? (m.wait || 2) * 700 : 600;
+          if (focusId === t.id && $("#msgs")) { $("#msgs").insertAdjacentHTML("beforeend", `<div class="typing ${m.from}" id="ty">${m.from === "you" ? "your agent is writing…" : "restaurant's agent is typing…"}</div>`); $("#msgs").scrollTop = 1e6; }
+          await sleep(wait / speed); $("#ty")?.remove(); if (run !== talkRun) return; packet(i, m.from === "shop");
+          if (focusId === t.id && $("#msgs")) {
+            $("#msgs").insertAdjacentHTML("beforeend", msg(m.from, "")); const span = $("#msgs").lastElementChild.querySelector("span");
+            for (let c = 0; c < m.text.length; c += 3) { if (run !== talkRun || focusId !== t.id) break; span.textContent = m.text.slice(0, c + 3); $("#msgs").scrollTop = 1e6; await sleep(30 / speed); }
+            if (span.isConnected) span.textContent = m.text;
+          } else { await sleep(m.text.length * 10 / speed); $(`#ur-${i}`)?.setAttribute("r", 5); }
+        }
+        st.n++; drawRow(t); if (focusId === t.id && $("#ledger")) $("#ledger").innerHTML = ledger(partial(t, st.n));
+        if (!instant) await sleep(800 / speed);
       }
-      th.classList.remove("live");
-      const won = winner && t.id === winner.id, lost = (dec.others || []).find((o) => t.name.startsWith(o.name.slice(0, 12)));
-      th.classList.add(won ? "won" : "lost"); st.className = "chip " + (won ? "ok" : "bad"); st.textContent = won ? "your agent's pick" : (lost?.lost_because || "passed");
+      if (run !== talkRun) return;
+      const won = winner && winner.id === t.id; st.done = true;
+      $(`#nd-${i}`).classList.remove("live"); $(`#nd-${i}`).classList.add(won ? "won" : "lost");
+      $(`#ln-${i}`).setAttribute("class", won ? "won" : "lost");
+      $(`#ns-${i}`).textContent = verdict(t).slice(0, 26); $(`#ns-${i}`).style.fill = won ? "var(--green)" : "var(--red)"; drawRow(t);
     };
-    if (played.has(5)) { speed = 40; } played.add(5);
     await Promise.all(talked.map(one));
   };
 
-  /* ---------------- 6 the deal */
+  /* ============ 6 the deal: one booking, one real question, every loss in its own words ============ */
+  const alt = talked.filter((t) => t !== winner).map((t) => ({ t, x: T[t.id] }))
+    .find(({ x }) => x.table.ok === false && x.payment.ok !== false && x.deposit.ok !== false && x.price.n != null);
+  let choice = null;
+  const allIn = (n) => Math.round(n * 1.1);
+  SIDES[6] = () => side(`${idCard(false)}${story("06 · The deal", choice === "switch" ? `Switched to <em>${esc(short(alt.t.name))}</em>` : `Booked, <em>without</em> asking you`,
+      choice === "switch" ? `You approved the trade-off: a later table at the place rated higher.` : esc(dec.why), `<button class="btn primary" data-go="7">What it means for businesses</button>`)}`);
   PANES[6] = () => {
-    const w = winner, last = w?.last || {};
-    $("#dealPane").innerHTML = `<div style="max-width:900px">${w ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Booking</span><span class="chip ok">${dec.needs_you ? "waiting for you" : "booked by your agent"}</span></div><div class="body">
-        <div style="font-size:18px">${esc(w.name)}</div><div class="price">${money(last.price_for_two)}</div>
-        <div class="quiet" style="margin-top:4px">for two · ${esc(last.table_time || "")} · deposit ${esc(last.deposit || "none")} · pays by ${esc((last.payment || []).join(", "))} · plus ${w.terms.service_charge_pct}% service</div>
-        <div class="chips"><span class="chip ok">vegetarian menu</span><span class="chip ok">table for 2 at 8 pm</span><span class="chip ok">no cash-only</span><span class="chip ok">no full prepayment</span></div>
-        <p class="quiet">${money(last.price_for_two)} is under your ${money(P.auto_approve)} limit, so your agent paid from your wallet without asking. Demo money; nothing real moved.</p></div></div>` : ""}
-      ${dec.needs_you ? `<div class="ask"><div class="mono" style="color:var(--amber)">Your agent asks</div><p style="font-size:16px;margin:8px 0 0">${esc(dec.ask_you)}</p><div class="cta"><button class="btn primary">Approve</button><button class="btn ghost">Reject</button></div></div>` :
-        `<div class="ask" style="opacity:.85"><div class="mono" style="color:var(--amber)">When your agent needs you · how it looks</div><p style="font-size:15px;margin:8px 0 0">"Gravy has vegetarian Indian at ${money(tById[disc.find((d) => d.name.startsWith("Gravy"))?.id]?.last?.price_for_two)} for two, but only at 8:45 pm. Take it?"</p><div class="cta"><button class="btn primary">Approve</button><button class="btn ghost">Reject</button></div><p class="quiet">This run didn't need you. This card appears when the best match is over your limit or needs a trade-off.</p></div>`}
-      <div class="eyebrow" style="margin-top:34px">Why the others lost the table</div><div class="lost">${(dec.others || []).map((o) => `<div class="lr"><div><b>${esc(o.name)}</b><p>${esc(o.why_not)}</p></div><span class="chip bad">${esc(o.lost_because)}</span></div>`).join("")}</div></div>`;
-    if (w) { const el = pinEl(w.id); if (el) el.className = "pin win"; }
+    const sw = choice === "switch" && alt, b = sw ? alt.t : winner, last = b?.last || {};
+    const price = sw ? alt.x.price.n : last.price_for_two, spent = allIn(price);
+    $("#dealPane").innerHTML = `<div class="deal">${b ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Booking · Friday</span><span class="chip ok">${sw ? "switched on your yes" : "booked by your agent"}</span></div>
+        <div class="body"><div><div style="font-size:19px">${esc(b.name)}</div><div class="persona">${esc(ag(b.id).persona)}</div><div class="price">${money(price)}</div>
+          <div class="quiet" style="margin-top:6px">for two · ${esc(sw ? alt.x.table.v : last.table_time || "")} · deposit ${esc((sw ? alt.x.deposit.v : last.deposit) || "none")} · paid by SI wallet · plus 10% service, ${money(spent)} all-in</div>
+          <div class="chips">${sw ? `<span class="chip warn">table at ${esc(alt.x.table.v)}</span><span class="chip ok">vegetarian menu</span><span class="chip ok">card and wallet</span>` : `<span class="chip ok">vegetarian menu</span><span class="chip ok">table for 2 at 8 pm</span><span class="chip ok">not cash-only</span><span class="chip ok">no full prepayment</span>`}</div></div>
+          <div class="wal"><span>Wallet after</span><b>${(ME.wallet - spent).toLocaleString()} SI coins</b><span>${spent} paid · demo money</span></div></div></div>` : ""}
+      ${alt ? `<div class="askc ${choice ? "settled" : ""}"><div class="mono" style="color:${choice ? "var(--ink-3)" : "var(--amber)"}">${choice ? "You answered" : "Your agent asks you"}</div>
+        <p class="q">${esc(short(alt.t.name))} is rated ${byId[alt.t.id].place.rating}★ against ${byId[winner.id].place.rating}★, and is Indian too. But it only has <b>${esc(alt.x.table.v)}</b>, not 8 pm, and costs <b>${money(allIn(alt.x.price.n))} all-in</b>${allIn(alt.x.price.n) > ME.limit ? `, over your ${money(ME.limit)} limit` : ""}. Switch the booking?</p>
+        <div class="cta">${choice ? `<button class="btn done">✓ ${choice === "switch" ? `Switched to ${esc(short(alt.t.name))}` : `Kept ${esc(short(winner.name))}`}</button><button class="btn ghost sm" data-choice="undo">Undo</button>`
+          : `<button class="btn primary" data-choice="switch">Approve the switch</button><button class="btn ghost" data-choice="keep">Keep ${esc(short(winner.name))}</button>`}</div>
+        <p class="quiet" style="margin-top:12px">Your agent asks only when a choice bends a must-have or goes over your limit. The numbers are from its conversation with ${esc(short(alt.t.name))}.</p></div>` : ""}
+      <div class="eyebrow" style="margin-top:34px">Why the other ${talked.length - 1} lost the table · in their agents' own words</div>
+      ${talked.filter((t) => t !== b).map((t) => { const on = lostOn(t), o = otherWhy(t);
+        const re = on[0] === "cash only" ? /cash/i : on[0] === "full prepayment" ? /prepay/i : on[0] ? /8:\d\d|no table|don't have|can't do 8/i : null;
+        const q = re ? (t.log.filter((l) => l.from === "shop").find((l) => re.test(l.text)) || {}).text : null;
+        return `<div class="lr"><div><b data-shop="${t.id}">${esc(t.name)}</b><span class="pp">${esc(ag(t.id).persona)}</span>${q ? `<q>${esc(q)}</q>` : o ? `<q>${esc(o.why_not)}</q>` : ""}</div>
+          <div class="chips">${t === winner ? `<span class="chip info">kept as backup</span>` : (on.length ? on : [o?.lost_because || "not picked"]).map((x) => `<span class="chip bad">${esc(x)}</span>`).join("")}</div></div>`; }).join("")}</div>`;
+    if (b) setPins((id) => "in " + (id === b.id ? "win" : gById[id].first ? "drop" : "pass"));
   };
+  $("#dealPane").addEventListener("click", (e) => { const c = e.target.closest("[data-choice]"); if (!c) return;
+    choice = c.dataset.choice === "undo" ? null : c.dataset.choice; PANES[6](); SIDES[6](); });
 
-  /* ---------------- 7 what it means for businesses */
+  /* ============ 7 what it means for a business ============ */
+  const missing = gated.filter((d) => d.kind === "missing"), fit = gated.filter((d) => d.kind === "fit");
+  const lostTalk = talked.filter((t) => t !== winner);
+  const reserve = passed.filter((d) => !tById[d.id]);
+  const unfound = gated.filter((d) => !d.signals.local_rank);
+  const tally = (arr, key) => Object.entries(arr.reduce((a, x) => { const k = key(x); a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
+  SIDES[7] = () => side(`${story("07 · What it means", `${shops.length - 1} of ${shops.length} <em>lost</em> the booking`,
+      `<b>${missing.length}</b> lost on a missing fact, <b>${fit.length}</b> on fit, <b>${lostTalk.length}</b> on their own terms in the conversation${reserve.length ? `, and <b>${reserve.length}</b> fit but was never asked` : ""}. Most of it is fixable.`,
+      `<button class="btn primary" data-go="0">Back to the start</button>`)}`);
   PANES[7] = () => {
-    const notFound = disc.filter((d) => !d.passed && !d.signals.local_rank && (d.signals.agent_score ?? 0) < 50);
-    const missing = disc.filter((d) => !d.passed && !notFound.includes(d) && d.reasons.some((r) => /not stated|doesn't say|publishes no/.test(r)));
-    const ruled = disc.filter((d) => !d.passed && !notFound.includes(d) && !missing.includes(d));
-    const lostTalk = (dec.others || []);
-    const stage = (n, h, p, names, lesson) => `<div class="stg"><div class="big">${n}</div><div><h3>${h}</h3><p>${p}</p><div class="names">${names.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div><div class="lesson">${lesson}</div></div></div>`;
-    $("#bizPane").innerHTML = `<div style="max-width:980px"><div class="eyebrow">For businesses</div><h2 style="font-weight:300;font-size:32px;margin:10px 0 0">Why a business <em style="font-family:var(--serif);color:var(--accent)">never gets</em> the booking</h2>
-      <div class="stages">
-      ${stage(notFound.length, "Hard for agents to find", "Not in the top 100 of local search and a low agent-ready score. An agent that searches first may never reach them.", notFound.map((d) => d.name), "Fix: complete the listing, earn and answer reviews, be found for the searches diners make.")}
-      ${stage(missing.length, "Found, then dropped: missing information", "The agent couldn't confirm a must-have from public data, such as whether they serve vegetarian food or what dinner costs. Unconfirmed means no.", missing.map((d) => d.name), "Fix: publish the facts agents check: diet options, price range, reservations, hours.")}
-      ${stage(ruled.length, "Found, then ruled out", "The facts were there, and they didn't fit: over budget, too far, not a restaurant, rated too low.", ruled.map((d) => d.name), "Fair losses. Clear facts still help: the right diners find you and the wrong ones don't waste your time.")}
-      ${stage(lostTalk.length, "Talked, then lost the deal", "Reached the conversation and lost on terms: cash only, full prepayment, no table at the time, price.", lostTalk.map((o) => `${o.name.split(" (")[0]} · ${o.lost_because}`), "Fix: give your agent real terms and room to negotiate: payment options, table times, what it can offer.")}
-      ${stage(winner ? 1 : 0, "Won", "Found, confirmed every must-have, answered clearly, and closed the deal.", winner ? [winner.name] : [], "This is agent-ready.")}
-      </div></div>`;
+    const names = (arr) => arr.map((d) => `<button class="chip plain" data-shop="${d.id}">${esc(short(d.name))}</button>`).join("");
+    const stage = (n, sub, h, p, split, list, fix) => `<div class="stg"><div class="big">${n}<small>${sub}</small></div><div><h3>${h}</h3><p>${p}</p>
+      ${split ? `<div class="chips">${split}</div>` : ""}<div class="chips">${list}</div>${fix ? `<div class="fix">${fix}</div>` : ""}</div></div>`;
+    $("#bizPane").innerHTML = `<div class="biz"><div class="eyebrow">For businesses · what this one booking shows</div>
+      <h2>Agents choose in seconds, from <em>facts</em>. A missing fact is a lost customer.</h2>
+      ${stage(missing.length, "lost here", "Lost on a missing fact", `Their Google listing doesn't say whether they serve vegetarian food, or what dinner costs. The diner's agent can't confirm a must-have, so it moves on before any conversation.`,
+        tally(missing, (d) => d.first.k === "veg" ? "vegetarian not stated" : "no price range").map(([k, v]) => `<span class="chip warn">${v} · ${esc(k)}</span>`).join(""), names(missing),
+        "Fix: publish what agents check. Diet options, price range, reservations, hours.")}
+      ${stage(fit.length, "lost here", "Lost on fit", `The facts were clear and didn't match this diner. Fair losses: clear facts send the right customers and spare the wrong ones.`,
+        tally(fit, (d) => ({ price: "over budget", veg: "no vegetarian food", rating: "rated below 4.0", dist: "too far" }[d.first.k] || "agent-ready score too low")).map(([k, v]) => `<span class="chip">${v} · ${esc(k)}</span>`).join(""), names(fit), "")}
+      ${stage(lostTalk.length, "lost here", "Lost in the conversation, on their own terms", `They were shortlisted and their agents answered, but their terms broke the diner's rules: cash only, full prepayment, no table at the time asked.`,
+        tally(lostTalk, (t) => lostOn(t)[0] || otherWhy(t)?.lost_because || "a better match won").map(([k, v]) => `<span class="chip bad">${v} · ${esc(k)}</span>`).join(""), lostTalk.map((t) => `<button class="chip plain" data-shop="${t.id}">${esc(short(t.name))}</button>`).join(""),
+        "Fix: give your agent real terms and room to move. Card and wallet payments, flexible table times, what it may offer.")}
+      ${reserve.length ? stage(reserve.length, "never asked", "Fit, but ranked too low to be asked", `It passed every check, but the diner's agent talks only to the top ${talked.length}. A higher agent-ready score or more reviews would have moved it up.`, "", names(reserve), "Fix: raise your agent-ready score: answer reviews, complete the listing, keep the website current.") : ""}
+      ${winner ? stage(1, "booked", "Won the booking", `${esc(short(winner.name))} stated every fact on Google, confirmed table, menu, price and payment in its first reply, and held its price without losing the deal.`, "", `<button class="chip ok" data-shop="${winner.id}">${esc(short(winner.name))}</button>`, "This is what agent-ready looks like.") : ""}
+      <p class="quiet" style="margin-top:26px;max-width:72ch">Before any of this: ${unfound.length} of ${shops.length} aren't in the top 100 local search results for restaurants here, so an agent that starts from search may not find them at all. Tap any name for its full report.</p></div>`;
   };
 
   go(0);
