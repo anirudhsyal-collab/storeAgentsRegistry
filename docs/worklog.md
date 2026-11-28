@@ -112,3 +112,9 @@
 1. On agent-market-phi.vercel.app at 1440 and 390: download, preview, bad row named, apply, saved state; 0 errors.
 2. A sheet shop's drawer shows ₹68,500, stock 4, lowest ₹66,900, GST yes, each marked "your sheet".
 3. Undo twice stepped back to the earlier sheet, then to empty; test figures cleared.
+
+## 2026-11-28 — Watch together: everyone joins the one live run
+1. Each run records who started it; the busy answer and the last-run answer carry that name.
+2. Others on the page see "Watch the live run · <name> sent their agent just now" within 10 s.
+3. Pressing Send mid-run joins the run instead of failing.
+4. Three-browser walk: B offered Watch after 7 s, a third joined, both reached the finale; 0 errors; 110 tests pass.

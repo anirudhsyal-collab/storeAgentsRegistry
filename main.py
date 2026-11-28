@@ -876,7 +876,7 @@ async def list_price_for(product: str, meter: SpendMeter, context_id: str, looku
 async def run_stream(request: Request):
     busy = busy_run()
     if busy:
-        raise HTTPException(status_code=409, detail={"running": busy["id"]})
+        raise HTTPException(status_code=409, detail={"running": busy["id"], "by": busy.get("by")})
     check_daily_cap()
     if scanning():
         raise HTTPException(status_code=409, detail="The market is still being built; send your agent when the scan finishes.")
@@ -885,7 +885,7 @@ async def run_stream(request: Request):
         raise HTTPException(status_code=400, detail="Build the market first.")
     cfg = load_config()
     run = {"id": f"run-{uuid.uuid4().hex[:8]}", "status": "running", "created_at": now_iso(), "events": [],
-           "_changed": asyncio.Event()}
+           "by": session_name(request) or "Someone", "_changed": asyncio.Event()}
     RUNS[run["id"]] = run
     base = get_base_url(request)
     scan_product = (store.latest_scan() or {}).get("product")
@@ -939,4 +939,4 @@ async def last_run():
         return {"id": None}
     run = live_run(run["id"]) or run  # closes a run the last server left running
     return {"id": run["id"], "status": run["status"], "created_at": run.get("created_at"),
-            "events": len(run.get("events", []))}
+            "events": len(run.get("events", [])), "by": run.get("by")}

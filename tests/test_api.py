@@ -407,3 +407,14 @@ async def test_sheet_previews_then_applies_then_undoes(app_env):
         assert (await c.post("/api/sheet/undo")).json()["shops"] == 0
         bad = await c.post("/api/sheet/preview", content=b"a,b\n1,2\n", headers={"x-filename": "s.csv"})
         assert bad.status_code == 400 and "shop_id" in bad.json()["detail"]
+
+
+async def test_a_busy_run_names_who_started_it_so_others_can_watch(app_env):
+    app_env.store.save_run("rz", "running", "2026-11-28T10:00:00Z",
+                           {"id": "rz", "status": "running", "by": "Anirudh", "events": []})
+    app_env.store.save_merchant(MerchantKnowledgeBase(slug="s1", name="S", zone="Z", address="A", place_id="p"))
+    async with client() as c:
+        r = await c.post("/api/run/stream")
+        last = (await c.get("/api/runs/last")).json()
+    assert r.status_code == 409 and r.json()["detail"] == {"running": "rz", "by": "Anirudh"}
+    assert last["id"] == "rz" and last["by"] == "Anirudh"

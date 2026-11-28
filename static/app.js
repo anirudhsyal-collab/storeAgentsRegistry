@@ -355,6 +355,7 @@
     const m = S.market, sc = S.scan, live = Object.keys(sc.live).length, failed = Object.keys(sc.failed).length;
     let cta;
     if (sc.running) cta = `<span class="done-btn blue">Building agents · ${live + failed} of ${sc.total || "…"}</span>`;
+    else if (liveOther()) cta = watchBtn();
     else if (m.agents.length) cta = `<button class="btn primary" data-act="send">Send my agent to shop</button><button class="btn ghost" data-act="scan">Re-scan this street</button>`;
     else cta = `<button class="btn primary" data-act="scan">Scan this street</button>`;
     const sf = sc.running || sc.done ? { found: sc.total, live, failed } : { found: m.scan?.found, live: m.agents.length, failed: m.scan?.failed };
@@ -418,7 +419,7 @@
     const r = S.run;
     if (!r) return `<div class="eyebrow">03 · The deal</div><h1 class="h-hero">Send your agent to <em>shop</em></h1>
       <p class="lede">It asks the street's agents who sells <b>${esc(S.cfg?.product || "")}</b>, checks each against its passport, and talks to the best at the same time.</p>
-      <div class="cta"><button class="btn primary" data-act="send">Send my agent to shop</button></div>${errBox(S.err)}`;
+      <div class="cta">${liveOther() ? watchBtn() : `<button class="btn primary" data-act="send">Send my agent to shop</button>`}</div>${errBox(S.err)}`;
     const replay = r.replayOf ? `<p class="quiet">Replaying the real run of ${esc(when(r.replayOf))}. ${r.play ? `<button class="linkbtn" data-act="skip">Skip to the end</button>` : ""}</p>` : "";
     const errs = r.errors.map(errBox).join("");
     if (r.decision || r.escalation) {
@@ -681,11 +682,23 @@
     clearRunMarks(); S.act = 3; S.lastAuto = Date.now(); render();
     try { await stream("/api/run/stream", { method: "POST", body: "{}" }, onRun); }
     catch (e) {
-      if (e.status === 409 && e.body?.detail?.running) return attach(e.body.detail.running);
+      if (e.status === 409 && e.body?.detail?.running) { await refreshLast(); return attach(e.body.detail.running); }
       S.run = null; S.err = e.message; render();
     }
     await refreshLast(); render();
   }
+
+  /* Watch together: one live run at a time, and everyone signed in can join it */
+  const liveOther = () => { const l = S.last; return l?.id && (l.status === "running" || l.status === "waiting") && S.run?.id !== l.id ? l : null; };
+  const watchBtn = () => { const l = liveOther();
+    return `<button class="btn primary" data-act="watch">Watch the live run</button><span class="quiet" style="margin:0">${esc(l.by || "Someone")} sent their agent ${esc(ago(Math.max(0, Math.round((Date.now() - new Date(l.created_at)) / 60000))))}</span>`; };
+  async function checkLive() {
+    if (document.hidden || S.run?.play || (S.run && !finished(S.run))) return;
+    const before = liveOther()?.id; await refreshLast();
+    if (liveOther()?.id !== before) { renderTop(); renderSide(); }
+  }
+  setInterval(checkLive, 10000);
+  document.addEventListener("visibilitychange", checkLive);
 
   async function attach(id) {
     S.run = newRun(id, null, S.cfg); S.view = null; clearRunMarks();
@@ -856,6 +869,7 @@
     else if (act === "sheetCancel") { S.sheetPreview = null; S.sheetFile = null; S.sheetErr = null; renderSide(); }
     else if (act === "sheetUndo") api("/api/sheet/undo", { method: "POST" }).then(async (r) => { S.sheet = r; await loadMarket(); renderSide(); }).catch((e) => { S.sheetErr = e.message; renderSide(); });
     else if (act === "replay") replay();
+    else if (act === "watch") { stopReplay(); const l = liveOther(); if (l) attach(l.id); }
     else if (act === "skip") skipReplay();
     else if (act === "signout") fetch("/api/logout", { method: "POST" }).then(() => location.reload());
     else if (act === "again") { stopReplay(); S.run = null; S.view = null; clearRunMarks(); refreshLast().then(() => go(1, false)); }
