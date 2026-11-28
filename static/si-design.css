@@ -1,0 +1,251 @@
+/* SI design kit: tokens + components from the Samsung walkthrough, generalised for every build.
+   Drop-in: import once globally (Next: app/globals.css → @import "./si-design.css"; static: <link>).
+   Themes: default = Bold dark. Set <html data-theme="light"> for Bold light, data-theme="classic" for SI classic.
+   Fonts: Hanken Grotesk (UI), Cormorant Garamond italic (the one accent word), JetBrains Mono (labels, codes). */
+
+/* ── tokens ─────────────────────────────────────────────── */
+:root{
+  --bg:#07090f; --bg-2:#0c0f1a; --surface:rgba(12,15,26,.88); --land:#10141f;
+  --line:#1f2433; --line-2:#2b3144;
+  --ink:#eef0f6; --ink-2:#a9afc2; --ink-3:#6f7790;
+  --accent:#8ea6ff; --accent-strong:#6f93ff; --accent-glow:rgba(142,166,255,.6);
+  /* state palette: colour means something, never decoration */
+  --green:#52c98f; --amber:#f0a63c; --red:#f2726a; --blue:#6f93ff;
+  --green-tint:rgba(82,201,143,.12); --amber-tint:rgba(240,166,60,.12); --red-tint:rgba(242,114,106,.12); --blue-tint:rgba(111,147,255,.12);
+  /* chapter wash: two soft radial lights behind the hero area; change per section/chapter */
+  --wash-1:rgba(111,147,255,.16); --wash-2:rgba(150,110,255,.10);
+  --sans:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Cormorant Garamond","Iowan Old Style",Georgia,serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:4px; --r-pill:99px;
+  --ease:cubic-bezier(.2,.7,.2,1); --t-drawer:280ms; --t-reveal:550ms;
+  --gutter:clamp(16px,3vw,44px);
+  color-scheme:dark;
+}
+/* Bold light: the one that must be sharp. Crisp hairlines, darker secondary ink, a visible glow on the hero. */
+:root[data-theme="light"]{
+  --bg:#f6f7fb; --bg-2:#ffffff; --surface:#ffffff; --land:#e9ecf4;
+  --line:#e1e4ee; --line-2:#c9cedd;
+  --ink:#0b1020; --ink-2:#3c4459; --ink-3:#69718a;
+  --accent:#3554e0; --accent-strong:#1f3fd1; --accent-glow:rgba(53,84,224,.35);
+  --green:#12875a; --amber:#b86e00; --red:#c8382f; --blue:#2f55e4;
+  --green-tint:rgba(18,135,90,.10); --amber-tint:rgba(184,110,0,.10); --red-tint:rgba(200,56,47,.10); --blue-tint:rgba(47,85,228,.10);
+  --wash-1:rgba(53,84,224,.10); --wash-2:rgba(130,90,240,.07);
+  color-scheme:light;
+}
+/* SI classic: the real Singleinterface product theme. Light, flat, SI blue #0070fc on white, deep indigo #0e0071 rail and hero.
+   Parked for the core build. Sourced spec: ~/cockpit/specs/si-classic/ (tokens.json SI Agentic v2 > globals.css > sx.css). */
+:root[data-theme="classic"]{
+  color-scheme:light;                                   /* G:163 */
+
+  /* ── ground and surfaces: white, never pure white for the page ── */
+  --bg:#f9fafd;                                         /* T si-surface-base · G:142 · H:23 "page #f9fafd" */
+  --bg-2:#f9fafb;                                       /* T si-surface-alt · G:143 (side panels, table heads) */
+  --surface:#ffffff;                                    /* T si-surface-elevated · G:144 · H:23 "card #fff" */
+  --land:#f3f5fa;                                       /* T si-surface-sunken · G:145 (insets, inputs) */
+
+  /* ── hairlines ── */
+  --line:#e5e7eb;                                       /* T si-border-subtle · G:146 · H:23 "hairline" SHARPENED by the cockpit 25 Oct: SI's #f3f4f6 is 1.05:1 and vanishes; UX §12 'light themes get separation on purpose' */
+  --line-2:#d1d5db;                                     /* sharpened one step: G:164 --si-border-strong #d1d5db (was T si-border-default #e5e7eb) */
+  --line-card:#e5e7eb;                                  /* T si-border-card · G:185 */
+  --line-control:#8b93a1;                               /* T si-border-control · G:186 (input and outline-button edge, 3:1) */
+
+  /* ── ink ── */
+  --ink:#111827;                                        /* T si-text-primary · G:148 · H:22 */
+  --ink-2:#374151;                                      /* T si-text-secondary · G:149 · H:22 */
+  --ink-3:#6b7280;                                      /* T si-text-tertiary · G:150 · H:22 "muted" */
+  --heading:#122e44;                                    /* T si-heading · G:187 · H:22 "headings #122e44" */
+  --link:#0e0071;                                       /* T si-link · G:191 ("links inside sentences. Never the accent blue") */
+
+  /* ── the one accent: SI blue, one colour, no gradient on buttons ── */
+  --accent:#0070fc;                                     /* T si-primary-accent · G:151 */
+  --accent-strong:#0070fc;                              /* T si-primary-accent / si-primary-accent-top (same value: flat) · G:152, G:193 */
+  --accent-hover:#0a0054;                               /* T si-primary-hover · G:194 */
+  --accent-active:#060038;                              /* T si-primary-active · G:195 */
+  --accent-ink:#0063de;                                 /* S:88 --si-accent-ink. Not in T. Text-safe SI blue for small accent text (5.2:1 on --bg) */
+  --on-accent:#ffffff;                                  /* T si-on-accent · G:196 (4.45:1 on #0070fc, "SI source value, kept" per T) */
+  --accent-glow:transparent;                            /* G:12748 "SI classic stays flat … no glow"; T si-shadow-cta = none */
+
+  /* ── state palette (kit names = text-safe ink; -fill = SI fill) ── */
+  --green:#15803d;                                      /* T si-success-ink · G:204 */
+  --amber:#a16207;                                      /* T si-warning-ink · G:208 */
+  --red:#b91c1c;                                        /* T si-error-ink · G:212 */
+  --blue:#1d4ed8;                                       /* T si-info / si-info-ink (same) · G:156, G:216 */
+  --green-fill:#16a34a;                                 /* T si-success · G:153 */
+  --amber-fill:#ca8a04;                                 /* T si-warning · G:154 */
+  --red-fill:#dc2626;                                   /* T si-error · G:155 */
+  --blue-fill:#1d4ed8;                                  /* T si-info · G:156 */
+  --green-tint:#f0fdf4;                                 /* T si-success-bg · G:157 */
+  --amber-tint:#fefce8;                                 /* T si-warning-bg · G:158 */
+  --red-tint:#fef2f2;                                   /* T si-error-bg · G:159 */
+  --blue-tint:#eff6ff;                                  /* T si-info-bg · G:160 */
+  --green-edge:#86efac;                                 /* T si-success-border · G:203 */
+  --amber-edge:#fde047;                                 /* T si-warning-border · G:207 */
+  --red-edge:#fecaca;                                   /* T si-error-border · G:211 */
+  --blue-edge:#bfdbfe;                                  /* T si-info-border · G:215 */
+  --track:#eef1f6;                                      /* T si-track · G:226 (empty part of bars and rings) */
+
+  /* ── wash: none. Classic is flat: no glow, no dot grid ── */
+  --wash-1:transparent;                                 /* G:12748; S:160-161 and journey.css:33-34 switch the glow and dots off for classic */
+  --wash-2:transparent;                                 /* same */
+
+  /* ── the rail: deep indigo, white ink at three strengths ── */
+  --rail:#0e0071;                                       /* G:161 --si-rail-ground (= T si-primary-deep, "SI navy, brand anchor") */
+  --rail-foot:#0a0054;                                  /* G:162 --si-rail-foot-ground */
+  --rail-ink:#ffffff;                                   /* G:2661 --si-rail-ink = --si-white (G:403) */
+  --rail-ink-2:color-mix(in srgb,#ffffff 80%,transparent); /* G:2662 */
+  --rail-ink-3:color-mix(in srgb,#ffffff 62%,transparent); /* G:2663 */
+  --rail-rule:color-mix(in srgb,#ffffff 12%,transparent);  /* G:2664 */
+  --rail-hover:color-mix(in srgb,#ffffff 8%,transparent);  /* G:2665 */
+  --rail-field:color-mix(in srgb,#ffffff 6%,transparent);  /* G:2666 */
+  --rail-active:#0070fc;                                /* G:2667 --si-rail-active = --si-primary-accent */
+
+  /* ── the hero band: indigo, top to bottom ── */
+  --hero-top:#0e0071;                                   /* T si-hero-top · G:178 */
+  --hero-bottom:#0a0f52;                                /* T si-hero-bottom · G:179 */
+  --hero-glow:#1f3fd0;                                  /* T si-hero-glow · G:180 (light behind the hero score ring only) */
+  --hero-ink:#ffffff;                                   /* T si-hero-ink · G:181 */
+  --hero-muted:#c7cdf0;                                 /* T si-hero-muted · G:182 */
+  --hero:linear-gradient(180deg,#0e0071,#0a0f52);       /* T si-hero-top → si-hero-bottom */
+
+  /* ── focus and AI ── */
+  --focus:#0070fc;                                      /* T si-focus · G:198 (2px outline, 2px offset: S:165) */
+  --ai-1:#0e0071;                                       /* T si-ai-gradient-start · G:199 */
+  --ai-2:#0070fc;                                       /* T si-ai-gradient-end · G:200 · H:21 "brand gradient #0e0071 → #0070fc" */
+  --ai-gradient:linear-gradient(90deg,#0e0071,#0070fc); /* AI only: AI badge, AI buttons, a run's live bar (T usage) */
+
+  /* ── depth: flat. Soft indigo-tinted shadows, none on buttons or tiles ── */
+  --shadow-card:0 2px 8px rgba(0,112,252,.08);          /* T si-shadow-card · G:228 */
+  --shadow-hero-card:0 20px 25px -5px rgba(14,0,113,.10),0 10px 10px -5px rgba(0,112,252,.06); /* T si-shadow-hero-card · G:229 */
+  --shadow-cta:none;                                    /* T si-shadow-cta · G:230 */
+  --shadow-pop:0 10px 15px -3px rgba(14,0,113,.12),0 4px 6px -2px rgba(0,112,252,.08); /* T si-shadow-pop · G:233 */
+  --ring-working:0 0 0 3px rgba(0,112,252,.10);         /* T si-shadow-ring-working · G:231 */
+  --ring-done:0 0 0 3px rgba(22,163,74,.10);            /* T si-shadow-ring-done · G:232 */
+}
+
+/* SI classic is flat: no glow on the primary button, a real hover, and small accent text in the text-safe blue. */
+:root[data-theme="classic"] .btn.primary{box-shadow:none}
+:root[data-theme="classic"] .btn.primary:hover{background:var(--accent-hover)}
+:root[data-theme="classic"] :is(.eyebrow,.pl .no,.lane-h b){color:var(--accent-ink)}
+
+/* ── base ───────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 0}
+.si-wash{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(55% 65% at 70% 42%,var(--wash-1),transparent 72%),radial-gradient(45% 55% at 94% 92%,var(--wash-2),transparent 70%);
+  transition:background 1.6s ease}
+
+/* ── type ───────────────────────────────────────────────── */
+.eyebrow{font:500 11.5px/1.2 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.h-hero{font-weight:300;font-size:clamp(30px,3vw,46px);line-height:1.06;letter-spacing:-.03em;margin:16px 0 0;text-wrap:balance}
+.h-hero em,.h-sec em{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.01em;color:var(--accent);font-size:1.08em}
+.h-sec{font-weight:400;font-size:clamp(22px,2vw,30px);line-height:1.15;letter-spacing:-.02em;margin:10px 0 0;text-wrap:balance}
+.lede{color:var(--ink-2);font-size:clamp(15px,1.12vw,17px);line-height:1.6;margin:18px 0 0;max-width:46ch}
+.lede b{color:var(--ink);font-weight:500}
+.note{margin-top:18px;color:var(--ink-3);font-size:13.5px;line-height:1.55;max-width:48ch;padding-left:14px;border-left:1px solid var(--line-2)}
+.note b{color:var(--ink-2);font-weight:500}
+.mono{font-family:var(--mono)}
+
+/* ── numbers are the heroes: stat strip, hairlines not boxes ── */
+/* two columns by default; .c3 / .c4 for a wider strip */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:26px;border-top:1px solid var(--line-2)}
+.stats.c3{grid-template-columns:repeat(3,minmax(0,1fr))} .stats.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stats>div{padding:14px 16px 14px 16px;border-bottom:1px solid var(--line);border-left:1px solid var(--line)}
+.stats>div:nth-child(2n+1){padding-left:0;border-left:0}
+.stats.c3>div:nth-child(3n+1),.stats.c4>div:nth-child(4n+1){padding-left:0;border-left:0}
+.stats.c3>div:not(:nth-child(3n+1)),.stats.c4>div:not(:nth-child(4n+1)){padding-left:16px;border-left:1px solid var(--line)}
+.stats b{display:block;font-weight:200;font-size:clamp(30px,2.6vw,40px);line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.stats span{display:block;margin-top:7px;color:var(--ink-2);font-size:13px;line-height:1.35}
+.stats small{display:block;margin-top:3px;color:var(--ink-3);font-size:12px}
+.stats .wide{grid-column:1/-1;padding-left:0!important;border-left:0!important}
+.stats .wide b{font-size:clamp(40px,3.6vw,56px);color:var(--accent)}
+
+/* ── rows: a list with a swatch, a label + sub-line, a number ── */
+.list{margin-top:24px;border-top:1px solid var(--line-2)}
+.li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line)}
+.li .sw{width:9px;height:9px;border-radius:50%;align-self:center}
+.li .t{font-size:15px;font-weight:500}
+.li .t small{display:block;font-weight:400;color:var(--ink-3);font-size:12.5px;margin-top:2px;line-height:1.4}
+.li .n{font-weight:300;font-size:24px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pillars{margin-top:26px;border-top:1px solid var(--line-2)}
+.pl{display:grid;grid-template-columns:38px minmax(0,1fr);gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.pl .no{font:500 12px var(--mono);letter-spacing:.1em;color:var(--accent);padding-top:3px}
+.pl .t{font-size:17px;font-weight:500;letter-spacing:-.01em}
+.pl .t small{display:block;font-size:13.5px;font-weight:400;color:var(--ink-2);margin-top:4px;line-height:1.45}
+
+/* ── ranked bars (correlations, shares, comparisons) ── */
+.rank{margin-top:22px;display:grid;gap:9px}
+.rk{display:grid;grid-template-columns:var(--lw,142px) minmax(0,1fr) 54px;gap:12px;align-items:center;font-size:13.5px;color:var(--ink-2)}
+.rk .tr{height:6px;background:var(--line);border-radius:var(--r-pill);overflow:hidden}
+.rk .tr i{display:block;height:100%;width:0;background:var(--ink);border-radius:var(--r-pill);transition:width 1.1s var(--ease)}
+.rk.hi .tr i{background:var(--accent)} .rk.low span:first-child{color:var(--amber)} .rk.low .tr i{background:var(--amber)}
+.rk .v{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ── honesty states: measured is solid, inferred/estimated is dashed and names its proxy ── */
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid var(--line-2);border-radius:var(--r-pill);font-size:13px;color:var(--ink);background:var(--surface);white-space:nowrap}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green)}
+.chip.inferred,.chip.p{border-style:dashed;color:var(--ink-2)}
+.chip.inferred::before,.chip.p::before{background:var(--accent)}
+.chip i{font-style:normal;color:var(--ink-3);font-size:11.5px}
+.keyrow{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px;font-size:12.5px;color:var(--ink-3)}
+.keyrow span{display:inline-flex;align-items:center;gap:7px} .keyrow i{width:6px;height:6px;border-radius:50%}
+
+/* ── state pills: red broken · amber needs you · green done · blue info/working ── */
+.pill{display:inline-flex;align-items:center;gap:7px;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:var(--r-pill);white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--green);background:var(--green-tint)} .pill.warn{color:var(--amber);background:var(--amber-tint)}
+.pill.bad{color:var(--red);background:var(--red-tint)} .pill.info{color:var(--blue);background:var(--blue-tint)}
+.pill.live::before{animation:si-pulse 1.6s ease-in-out infinite}
+@keyframes si-pulse{50%{opacity:.35;transform:scale(.7)}}
+
+/* ── flows: nodes joined by lines with travelling dots (horizontal chain, vertical join) ── */
+.lane{display:grid;gap:10px}
+.lane-h{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);display:flex;justify-content:space-between;gap:12px}
+.lane-h b{color:var(--accent);font-weight:500}
+.chain{display:flex;align-items:stretch}
+.node{flex:1 1 0;min-width:0;border:1px solid var(--line-2);border-radius:var(--r);padding:14px;background:var(--surface);position:relative;z-index:1}
+.node .k{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.node .h{font-size:15px;font-weight:500;margin-top:6px;line-height:1.25}
+.node .d{font-size:12.5px;color:var(--ink-2);margin-top:6px;line-height:1.45}
+.node .kv{display:grid;grid-template-columns:auto auto;gap:3px 12px;margin-top:8px;font-size:12px;color:var(--ink-2)}
+.node .kv b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.node.done{border-color:color-mix(in srgb,var(--green) 40%,transparent)} .node.done .k{color:var(--green)}
+.node.now{border-color:color-mix(in srgb,var(--accent) 50%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 10%,transparent),0 10px 30px rgba(20,30,80,.35)} .node.now .k{color:var(--accent)}
+.link{flex:0 0 26px;position:relative;align-self:center;height:1px;background:var(--line-2)}
+.link::after{content:"";position:absolute;top:-2.5px;left:0;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:si-travel 1.8s linear infinite}
+@keyframes si-travel{from{left:-3px;opacity:0}15%{opacity:1}85%{opacity:1}to{left:23px;opacity:0}}
+.join{height:30px;position:relative;margin:4px 0}
+.join::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line-2)}
+.join::after{content:"";position:absolute;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:si-drop 1.4s linear infinite}
+@keyframes si-drop{from{top:-3px;opacity:0}20%{opacity:1}80%{opacity:1}to{top:27px;opacity:0}}
+
+/* ── reveal: a gentle rise, staggered with style="animation-delay:.15s" ── */
+.rise{opacity:0;transform:translateY(8px);animation:si-rise var(--t-reveal) var(--ease) forwards}
+@keyframes si-rise{to{opacity:1;transform:none}}
+
+/* ── controls ── */
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--r-pill);font:500 14px var(--sans);white-space:nowrap;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.btn.primary{background:var(--accent-strong);color:#fff;box-shadow:0 0 24px color-mix(in srgb,var(--accent) 35%,transparent)}
+.btn.primary:hover{background:var(--accent)}
+.btn.ghost{border:1px solid var(--line-2);color:var(--ink-2)} .btn.ghost:hover{border-color:var(--accent);color:var(--ink)}
+.btn:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+.row-hover{transition:background .15s} .row-hover:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.row-hover[aria-current="true"]{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 2px 0 0 var(--accent)}
+
+/* ── progress chrome (a thin bar on top, a rail of chapters) ── */
+.si-bar{position:fixed;left:0;top:0;height:2px;background:var(--accent);box-shadow:0 0 12px var(--accent-glow);transition:width .6s var(--ease);z-index:50}
+.si-rail{display:flex;gap:6px}
+.si-rail button{all:unset;cursor:pointer;width:22px;height:3px;border-radius:2px;background:var(--line-2);transition:background .3s,width .3s}
+.si-rail button[aria-current="true"]{background:var(--accent);width:34px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media (max-width:640px){
+  .stats.c3,.stats.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats.c3>div,.stats.c4>div{padding-left:16px;border-left:1px solid var(--line)}
+  .stats.c3>div:nth-child(2n+1),.stats.c4>div:nth-child(2n+1){padding-left:0;border-left:0}
+  .chain{flex-direction:column} .link{width:1px;height:18px;flex:0 0 18px;align-self:center}
+  .link::after{animation:si-drop 1.4s linear infinite;left:-2.5px}
+}

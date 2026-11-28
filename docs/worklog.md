@@ -1,0 +1,31 @@
+
+## 2026-11-28 — Agent Market demo, tasks 4–8
+1. Built scoring.py and scan.py: real businesses become scored A2A agents, streamed live.
+2. Moved business agents to Claude Haiku; code holds floor, stock and the seller's own last quote.
+3. Added signed AP2-style mandates (HMAC demo key); the official a2a-sdk completes a payment turn.
+4. Built buyer.py: intent parsing, discovery with reasons, parallel A2A haggling, a code guard on money.
+5. Added /api routes; runs live in the background so reloads re-attach; one run at a time (409).
+6. Removed Gemini from code, requirements and .env.example.
+7. Rewrote the page: seven-step stepper, live map, threads, decision card, mandate chain, replay.
+8. Walked every control with a fake model at 1440, 1280 and 390: 0 errors; 43 tests pass.
+
+## 2026-11-28 — Real scans and runs, three products
+1. Scanned DLF Phase 2 three times on real data: 30 shops each, 43–49 s, 0 failed.
+2. iPhone 16 128GB: Croma confirmed every term at ₹67,104 under the ₹67,500 limit; agent paid alone.
+3. Pixel 9 Pro 256GB: best full-terms offer ₹1,06,699, ₹699 over limit; asked Anirudh; counter refused; approved.
+4. Galaxy S24 128GB: two ₹71,999 offers each missing a must-have; asked Anirudh; approved Grest.
+5. Fixed four logic gaps the real runs exposed (product fit, seller terms, offer always reaches the person, seller reply room).
+6. Model spend from call records: scans $0.27, runs $0.13. Places and DataForSEO not metered in code (≈ $0.49 by list price).
+7. Walk (control → what it did), real data, 1440: Re-scan → 30 pins drop and fill; Send my agent → discovery checks then shortlist;
+   Show the A2A message → JSON shown; Counter → number sent, seller answers; Approve → three mandates signed, receipt.
+8. Replay of the last real run at 1440 and 390: every step opens, labelled "Replay", 0 errors, 0 px sideways.
+
+## 2026-11-28 — Final review fixes
+1. Fresh reviewer read the whole build: 1 critical, 9 important, 4 minor findings.
+2. Wrote 14 failing tests, one per finding, then fixed each; 64 tests pass.
+3. A run cut off by a restart now closes as an error instead of blocking every run.
+4. Must-haves and deal-breakers are now checked in code against each shop's own terms.
+5. A payment mandate works once, only for its shop; sellers remember their own quotes.
+6. A scan and a run can no longer overlap; a closed scan stops its paid work.
+7. An unanswered counter or unconfirmed payment returns the decision to you, with a button back.
+8. Walked scan, accept, escalation and failed payment on the fake model at 1440 and 390: 0 errors.

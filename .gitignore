@@ -1,0 +1,17 @@
+# secrets: never in this public repo
+.env
+.env.*
+!.env.example
+*.key
+data/
+*.db
+# local tooling
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.superpowers/
+.vercel/
+.DS_Store
+node_modules/
