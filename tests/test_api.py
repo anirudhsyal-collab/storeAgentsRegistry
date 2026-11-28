@@ -217,3 +217,48 @@ async def test_zero_budget_is_refused(app_env):
     async with client() as c:
         r = await c.put("/api/agent", json={"budget_inr": 0})
     assert r.status_code == 422
+
+
+# ---- security review of the pushed commit
+
+async def test_login_guessing_is_rate_limited(app_env, monkeypatch):
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    async with client() as c:
+        for _ in range(8):
+            assert (await c.post("/api/login", json={"name": "X", "passcode": "guess"})).status_code == 401
+        r = await c.post("/api/login", json={"name": "X", "passcode": "open-sesame"})
+    assert r.status_code == 429
+
+
+async def test_no_cross_site_access(app_env):
+    async with client() as c:
+        r = await c.get("/health", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in r.headers
+
+
+async def test_daily_cap_covers_parse_and_seller_turns(app_env):
+    app_env.store.add_spend(app_env.today(), 10.0)
+    app_env.store.save_merchant(MerchantKnowledgeBase(slug="s1", name="S", zone="Z", address="A", place_id="p",
+                                                      start_price=70000, sim={"stock_units": 2, "floor_price": 68000}))
+    rpc = {"jsonrpc": "2.0", "id": "1", "method": "SendMessage",
+           "params": {"message": {"messageId": "m", "role": "ROLE_USER", "parts": [{"text": "price?"}]}}}
+    async with client() as c:
+        parse = await c.post("/api/agent/parse", json={"sentence": "Pixel 9 under 80k"})
+        seller = await c.post("/agents/s1/a2a", json=rpc)
+    assert parse.status_code == 429
+    assert "error" in seller.json() and "spend limit" in seller.json()["error"]["message"]
+
+
+async def test_hosted_without_session_secret_refuses(app_env, monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    monkeypatch.delenv("SESSION_SECRET", raising=False)
+    async with client() as c:
+        assert (await c.get("/api/agent")).status_code == 503
+
+
+async def test_outside_agent_registration_is_gone(app_env):
+    async with client() as c:
+        r = await c.post("/registry/register", json={"agent_card_url": "https://x.example/card.json"})
+    assert r.status_code in (404, 405)

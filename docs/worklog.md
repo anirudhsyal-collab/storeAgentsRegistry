@@ -40,3 +40,13 @@
 7. Walked sign-in, scan, accept and escalation at 1440 and 390 on the fake model: 0 errors.
 8. One real Galaxy run on Neon through the gate: escalated on missing warranty, approved, $0.039.
 9. Pushed to github.com/anirudhsyal-collab/storeAgentsRegistry main as anirudhSyal; Vercel builds only [deploy] commits.
+
+## 2026-11-28 — Security review fixes (pushed commit fb1dfcd)
+1. Daily $10 cap now also covers wording your agent from a sentence and every seller reply.
+2. Removed cross-site access (CORS); the page and API share one address.
+3. Wrong passcodes are limited to 8 per address per 15 minutes and 60 per hour overall.
+4. Hosted with a passcode but no session secret, the app refuses to serve.
+5. Passcode lengthened to four words and three digits (about 34 bits).
+6. Deleted outside-agent registration, which nothing used; it carried the SSRF and size findings.
+7. Shop-website reads stop at 2 MB and are refused if the connected address is private.
+8. Tests no longer read the real .env; 78 pass, each fix seen failing first.

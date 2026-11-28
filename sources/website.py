@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import ipaddress
+import os
 from typing import Optional
 from urllib.parse import urljoin
 
@@ -13,6 +15,8 @@ from registry import UnsafeUrlError, assert_public_url
 from sources.places import Place
 
 MAX_CHARS = 5000
+MAX_BYTES = 2_000_000   # a shop page is read up to here, then cut: never a whole huge download
+LAST_READ_BYTES = 0     # what the last read pulled, for tests
 UA = "Mozilla/5.0 (compatible; AgentMarketDemo/1.0)"
 
 
@@ -29,6 +33,23 @@ class Catalogue:
         return asdict(self)
 
 
+def peer_is_public(resp) -> bool:
+    """Checks the address the read actually connected to, so a name that re-points to a private address
+    between our check and the connection (DNS rebinding) is refused."""
+    stream = (getattr(resp, "extensions", None) or {}).get("network_stream")
+    addr = stream.get_extra_info("server_addr") if stream else None
+    if not addr:
+        return _private_ok()
+    try:
+        return ipaddress.ip_address(str(addr[0]).split("%")[0]).is_global
+    except ValueError:
+        return False
+
+
+def _private_ok() -> bool:
+    return os.getenv("ALLOW_PRIVATE_AGENT_URLS", "").strip() == "1"  # local tests only
+
+
 async def fetch_text(url: str) -> tuple[Optional[str], Optional[str]]:
     """(text, reason). Follows up to 3 redirects, guarding every hop against private addresses."""
     if not url.startswith(("http://", "https://")):
@@ -37,10 +58,20 @@ async def fetch_text(url: str) -> tuple[Optional[str], Optional[str]]:
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=False, headers={"User-Agent": UA}) as http:
             for _ in range(4):
                 await assert_public_url(url)
-                resp = await http.get(url)
-                if resp.is_redirect and resp.headers.get("location"):
-                    url = urljoin(url, resp.headers["location"])
-                    continue
+                async with http.stream("GET", url) as resp:
+                    if not peer_is_public(resp):
+                        raise UnsafeUrlError("connected to a non-public address")
+                    if resp.is_redirect and resp.headers.get("location"):
+                        url = urljoin(url, resp.headers["location"])
+                        continue
+                    body = bytearray()
+                    async for chunk in resp.aiter_bytes():
+                        body += chunk
+                        if len(body) >= MAX_BYTES:
+                            break
+                    global LAST_READ_BYTES
+                    LAST_READ_BYTES = len(body)
+                    html = bytes(body[:MAX_BYTES]).decode(resp.encoding or "utf-8", errors="ignore")
                 break
             else:
                 return None, "website redirected too many times"
@@ -54,7 +85,7 @@ async def fetch_text(url: str) -> tuple[Optional[str], Optional[str]]:
         return None, "website refused the read"
     if resp.status_code >= 400:
         return None, f"website answered with an error ({resp.status_code})"
-    soup = BeautifulSoup(resp.text, "html.parser")
+    soup = BeautifulSoup(html, "html.parser")
     for tag in soup(["script", "style", "noscript", "svg", "iframe"]):
         tag.decompose()
     text = " ".join(soup.get_text(separator=" ").split())

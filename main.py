@@ -16,7 +16,6 @@ from typing import AsyncGenerator, Optional
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Query, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from agents import run_merchant_agent_turn
 import buyer
@@ -35,7 +34,6 @@ from models import (
     MerchantKnowledgeBase,
     ResolveRequest,
     OnboardMerchantRequest,
-    RegisterAgentRequest,
     SupportedInterface,
     to_task_state,
 )
@@ -43,8 +41,6 @@ from registry import (
     UnsafeUrlError,
     assert_public_url,
     card_endpoint,
-    external_slug,
-    fetch_external_card,
     is_own_endpoint,
     part_data,
     part_text,
@@ -57,13 +53,6 @@ from store import RegistryStore
 load_dotenv()
 
 app = FastAPI(title="A2A Merchant Index — Google for Agents (Protocol-Real)")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 store = RegistryStore.from_env()
 STATIC_DIR = Path(__file__).parent / "static"
@@ -219,35 +208,6 @@ async def list_indexed_agents(request: Request):
     }
 
 
-@app.post("/registry/register")
-async def register_external_agent(req: RegisterAgentRequest):
-    """An agent hosted anywhere registers itself by pointing the Index at its public agent card."""
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as http:
-            card = await fetch_external_card(http, req.agent_card_url)
-    except UnsafeUrlError as exc:
-        raise HTTPException(status_code=400, detail=f"Refused URL: {exc}")
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Could not read a valid A2A agent card: {exc}")
-
-    slug = external_slug(card, req.agent_card_url)
-    entry = {
-        "slug": slug,
-        "card_url": req.agent_card_url.strip(),
-        "card": card,
-        "registered_at": datetime.now(timezone.utc).isoformat(),
-    }
-    store.save_external_agent(slug, entry)
-    return {"status": "REGISTERED", **entry}
-
-
-@app.delete("/registry/external/{slug}")
-async def remove_external_agent(slug: str):
-    if not store.delete_external_agent(slug):
-        raise HTTPException(status_code=404, detail="External agent not found.")
-    return {"deleted": slug}
-
-
 @app.get("/registry/search")
 async def search_agents(
     request: Request,
@@ -317,9 +277,13 @@ async def merchant_a2a_rpc(
         if data is not None:
             incoming_data.update(data)
 
+    if store.spend_on(today()) >= DAILY_CAP_USD:  # sellers spend too; the day's cap covers them
+        return {"jsonrpc": "2.0", "id": rpc.id,
+                "error": {"code": -32000, "message": "Today's spend limit is used up; this shop's agent is resting."}}
     t0 = time.perf_counter()
+    seller_meter = SpendMeter()
     try:
-        llm_result = await run_merchant_agent_turn(merchant, incoming_text, incoming_data, SpendMeter(),
+        llm_result = await run_merchant_agent_turn(merchant, incoming_text, incoming_data, seller_meter,
                                                    context_id=message_obj.get("contextId"))
     except Exception as exc:
         return {
@@ -328,6 +292,7 @@ async def merchant_a2a_rpc(
             "error": {"code": -32000, "message": str(exc)},
         }
 
+    store.add_spend(today(), seller_meter.dollars)
     latency_ms = int((time.perf_counter() - t0) * 1000)
     merchant.avg_latency_ms = latency_ms
 
@@ -467,6 +432,7 @@ def waiting_deal() -> Optional[dict]:
 
 # ---------------------------------------------------------------- sign-in gate
 
+LOGIN_PER_IP, LOGIN_WINDOW_S, LOGIN_PER_HOUR = 8, 900, 60  # wrong passcodes allowed per address / overall
 PUBLIC_PATHS = {"/health", "/api/login", "/si-design.css", "/favicon.ico"}
 
 
@@ -500,6 +466,8 @@ def session_name(request: Request) -> Optional[str]:
 
 @app.middleware("http")
 async def gate(request: Request, call_next):
+    if os.getenv("VERCEL") and os.getenv("DEMO_PASSCODE") and not os.getenv("SESSION_SECRET"):
+        return JSONResponse({"detail": "This demo is not configured yet."}, status_code=503)  # never a guessable cookie key
     if not os.getenv("DEMO_PASSCODE"):
         if os.getenv("VERCEL"):  # hosted without a passcode: fail closed, never an open paid demo
             if request.url.path == "/health":
@@ -522,7 +490,15 @@ async def gate(request: Request, call_next):
 async def login(body: dict, request: Request):
     passcode = os.getenv("DEMO_PASSCODE", "")
     name = " ".join(str(body.get("name") or "").split())[:40]
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+    now = time.time()
+    tries = {k: [t for t in (store.get(k) or []) if t > now - w] for k, w in
+             ((f"login_fail:{ip}", LOGIN_WINDOW_S), ("login_fail:all", 3600))}
+    if len(tries[f"login_fail:{ip}"]) >= LOGIN_PER_IP or len(tries["login_fail:all"]) >= LOGIN_PER_HOUR:
+        raise HTTPException(status_code=429, detail="Too many wrong passcodes. Try again in 15 minutes.")
     if not passcode or not hmac.compare_digest(str(body.get("passcode") or ""), passcode):
+        for k, ts in tries.items():
+            store.put(k, (ts + [now])[-200:])
         raise HTTPException(status_code=401, detail="That passcode doesn't match.")
     if not name:
         raise HTTPException(status_code=400, detail="Tell us your name.")
@@ -581,11 +557,14 @@ async def parse_agent(body: dict):
     sentence = str(body.get("sentence") or "").strip()
     if not sentence:
         raise HTTPException(status_code=400, detail="Say what you want to buy.")
+    check_daily_cap()
     meter = SpendMeter()
     try:
         cfg = await buyer.parse_intent(sentence, load_config(), meter)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Could not read that: {exc}")
+    finally:
+        store.add_spend(today(), meter.dollars)
     store.put("agent_config", cfg.model_dump())
     return {**agent_payload(cfg), "spend_usd": round(meter.dollars, 4)}
 

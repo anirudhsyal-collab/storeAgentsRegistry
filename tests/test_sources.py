@@ -81,3 +81,36 @@ async def test_website_blocked():
     respx.get("https://store.example").mock(return_value=httpx.Response(403))
     c = await read_website(mk_place(), "Pixel 9 Pro 256GB", meter=None)
     assert c.found is False and c.reason == "website refused the read"
+
+
+@respx.mock
+async def test_website_read_stops_at_size_cap(monkeypatch):
+    import sources.website as w
+    monkeypatch.setattr(w, "MAX_BYTES", 10_000)
+    served = []
+
+    class Page(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b"<html><body>"
+            for _ in range(500):                      # a 2 MB page, in 4 KB pieces
+                served.append(1)
+                yield b"Pixel 9 Pro in stock today. " * 146
+
+    respx.get("https://store.example").mock(return_value=httpx.Response(200, stream=Page()))
+    text, reason = await w.fetch_text("https://store.example")
+    assert reason is None and "Pixel" in text
+    assert len(served) < 10                           # stopped after about 10 KB, never pulled the 2 MB
+
+
+def test_private_peer_is_refused():
+    import sources.website as w
+
+    class Stream:
+        def __init__(self, ip): self.ip = ip
+        def get_extra_info(self, k): return (self.ip, 443) if k == "server_addr" else None
+
+    class R:
+        def __init__(self, ip): self.extensions = {"network_stream": Stream(ip)}
+    assert w.peer_is_public(R("93.184.216.34")) is True
+    assert w.peer_is_public(R("169.254.169.254")) is False
+    assert w.peer_is_public(R("10.0.0.5")) is False
