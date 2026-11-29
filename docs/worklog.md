@@ -319,3 +319,4 @@
 2. Browser Back moves one step back and Forward one step on; it no longer leaves the app.
 3. During the run, Your agent shows the run's passport, locked; configuring is after the run, via Change your agent (owner uses the same path).
 4. The step bar fits itself at any width: tag and brand shorten first, then step names; no step clipped from 920 to 2200.
+5. During the simulated run (playing or paused), Your agent says "Changing personas is not possible during the simulated run" with the choices resting; your own setup after the run is editable.

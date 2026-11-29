@@ -623,8 +623,7 @@
     h.innerHTML = html; h.classList.add("on"); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove("on"), 3800); };
   // during the guided run (or before a viewer has finished it) the agent's settings are an example, not a form
   const locked = () => auto || !WALKED || !mine;
-  const lockedHint = () => hint(auto ? `The run keeps playing. <b>You can change the agent after the guided run</b>, or press Pause first.`
-    : !WALKED ? `<b>Complete the walk first.</b> Watch the run once, start to finish.` : `This is the passport the run used. <b>Change your agent</b> to make your own.`);
+  const lockedHint = () => hint(!WALKED && !auto ? `<b>Complete the walk first.</b> Watch the run once, start to finish.` : `<b>Changing personas is not possible during the simulated run.</b> Change your agent after the run.`);
   const jump = (n) => auto ? play(n) : go(n);
   const seenScenes = new Set();
   function showPlayer() { const last = cur === SCENES.length - 1;  // the last scene's one action is "Back to the start"
@@ -836,9 +835,9 @@
     const gate = !auto && !WALKED ? `<div class="askc walkfirst"><div class="mono" style="color:var(--amber)">Complete the walk first</div>
         <p class="q">Watch the run once, start to finish. Then <b>${IS_OWNER ? "you can change your agent" : "you can set up your own agent"}</b>; we remember it for ${esc(VIEWER)}.</p>
         <div class="cta" style="margin-top:14px"><button class="btn primary" data-play>Play the run</button></div></div>`
-      : !auto && !mine ? `<div class="askc walkfirst" style="border-color:var(--line-2);background:transparent"><div class="mono" style="color:var(--accent)">The passport this run used</div>
-        <p class="q">This step shows how the agent was set up for the run. To make your own, start fresh.</p>
-        <div class="cta" style="margin-top:14px"><button class="btn primary" data-setup>Change your agent</button></div></div>` : "";
+      : !mine ? `<div class="askc walkfirst" style="border-color:var(--line-2);background:transparent"><div class="mono" style="color:var(--accent)">Simulated run · agent fixed</div>
+        <p class="q"><b>Changing personas is not possible during the simulated run.</b> The run used this configured agent. Change yours after the run.</p>
+        <div class="cta" style="margin-top:14px"><button class="btn ghost" data-setup>Change your agent</button></div></div>` : "";
     $("#setupPane").classList.toggle("resting", !!gate);
     $("#setupPane").innerHTML = `<div class="setup">${gate}<div class="eyebrow"${gate ? ' style="margin-top:22px"' : ""}>Set up your agent · ${Math.min(sstep + 1, SETUP.length)} of ${SETUP.length}</div>
       <div class="ring">${SETUP.map((_, i) => `<i class="${i < sstep ? "done" : i === sstep ? "on" : ""}"></i>`).join("")}</div>${done}
