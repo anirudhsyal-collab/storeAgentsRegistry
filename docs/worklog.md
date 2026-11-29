@@ -258,3 +258,4 @@
 6. The session cookie now carries the verified Google email, so the team check is the address, never a typed name.
 7. Root fix: gated pages are sent no-store, because Chrome was reusing the cached sign-in page after signing in.
 8. Deleted our 4 QA Walker test entries from production; the list starts at 0.
+9. Security review: team access now needs SESSION_SECRET, since without it a guest could forge the email claim from the passcode.

@@ -525,6 +525,8 @@ def session_email(request: Request) -> str:
 
 def team_member(request: Request) -> bool:
     """Signed in with a verified Singleinterface Google account (and on LEADS_VIEWERS, when that is set)."""
+    if not os.getenv("SESSION_SECRET"):  # without it the cookie key derives from the shared passcode, so a guest could forge an email
+        return False
     email = session_email(request).lower()
     allowed = {e.strip().lower() for e in os.getenv("LEADS_VIEWERS", "").split(",") if e.strip()}
     return email.endswith("@" + google_auth.DOMAIN) and (not allowed or email in allowed)

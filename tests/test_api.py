@@ -487,3 +487,12 @@ async def test_a_page_address_is_never_cached_so_sign_in_never_shows_after_signi
         await c.post("/api/login", json={"name": "Bibi", "passcode": "open-sesame"})
         for page in ("/", "/leads"):
             assert (await c.get(page)).headers.get("cache-control") == "no-store"
+
+
+async def test_team_access_needs_a_server_only_session_key(app_env, monkeypatch):
+    import main
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    monkeypatch.delenv("SESSION_SECRET", raising=False)       # key derived from the passcode a guest knows
+    async with client() as c:
+        c.cookies.set("a2a_session", main.make_cookie("Forger", email="x@singleinterface.com"))
+        assert (await c.get("/api/leads")).status_code == 403
