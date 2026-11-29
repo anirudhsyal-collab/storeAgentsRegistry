@@ -266,3 +266,6 @@
 3. Brand reads APO on the phone and takes you to the start; Sign out moved to the welcome screen.
 4. Loss cards fold to three with "See all 5 that lost"; space kept so the player never covers the last line.
 5. Root fix: the phone header rule matched the loss cards' own .top row; now scoped to header.top.
+6. Where & what on the phone: every control 44 px or more (chips, search, slider thumb, map zoom, drawer close).
+7. Day and time sit on their own rows; the slider has a real thumb.
+8. Root fix: the map measured itself while hidden and zoomed past its tiles; it now measures first and lands on the box.

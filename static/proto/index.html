@@ -379,6 +379,17 @@
     .chip, .btn{min-height:40px} .player button{padding:12px 16px}
     .lost:not(.all) .lostrow.x{display:none} .more{display:inline-flex;margin-top:14px}
     .signout-m{display:inline-flex!important}
+    /* phone: every control is a thumb's width */
+    .brand{padding:12px 4px} .brand .short{padding:0}
+    .pick{min-height:44px;box-sizing:border-box;padding:0 16px;font-size:14px;margin:0 8px 8px 0}
+    .where input#placeQ{min-height:48px;font-size:16px}
+    input[type=range]{-webkit-appearance:none;appearance:none;height:44px;background:transparent}
+    input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent),rgba(142,166,255,.25))}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--accent);border:3px solid #07090f;box-shadow:0 0 0 1px var(--accent),0 0 16px rgba(142,166,255,.5)}
+    .leaflet-control-zoom{border:1px solid var(--line-2)!important;border-radius:12px!important;overflow:hidden}
+    .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:20px!important;background:rgba(7,9,15,.86)!important;color:var(--ink)!important;border-color:var(--line)!important}
+    .drawer .x{min-width:44px;min-height:44px;font-size:24px}
+    .stage[data-scene="2"] #mapPane{height:56vh}
   }
   .signout-m{display:none} .st .sh{display:none}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -799,8 +810,8 @@
       <div class="buy"><span class="mono">What should it buy?</span><div><button class="pick" aria-pressed="true">Dinner out</button>${["Groceries", "Gadgets", "Movie tickets", "Travel"].map((x) => `<button class="pick" disabled title="Being built">${x}</button>`).join("")}</div>
         <p class="quiet">Only dinner for now; the other categories are being built. Your agent already keeps what you love in each.</p></div>
       <div class="where"><input id="placeQ" placeholder="Search a neighbourhood and city" value="${esc(PLAN.area)}" aria-label="Where">
-        <span class="mono">When</span><div>${["Tonight", "Friday", "Saturday"].map((x) => `<button class="pick" data-plan="day|${x}" aria-pressed="${PLAN.day === x}">${x}</button>`).join("")}
-          ${["7 pm", "8 pm", "9 pm"].map((x) => `<button class="pick" data-plan="time|${x}" aria-pressed="${PLAN.time === x}">${x}</button>`).join("")}</div>
+        <span class="mono">When</span><div>${["Tonight", "Friday", "Saturday"].map((x) => `<button class="pick" data-plan="day|${x}" aria-pressed="${PLAN.day === x}">${x}</button>`).join("")}</div>
+          <div class="times">${["7 pm", "8 pm", "9 pm"].map((x) => `<button class="pick" data-plan="time|${x}" aria-pressed="${PLAN.time === x}">${x}</button>`).join("")}</div>
         <span class="mono" id="budgetL">Budget for two · ${PLAN.budget} SI coins</span><input type="range" min="20" max="200" step="4" value="${PLAN.budget}" id="budget" aria-label="Budget for two"></div>
       <div class="readback">Your agent reads this as <b>restaurants</b> · <b>party of 2</b> · <b>${esc(PLAN.day)} ${esc(PLAN.time)}</b> · <b>${esc(cuisines())}</b> from what you love · up to <b id="budgetR">${PLAN.budget} SI coins for two</b>, paid in the local currency.
         <div class="chips">${vegMe() ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for 2 at ${esc(PLAN.time)}</span>${ME.breakers.map((m) => `<span class="chip bad">never ${esc(m)}</span>`).join("")}</div></div>
@@ -816,8 +827,9 @@
     $("#mapnote").textContent = `${scan.area} · ${scan.country} · prices in ${CUR}`;
     setPins(() => played.has(3) ? "in" : "");
     labelBox(played.has(3) ? `Scanned · ${shops.length} restaurants read` : "Your agent scans this box next · restaurants appear in the scan");
-    if (flown) return map.fitBounds(boxLayer.getBounds(), { padding: [50, 50] });
-    flown = true; if (!auto) return map.fitBounds(boxLayer.getBounds(), { padding: [50, 50] });  // opened by hand: land at once
+    map.invalidateSize(); const land = () => map.fitBounds(boxLayer.getBounds(), { padding: [40, 40], maxZoom: 16 });
+    if (flown) return land();
+    flown = true; if (!auto) return land();  // opened by hand: land at once
     await sleep(350);
     map.flyTo(L.latLngBounds(BOX).getCenter(), 11, { duration: 2 }); await sleep(2200);
     if (cur === 2) map.flyToBounds(BOX, { padding: [50, 50], duration: 1.8 });
