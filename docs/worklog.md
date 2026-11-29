@@ -210,3 +210,10 @@
 7. The deal page leads with "5 restaurants lost this booking": each loss, its agent's words, and what would have won it.
 8. Phones: from scene 2 the agent card is one tappable line (500 px to 92 px). Tests 130 pass; walks 0 errors.
 9. Conversation states: Talking green and pulsing, Waiting amber, Booked green with a tick, Lost red; web labels match the tabs.
+
+## 2026-11-30 — After the run: set up your own agent; phone conversation
+1. Last scene's main button is now "Set up your own agent", because viewers had no path from the run to their own.
+2. It opens setup from step 1 in the viewer's name, editable; then Where & what and "Send my agent here" run a fresh live scan.
+3. Phones: the conversation thread comes first, the web after it; the thread grows to fit.
+4. The offers table turns into cards whenever its column is narrow; it fits at 1440, 1280 and 390.
+5. Tests 130 pass; local walks 0 errors at 1440 and 390.

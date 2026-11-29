@@ -236,7 +236,22 @@
   .matrix{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
   .matrix th{font:500 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:7px 6px;border-bottom:1px solid var(--line-2);white-space:nowrap}
   .matrix td{padding:9px 6px;border-bottom:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
-  .matrix tr{cursor:pointer} .matrix tr.focus td{background:rgba(142,166,255,.07)} .matrix td.nm{color:var(--ink);max-width:170px;overflow:hidden;text-overflow:ellipsis}
+  .matrix tr{cursor:pointer} .matrix tr.focus td{background:rgba(142,166,255,.07)} .matrix td.nm{color:var(--ink);max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  /* fixed columns so the table always fits its column; long values wrap instead of clipping */
+  .matrix{table-layout:fixed} .matrix th,.matrix td{padding-left:5px;padding-right:5px;white-space:normal;vertical-align:top}
+  .matrix th:nth-child(1){width:22%} .matrix th:nth-child(n+2):nth-child(-n+6){width:13%} .matrix th:last-child{width:13%}
+  .matrix td.nm{max-width:none;white-space:nowrap} .matrix .mk{align-items:flex-start} .matrix .mk::before{margin-top:5px}
+  /* the table becomes cards whenever its own column is narrow, on any screen */
+  .matrixw{container-type:inline-size;container-name:mx}
+  @container mx (max-width:560px){
+    .matrix thead{display:none} .matrix tbody{display:block}
+    .matrix tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 4px;border-bottom:1px solid var(--line)}
+    .matrix td{border:0;padding:0;white-space:normal;font-size:12.5px} .matrix td.nm{grid-column:1/-1;max-width:none;font-size:14px}
+    .matrix td:nth-child(n+2):not(:last-child)::before{display:block;font:500 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-bottom:3px}
+    .matrix td:nth-child(2)::before{content:"Table"} .matrix td:nth-child(3)::before{content:"Vegetarian"} .matrix td:nth-child(4)::before{content:"For two"}
+    .matrix td:nth-child(5)::before{content:"Deposit"} .matrix td:nth-child(6)::before{content:"Payment"} .matrix td:last-child{grid-column:1/-1}
+    .matrix td:last-child:empty{display:none}
+  }
   .mk{display:inline-flex;align-items:center;gap:5px} .mk::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-2);flex:none}
   .mk.y::before{background:var(--green)} .mk.n::before{background:var(--red)} .mk.n{color:var(--ink)}
   .thread{border:1px solid var(--line-2);border-radius:16px;display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:460px;background:rgba(255,255,255,.015);position:sticky;top:0}
@@ -338,9 +353,10 @@
     .scene{min-height:70vh} .pane{position:relative;display:none;padding:22px 16px 40px;overflow:visible} .pane.on{display:block}
     #mapPane{height:78vh;overflow:hidden} .feed{width:100%;top:auto;height:55%;border-left:0;border-top:1px solid var(--line);transform:translateY(100%)}
     .tiles{grid-template-columns:1fr 1fr} .seg{grid-template-columns:1fr} .money{grid-template-columns:1fr}
-    .talk{grid-template-columns:minmax(0,1fr)} .thread{height:70vh;position:relative} .gate{grid-template-columns:minmax(0,1fr) 80px}
+    .talk{grid-template-columns:minmax(0,1fr)} .talk>:last-child{order:-1} .thread{height:auto;min-height:0;position:relative} .msgs{max-height:52vh}
+    .gate{grid-template-columns:minmax(0,1fr) 80px}
     .stg{grid-template-columns:1fr;gap:8px} .lastrun{grid-template-columns:1fr} .ticket .body{grid-template-columns:1fr} .wal{text-align:left}
-    .matrixw{overflow-x:auto} .lr{grid-template-columns:1fr} .lr .chips{justify-content:flex-start} .hello .stats.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .lr{grid-template-columns:1fr} .lr .chips{justify-content:flex-start} .hello .stats.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -434,12 +450,13 @@
   const ME = { ...JSON.parse(JSON.stringify(saved)), wallet: 500, ...(kept?.me || {}) };
   const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), ...(kept?.plan || {}) };
   const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN })); } catch {} };
-  const edited = () => { const { wallet, ...rest } = ME; return JSON.stringify(rest) !== JSON.stringify(saved); };
+  let mine = false;  // true once the person starts setting up their own agent after the guided run
+  const edited = () => { if (mine) return true; const { wallet, ...rest } = ME; return JSON.stringify(rest) !== JSON.stringify(saved); };
   const mandate = () => {
     if (!edited()) return { text: P.mandate, rules: P.rules, by: "Written by your agent from your passport" };
     const food = (ME.loves.Food || []).slice(0, 3).join(", ");
     return { text: `You buy for ${VIEWER}, a ${ME.persona.toLowerCase()}: ${OBJ[ME.objective].toLowerCase()}. ${ME.style.price}, ${ME.style.pace.toLowerCase()}, ${ME.style.talk.toLowerCase()}${food ? `; food: ${food}` : ""}.`,
-      rules: [ME.objective, ME.style.price, ME.style.talk, `Pays alone up to ${ME.limit} SI coins`], by: `Drafted from your changes · this run used ${OWNER}'s passport` };
+      rules: [ME.objective, ME.style.price, ME.style.talk, `Pays alone up to ${ME.limit} SI coins`], by: mine ? "Drafted from your passport · used on your next live scan" : `Drafted from your changes · this run used ${OWNER}'s passport` };
   };
   const idCard = (full) => { const m = mandate(), nm = edited() ? VIEWER : OWNER;
     return `<div class="idc ${full ? "" : "compact"}" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
@@ -497,7 +514,8 @@
   $("#pPlay").onclick = () => auto ? stop() : play(cur >= SCENES.length - 1 ? 1 : cur);
   $("#pBack").onclick = () => jump(cur - 1 < 1 ? 1 : cur - 1);
   $("#pNext").onclick = () => jump(Math.min(cur + 1, SCENES.length - 1));
-  document.addEventListener("click", (e) => { if (e.target.closest("[data-play]")) { played.clear(); flown = false; speed = 1; sstep = 0; return play(1); }  // a replay plays live again, never pre-finished
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-setup]")) { stop(); markWalked(); mine = true; sstep = 0; personaNote = null; return go(1); }
+    if (e.target.closest("[data-play]")) { played.clear(); flown = false; speed = 1; sstep = 0; return play(1); }  // a replay plays live again, never pre-finished
     const g = e.target.closest("[data-go]"); if (!g) return; const n = +g.dataset.go; n === 0 ? (stop(), go(0)) : jump(n); });
   document.addEventListener("keydown", (e) => { if (e.target.closest("input")) return;
     if (e.key === "Escape") closeDrawer(); if (e.key === "ArrowRight") jump(Math.min(cur + 1, SCENES.length - 1)); if (e.key === "ArrowLeft") jump(Math.max(cur - 1, 0));
@@ -629,8 +647,8 @@
   /* ============ 1 your agent: guided, one step at a time ============ */
   const SETUP = ["Who you are", "What you love", "How you shop", "What it's for", "Money and reach"];
   let sstep = 0, personaNote = null;
-  SIDES[1] = () => side(`${idCard(true)}${story(IS_OWNER ? "01 · Your agent" : `01 · ${esc(OWNER)}'s agent`, IS_OWNER ? `Make it <em>yours</em>` : `${esc(OWNER)}'s <em>passport</em>`,
-      IS_OWNER ? `One agent buys everything for you. What you tell it here is its passport: it shops only inside these lines.` : `This is how ${esc(OWNER)} set up the agent for this run. Change anything to see how your own agent would read.`,
+  SIDES[1] = () => side(`${idCard(true)}${story(IS_OWNER || mine ? "01 · Your agent" : `01 · ${esc(OWNER)}'s agent`, IS_OWNER || mine ? `Make it <em>yours</em>` : `${esc(OWNER)}'s <em>passport</em>`,
+      IS_OWNER || mine ? `One agent buys everything for you. What you tell it here is its passport: it shops only inside these lines.` : `This is how ${esc(OWNER)} set up the agent for this run. Change anything to see how your own agent would read.`,
       sstep >= SETUP.length ? `<button class="btn primary" data-go="2">Next: where and what</button>` : "")}`);
   const summary = (i) => [ME.persona, Object.values(ME.loves).flat().join(", ") || "nothing yet", Object.values(ME.style).join(" · "), ME.objective, `${ME.wallet} SI coins · up to ${ME.limit} alone · ${ME.contact}`][i];
   PANES[1] = () => {
@@ -919,7 +937,7 @@
     const verdict = (t) => { const won = winner && winner.id === t.id; return won ? "YOUR AGENT'S PICK" : (lostOn(t)[0] || otherWhy(t)?.lost_because || "not picked").toUpperCase(); };
     const drawRow = (t) => { const i = idx(t.id), st = state[t.id];
       if (!t.log.slice(0, st.n).some((l) => l.from === "shop")) return; const x = partial(t, st.n); const won = winner && winner.id === t.id;
-      $(`#mx-${i}`).innerHTML = `<td class="nm">${esc(short(t.name))}</td><td>${mark(x.table)}</td><td>${mark(x.veg)}</td><td>${mark(x.price)}</td><td>${mark(x.deposit)}</td><td>${mark(x.payment)}</td><td>${st.done ? `<span class="chip ${won ? "ok" : "bad"}">${won ? "picked" : "out"}</span>` : ""}</td>`; };
+      $(`#mx-${i}`).innerHTML = `<td class="nm">${esc(short(t.name))}</td><td>${mark(x.table)}</td><td>${mark(x.veg)}</td><td>${mark(x.price)}</td><td>${mark(x.deposit)}</td><td>${mark(x.payment)}</td><td>${st.done ? `<span class="mk ${won ? "y" : "n"}">${won ? "picked" : "out"}</span>` : ""}</td>`; };
     const ledger = (x) => [[`Table at ${esc(TIME)}`, x.table], ["Vegetarian", x.veg], ["Price for two", x.price], ["Deposit", x.deposit], ["Payment", x.payment]].map(([k, v]) => `<div class="r"><span>${k}</span>${mark(v)}</div>`).join("");
     const msg = (who, text) => `<div class="m ${who}"><small>${who === "you" ? `${esc(NAME)}'s agent` : "Restaurant's agent"}</small><span>${esc(text)}</span></div>`;
     let pinned = false, busy = false, lastAct = 0;
@@ -1035,7 +1053,8 @@
   const tally = (arr, key) => Object.entries(arr.reduce((a, x) => { const k = key(x); a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
   SIDES[7] = () => side(`${story("07 · What it means", `${shops.length - 1} of ${shops.length} <em>lost</em> the booking`,
       `<b>${missing.length}</b> lost on a missing fact, <b>${fit.length}</b> on fit, <b>${lostTalk.length}</b> on their own terms in the conversation${reserve.length ? `, and <b>${reserve.length}</b> fit but ${reserve.length === 1 ? "was" : "were"} never asked` : ""}. Most of it is fixable.`,
-      `<button class="btn primary" data-go="0">Back to the start</button>`)}`);
+      `<button class="btn primary" data-setup>${IS_OWNER ? "Change your agent, scan somewhere new" : "Set up your own agent"}</button><button class="btn ghost" data-go="0">Back to the start</button>
+       <p class="quiet" style="margin-top:12px">Next: make the agent yours, pick any neighbourhood in the world, and send it on a fresh live scan.</p>`)}`);
   PANES[7] = () => {
     const names = (arr) => arr.map((d) => `<button class="chip plain" data-shop="${d.id}">${esc(short(d.name))}</button>`).join("");
     const stage = (n, sub, h, p, split, list, fix) => `<div class="stg"><div class="big">${n}<small>${sub}</small></div><div><h3>${h}</h3><p>${p}</p>
