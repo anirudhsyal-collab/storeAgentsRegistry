@@ -217,3 +217,4 @@
 3. Phones: the conversation thread comes first, the web after it; the thread grows to fit.
 4. The offers table turns into cards whenever its column is narrow; it fits at 1440, 1280 and 390.
 5. Tests 130 pass; local walks 0 errors at 1440 and 390.
+6. Button reads "Configure your own agent" (personal shopping) on the first page and the last scene; first visit: "First complete the full prototype walk". Business agents keep building themselves.
