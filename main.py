@@ -170,7 +170,14 @@ async def serve_proto_file(name: str):
 
 
 @app.get("/")
+async def serve_home():
+    """Home is the personal-agent experience (the former /proto)."""
+    return FileResponse(STATIC_DIR / "proto" / "index.html")
+
+
+@app.get("/classic")
 async def serve_ui():
+    """The first Agent Market screen, kept reachable while its parts move into the new home."""
     index_file = STATIC_DIR / "index.html"
     if not index_file.exists():
         raise HTTPException(status_code=404, detail="static/index.html not found.")
@@ -533,7 +540,7 @@ async def gate(request: Request, call_next):
         return await call_next(request)
     if session_name(request):
         return await call_next(request)
-    if request.method == "GET" and path in ("/", "/proto"):  # a page link signs in, then opens that page
+    if request.method == "GET" and path in ("/", "/proto", "/classic"):  # a page link signs in, then opens that page
         return FileResponse(STATIC_DIR / "login.html")
     return JSONResponse({"detail": "Sign in first."}, status_code=401)
 

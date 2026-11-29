@@ -176,3 +176,4 @@
 1. A signed-out /proto link now shows the sign-in screen, then opens /proto; before, it showed "Sign in first."
 2. Walked a fresh browser through /proto?invite=… at 1440 and 390: lands on the prototype, passcode hidden, 0 errors.
 3. The last scene shows only Back in the player; Next and Play pointed nowhere.
+4. The root link now opens the new experience; the first screen moved to /classic. Sign-in returns to the page the link opened.
