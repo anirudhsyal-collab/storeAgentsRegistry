@@ -257,3 +257,4 @@
 5. /leads lists every business that asked to connect: business, what it lacks, who to reach, when. Singleinterface Google sign-ins only; passcode guests get 403.
 6. The session cookie now carries the verified Google email, so the team check is the address, never a typed name.
 7. Root fix: gated pages are sent no-store, because Chrome was reusing the cached sign-in page after signing in.
+8. Deleted our 4 QA Walker test entries from production; the list starts at 0.
