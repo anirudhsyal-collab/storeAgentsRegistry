@@ -507,13 +507,30 @@ def agent_key() -> str:
     return hmac.new(_secret(), b"agents", hashlib.sha256).hexdigest() if os.getenv("DEMO_PASSCODE") else ""
 
 
-def make_cookie(name: str, days: int = 7) -> str:
-    body = base64.urlsafe_b64encode(json.dumps({"n": name, "e": int(time.time()) + days * 86400}).encode()).decode()
+def make_cookie(name: str, days: int = 7, email: str = "") -> str:
+    data = {"n": name, "e": int(time.time()) + days * 86400, **({"m": email} if email else {})}
+    body = base64.urlsafe_b64encode(json.dumps(data).encode()).decode()
     sig = hmac.new(_secret(), body.encode(), hashlib.sha256).hexdigest()
     return f"{body}.{sig}"
 
 
 def session_name(request: Request) -> Optional[str]:
+    return (session_data(request) or {}).get("n")
+
+
+def session_email(request: Request) -> str:
+    """The verified Google address, present only for a Google sign-in; a passcode sign-in has none."""
+    return (session_data(request) or {}).get("m") or ""
+
+
+def team_member(request: Request) -> bool:
+    """Signed in with a verified Singleinterface Google account (and on LEADS_VIEWERS, when that is set)."""
+    email = session_email(request).lower()
+    allowed = {e.strip().lower() for e in os.getenv("LEADS_VIEWERS", "").split(",") if e.strip()}
+    return email.endswith("@" + google_auth.DOMAIN) and (not allowed or email in allowed)
+
+
+def session_data(request: Request) -> Optional[dict]:
     raw = request.cookies.get("a2a_session") or ""
     body, _, sig = raw.partition(".")
     if not body or not hmac.compare_digest(sig, hmac.new(_secret(), body.encode(), hashlib.sha256).hexdigest()):
@@ -522,7 +539,7 @@ def session_name(request: Request) -> Optional[str]:
         data = json.loads(base64.urlsafe_b64decode(body.encode()))
     except Exception:
         return None
-    return data.get("n") if data.get("e", 0) > time.time() else None
+    return data if data.get("e", 0) > time.time() else None
 
 
 @app.middleware("http")
@@ -540,10 +557,14 @@ async def gate(request: Request, call_next):
         return await call_next(request)
     if path.startswith("/agents/") and hmac.compare_digest(request.headers.get("x-agent-key", ""), agent_key()):
         return await call_next(request)
+    pages = ("/", "/proto", "/classic", "/leads")
     if session_name(request):
-        return await call_next(request)
-    if request.method == "GET" and path in ("/", "/proto", "/classic"):  # a page link signs in, then opens that page
-        return FileResponse(STATIC_DIR / "login.html")
+        res = await call_next(request)
+        if path in pages:  # the same address shows sign-in or the page: never let a browser reuse the other one
+            res.headers["Cache-Control"] = "no-store"
+        return res
+    if request.method == "GET" and path in pages:  # a page link signs in, then opens that page
+        return FileResponse(STATIC_DIR / "login.html", headers={"Cache-Control": "no-store"})
     return JSONResponse({"detail": "Sign in first."}, status_code=401)
 
 
@@ -573,8 +594,8 @@ async def login(body: dict, request: Request):
     return res
 
 
-def set_session(res: Response, request: Request, name: str) -> Response:
-    res.set_cookie("a2a_session", make_cookie(name), max_age=7 * 86400, httponly=True, samesite="lax",
+def set_session(res: Response, request: Request, name: str, email: str = "") -> Response:
+    res.set_cookie("a2a_session", make_cookie(name, email=email), max_age=7 * 86400, httponly=True, samesite="lax",
                    secure=request.url.scheme == "https" or bool(os.getenv("VERCEL")))
     return res
 
@@ -590,7 +611,7 @@ def google_callback_url(request: Request) -> str:
     return f"{scheme}://{host}/auth/google/callback"
 
 
-SAFE_NEXT = {"/", "/proto", "/classic"}
+SAFE_NEXT = {"/", "/proto", "/classic", "/leads"}
 
 
 @app.get("/auth/google")
@@ -615,14 +636,15 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
     if not kept or not state or not hmac.compare_digest(kept, state):
         return refuse("expired")
     try:
-        name = google_auth.identity(await google_auth.exchange(code, google_callback_url(request)))
+        c = await google_auth.exchange(code, google_callback_url(request))
+        name, email = google_auth.identity(c), str(c.get("email") or "").lower()
     except ValueError as exc:
         return refuse(str(exc) if str(exc) in google_auth.REFUSALS else "failed")
     except Exception:
         log.exception("google sign-in failed")
         return refuse("failed")
     res = RedirectResponse(nxt, status_code=303); res.delete_cookie("g_state")
-    return set_session(res, request, name)
+    return set_session(res, request, name, email)
 
 
 def walk_key(name: str) -> str:
@@ -632,7 +654,21 @@ def walk_key(name: str) -> str:
 @app.get("/api/me")
 async def me(request: Request):
     name = session_name(request)
-    return {"name": name, "gate": bool(os.getenv("DEMO_PASSCODE")), "walked": bool(name and store.get(walk_key(name)))}
+    return {"name": name, "gate": bool(os.getenv("DEMO_PASSCODE")), "walked": bool(name and store.get(walk_key(name))),
+            "team": team_member(request)}
+
+
+@app.get("/leads")
+async def leads_page():
+    return FileResponse(STATIC_DIR / "leads.html")
+
+
+@app.get("/api/leads")
+async def leads(request: Request):
+    """Businesses that asked us to fix what agents reject them for: Singleinterface Google sign-ins only."""
+    if not team_member(request):
+        raise HTTPException(status_code=403, detail="Sign in with your Singleinterface Google account to see this.")
+    return {"leads": [{"id": k, **v} for k, v in store.list_prefix("connect:")]}
 
 
 @app.post("/api/connect")

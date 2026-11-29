@@ -100,6 +100,15 @@ class RegistryStore:
     def put(self, key: str, data: Any) -> None:
         self._put("kv", "key", {"key": key, "payload": json.dumps(data, ensure_ascii=False)})
 
+    def list_prefix(self, prefix: str, limit: int = 500) -> list[tuple[str, Any]]:
+        """Every key-value row whose key starts with prefix, newest key first."""
+        rows = self._run("SELECT key, payload FROM kv WHERE key LIKE ? ORDER BY key DESC LIMIT ?",
+                         (prefix.replace("%", "") + "%", limit), fetch="all")
+        return [(r["key"], json.loads(r["payload"])) for r in rows]
+
+    def delete(self, key: str) -> None:
+        self._run("DELETE FROM kv WHERE key = ?", (key,))
+
     def get(self, key: str) -> Any:
         row = self._run("SELECT payload FROM kv WHERE key = ?", (key,), fetch="one")
         return json.loads(row["payload"]) if row else None

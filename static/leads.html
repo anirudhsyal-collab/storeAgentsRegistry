@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Protocol Optimization · businesses that asked us</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500&family=Cormorant+Garamond:ital,wght@1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/si-design.css">
+<style>
+  body{min-height:100vh}
+  .wrap{max-width:1100px;margin:0 auto;padding:56px 28px 80px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:34px}
+  .top a{color:var(--ink-3);font-size:14px;text-decoration:none} .top a:hover{color:var(--ink)}
+  .count{font-weight:200;font-size:64px;line-height:1;font-variant-numeric:tabular-nums;margin:26px 0 6px}
+  .rows{margin-top:30px;border-top:1px solid var(--line)}
+  .lead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) minmax(0,1fr) 120px;gap:18px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}
+  .lead .nm{font-size:16px;color:var(--ink)} .lead .sub{color:var(--ink-3);font-size:13px;margin-top:4px}
+  .lead .lacks{color:var(--ink-2);font-size:14px}
+  .lead .reach a{color:var(--accent);text-decoration:none;word-break:break-all}
+  .lead .when{font-family:var(--mono);font-size:12px;color:var(--ink-3);text-align:right}
+  .head{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:12px 0}
+  .empty{padding:40px 0;color:var(--ink-2);max-width:60ch}
+  .gate{max-width:560px}
+  @media (max-width:760px){.wrap{padding:32px 18px 60px}.lead{grid-template-columns:1fr;gap:6px}.lead .when{text-align:left}.head{display:none}.count{font-size:48px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><div class="eyebrow">Agent Protocol Optimization</div><a href="/">Back to the run</a></div>
+  <div id="view"><p class="quiet">Reading…</p></div>
+</main>
+<script>
+(async () => {
+  const $ = (s) => document.querySelector(s), view = $("#view");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+  const r = await fetch("/api/leads").catch(() => null);
+  if (!r || r.status === 403) {
+    view.innerHTML = `<div class="gate"><h1 class="h-hero">Only the <em>team</em> sees this</h1>
+      <p class="lede">The businesses that asked us to fix what agents reject them for are visible to Singleinterface Google sign-ins only.</p>
+      <div class="cta" style="margin-top:24px"><a class="btn primary" href="/auth/google?next=/leads">Sign in with Google</a></div></div>`;
+    return;
+  }
+  if (!r.ok) { view.innerHTML = `<p class="quiet">The list didn't load. Reload to try again.</p>`; return; }
+  const { leads } = await r.json();
+  const head = `<h1 class="h-hero">Businesses that asked us to <em>fix</em> it</h1>
+    <div class="count">${leads.length}</div><div class="quiet">${leads.length === 1 ? "business has" : "businesses have"} asked to connect, newest first</div>`;
+  if (!leads.length) { view.innerHTML = head + `<p class="empty">No business has asked yet. Each one that taps "Connect with us" after seeing why agents reject it lands here, with what it lacks and how to reach it.</p>`; return; }
+  const reach = (x) => /@/.test(x) ? `<a href="mailto:${esc(x)}">${esc(x)}</a>` : /^[+\d][\d\s-]{6,}$/.test(x) ? `<a href="tel:${esc(x.replace(/[\s-]/g, ""))}">${esc(x)}</a>` : esc(x);
+  view.innerHTML = head + `<div class="rows"><div class="lead head"><div>Business</div><div>What it lacks</div><div>Who to reach</div><div style="text-align:right">When</div></div>
+    ${leads.map((l) => `<div class="lead"><div><div class="nm">${esc(l.business)}</div><div class="sub">${esc(l.area || "")}</div></div>
+      <div class="lacks">${esc(l.lacks || "Not stated")}</div>
+      <div class="reach"><div>${esc(l.person || "No name given")}</div><div class="sub">${reach(l.reach)}</div></div>
+      <div class="when">${esc(when(l.at))}<div class="sub">signed in as ${esc(l.by || "")}</div></div></div>`).join("")}</div>`;
+})();
+</script>
+</body>
+</html>

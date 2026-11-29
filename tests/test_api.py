@@ -458,3 +458,32 @@ async def test_a_business_can_ask_us_to_fix_it(app_env, monkeypatch):
         assert (await c.post("/api/connect", json={"business": "Chianti"})).status_code == 400
         r = await c.post("/api/connect", json={"business": "Chianti", "reach": "a@b.c", "lacks": "x" * 999})
         assert r.json() == {"ok": True}
+
+
+async def test_only_a_singleinterface_google_sign_in_sees_the_businesses_that_asked(app_env, monkeypatch):
+    import main
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    async with client() as c:
+        assert (await c.get("/api/leads")).status_code == 401                      # signed out
+        await c.post("/api/login", json={"name": "Guest", "passcode": "open-sesame"})
+        await c.post("/api/connect", json={"business": "Chianti", "reach": "a@b.c", "lacks": "cuisine not stated"})
+        assert (await c.get("/api/leads")).status_code == 403                      # a passcode guest never sees them
+        assert (await c.get("/api/me")).json()["team"] is False
+        c.cookies.set("a2a_session", main.make_cookie("Outsider", email="x@gmail.com"))
+        assert (await c.get("/api/leads")).status_code == 403                      # a Google address outside the team
+        c.cookies.set("a2a_session", main.make_cookie("Anirudh", email="anirudh@singleinterface.com"))
+        got = (await c.get("/api/leads")).json()["leads"]
+        assert any(l["business"] == "Chianti" and l["lacks"] == "cuisine not stated" and l["by"] == "Guest" for l in got)
+        monkeypatch.setenv("LEADS_VIEWERS", "someone.else@singleinterface.com")
+        assert (await c.get("/api/leads")).status_code == 403                      # the viewer list narrows it when set
+
+
+async def test_a_page_address_is_never_cached_so_sign_in_never_shows_after_signing_in(app_env, monkeypatch):
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    async with client() as c:
+        assert (await c.get("/leads")).headers.get("cache-control") == "no-store"   # the sign-in page served at /leads
+        await c.post("/api/login", json={"name": "Bibi", "passcode": "open-sesame"})
+        for page in ("/", "/leads"):
+            assert (await c.get(page)).headers.get("cache-control") == "no-store"

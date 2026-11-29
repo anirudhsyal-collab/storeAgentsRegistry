@@ -254,3 +254,6 @@
 2. Sign-in, welcome and page title carry the theme; step 07 is "Why agents reject you": "Why my agent rejected 29 of 30".
 3. Missing facts lead as "What it lacks: a fact agents check".
 4. New "Fix it · connect with us": pick your business, see what it lacks, leave a name and email or phone; kept as connect:* in the store.
+5. /leads lists every business that asked to connect: business, what it lacks, who to reach, when. Singleinterface Google sign-ins only; passcode guests get 403.
+6. The session cookie now carries the verified Google email, so the team check is the address, never a typed name.
+7. Root fix: gated pages are sent no-store, because Chrome was reusing the cached sign-in page after signing in.
