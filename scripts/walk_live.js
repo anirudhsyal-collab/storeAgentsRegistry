@@ -58,13 +58,15 @@ const check = (ok, what, seen) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}
   // 5. the result belongs to this login and follows its choices
   const r = await p.evaluate(async () => (await fetch('/api/journey/last')).json());
   check(r.by === 'QA', 'the run is this login\'s own', r.by);
-  const types = r.talk.talks.map((x) => r.scan.shops.find((s) => s.place.place_id === x.id).place);
+  // what the agent reads to confirm a cuisine: the listing type, the name and the review themes shown
+  const types = r.talk.talks.map((x) => ({ ...r.scan.shops.find((s) => s.place.place_id === x.id).place,
+    themes: (r.talk.discovery.find((d) => d.id === x.id)?.signals.review_themes || []).join(' ') }));
   console.log(`info its agent negotiated with ${types.length} restaurants`);
   const WORDS = { indian: ['indian', 'dosa', 'biryani', 'tandoor', 'udupi', 'chettinad', 'punjabi', 'thali'], italian: ['italian', 'pizza', 'pasta', 'trattoria', 'osteria', 'pizzeria'],
     japanese: ['japanese', 'sushi', 'ramen', 'izakaya', 'omakase', 'yakitori', 'udon', 'tempura', 'teppanyaki'], 'south indian': ['south indian', 'dosa', 'idli', 'udupi', 'chettinad', 'kerala', 'andhra'] };
   const words = WORDS[CUISINE.toLowerCase()] || [CUISINE.toLowerCase()];
-  const match = (pl) => words.some((w) => `${pl.primary_type} ${pl.name}`.toLowerCase().includes(w));
-  check(types.every(match), 'every negotiation states the picked cuisine in public data', types.map((pl) => pl.primary_type).join(', ') || 'none fit');
+  const match = (pl) => words.some((w) => `${pl.primary_type} ${pl.name} ${pl.themes}`.toLowerCase().includes(w));
+  check(types.every(match), 'every negotiation states the picked cuisine in public data', types.filter((pl) => !match(pl)).map((pl) => pl.name).join(', ') || `${types.length} confirmed`);
   const lostMissing = r.talk.discovery.filter((d) => d.reasons.some((x) => x.startsWith("doesn't say it serves"))).length;
   console.log(`info lost on an unstated cuisine: ${lostMissing} of ${r.talk.discovery.length}`);
   const winner = r.talk.decision.winner;

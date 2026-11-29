@@ -278,3 +278,4 @@
 3. Laptop header 901–1480 px: brand reads APO and the prototype tag hides, so all seven steps fit; short step names under 1180 px.
 4. Loss reasons gain "rated lower" and "a better match won", and must match the written reason, so a quality loss is never labelled "price".
 5. Not done: party size stays at 2, because "for two" runs through every schema, price and prompt.
+6. Live run (Indiranagar, Indian): loss reasons match their text (deal-breaker, no table, price). Walker now reads review themes like the agent; all 6 talks confirmed Indian.
