@@ -630,7 +630,7 @@
   const WALK = [["Your agent", `${OWNER}'s passport: who it buys for, and how`], ["Where & what", "The neighbourhood, and dinner for two"],
     ["The scan", `${shops.length} real restaurants found and read`], ["Discovery", "Each one checked; every drop shows its reason"],
     ["The conversation", `${talked.length} restaurant agents negotiate at once`], ["The deal", "What it booked, and why"],
-    ["What it means", `Why ${shops.length - 1} businesses lost, and the fix`]];
+    ["What it means", `Why ${winner ? shops.length - 1 : shops.length} businesses lost, and the fix`]];
   const walkState = (i) => WALKED || i + 1 <= reached ? ["ok", "Seen"] : i === reached ? ["info", reached ? "Up next" : "Starts here"] : ["plain", "To come"];
   SIDES[0] = () => side(`<div class="idc"><div class="row"><div class="av">${esc(NAME[0])}</div><div><div class="nm">${esc(NAME)}'s agent</div><div class="ps">${esc(P.persona)} · ready</div></div></div>
       <div class="lbl">Its brief · what it is told to do</div><div class="mandate">${esc(P.mandate)}</div>
@@ -1024,7 +1024,7 @@
       && !(P.style?.price === "Cheapest" && x.price.n > (winner.last?.price_for_two || 0)));
   let choice = null;
   const allIn = (n) => Math.round(n * 1.1);
-  SIDES[6] = () => side(`${idCard(false)}${story("06 · The deal", choice === "switch" ? `Switched to <em>${esc(short(alt.t.name))}</em>` : alt && !choice ? `Booked, with <em>one</em> question` : `Booked, <em>without</em> asking ${LIVE || IS_OWNER ? "you" : esc(OWNER)}`,
+  SIDES[6] = () => side(`${idCard(false)}${story("06 · The deal", choice === "switch" ? `Switched to <em>${esc(short(alt.t.name))}</em>` : !winner ? `Nothing booked: <em>every</em> place broke a rule` : alt && !choice ? `Booked, with <em>one</em> question` : `Booked, <em>without</em> asking ${LIVE || IS_OWNER ? "you" : esc(OWNER)}`,
       choice === "switch" ? `You approved the trade-off: a later table at the place rated higher.` : esc(dec.why), `<button class="btn primary" data-go="7">What it means for businesses</button>`)}`);
   PANES[6] = () => {
     const sw = choice === "switch" && alt, b = sw ? alt.t : winner, last = b?.last || {};
@@ -1069,7 +1069,7 @@
   const reserve = passed.filter((d) => !tById[d.id]);
   const unfound = gated.filter((d) => !d.signals.local_rank);
   const tally = (arr, key) => Object.entries(arr.reduce((a, x) => { const k = key(x); a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
-  SIDES[7] = () => side(`${story("07 · What it means", `${shops.length - 1} of ${shops.length} <em>lost</em> the booking`,
+  SIDES[7] = () => side(`${story("07 · What it means", `${winner ? shops.length - 1 : `All ${shops.length}`} of ${shops.length} <em>lost</em> the booking`.replace(/^All (\d+) of \1/, "All $1"),
       `<b>${missing.length}</b> lost on a missing fact, <b>${fit.length}</b> on fit, <b>${lostTalk.length}</b> on their own terms in the conversation${reserve.length ? `, and <b>${reserve.length}</b> fit but ${reserve.length === 1 ? "was" : "were"} never asked` : ""}. Most of it is fixable.`,
       `<button class="btn primary" data-setup>${IS_OWNER ? "Change your agent, scan somewhere new" : "Next: configure your own agent"}</button><button class="btn ghost" data-go="0">Back to the start</button>
        <p class="quiet" style="margin-top:12px">Tell it what you want to buy and how it should shop, pick any neighbourhood in the world, and send it on a fresh live scan. The businesses' agents build themselves from public data.</p>`)}`);
