@@ -494,7 +494,7 @@ def client_ip(request: Request) -> str:
             if request.headers.get(h):
                 return request.headers[h].split(",")[0].strip()
     return request.client.host if request.client else "?"
-PUBLIC_PATHS = {"/health", "/api/login", "/si-design.css", "/favicon.ico", "/api/auth-options", "/auth/google", "/auth/google/callback"}
+PUBLIC_PATHS = {"/health", "/api/login", "/si-design.css", "/favicon.ico", "/api/auth-options", "/auth/google", "/auth/google/callback", "/test"}
 
 
 def _secret() -> bytes:

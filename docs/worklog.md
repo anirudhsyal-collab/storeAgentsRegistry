@@ -307,3 +307,9 @@
 ## 2026-11-30 — Standing tester link
 1. /test?key=<TEST_KEY> signs in as Tester with no form or Google; each visit forgets the walk and the saved setup.
 2. TEST_KEY lives in .env and Vercel production; the link is in data/tester-link.txt (0600, ignored by git).
+
+## 2026-11-30 — Persona taps dead on Your agent
+1. Root: the hidden map pane's scan box (Leaflet sets its own pointer-events) sat invisibly over Your agent and swallowed taps on the tiles beneath it.
+2. Fix: no element in a hidden pane takes a tap.
+3. During the run the agent card shows the passport that run used; your edits show on Your agent and your next run.
+4. /test tester link opened past the sign-in gate.

@@ -501,6 +501,7 @@ async def test_team_access_needs_a_server_only_session_key(app_env, monkeypatch)
 async def test_the_tester_link_signs_in_fresh_without_a_form(app_env, monkeypatch):
     monkeypatch.setenv("SESSION_SECRET", "s" * 32)
     monkeypatch.setenv("TEST_KEY", "k" * 32)
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")                     # the sign-in gate is on, as when hosted
     async with client() as c:
         assert (await c.get("/test?key=wrong")).status_code == 404          # a wrong key shows nothing
         r = await c.get("/test?key=" + "k" * 32)

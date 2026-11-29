@@ -40,6 +40,7 @@
   .scene{position:relative;min-height:0;overflow:hidden}
   .pane{position:absolute;inset:0;overflow-y:auto;padding:30px 34px 110px;opacity:0;pointer-events:none;transition:opacity .32s var(--ease)}
   .pane.on{opacity:1;pointer-events:auto}
+  .pane:not(.on) *{pointer-events:none!important}  /* a hidden pane never takes a tap: the map's scan box sets its own pointer-events and sat over Your agent */
   /* stage motion: a chapter wash that shifts with the story, steps that arrive, numbers that count */
   @property --wash-1{syntax:"<color>";inherits:true;initial-value:rgba(111,147,255,.16)}
   @property --wash-2{syntax:"<color>";inherits:true;initial-value:rgba(150,110,255,.10)}
@@ -537,18 +538,19 @@
     return { text: `You buy for ${VIEWER}, ${/^[AEIOU]/.test(ME.persona) ? "an" : "a"} ${ME.persona}: ${OBJ[ME.objective].toLowerCase()}. ${ME.style.price}, ${ME.style.pace.toLowerCase()}, ${ME.style.talk.toLowerCase()}${food ? `; food: ${food}` : ""}.`,
       rules: [...new Set([ME.objective, ME.style.price, ME.style.talk])].concat(`Pays alone up to ${ME.limit} SI coins`), by: mine ? "Drafted from your passport · used on your next live scan" : `Drafted from your changes · this run used ${OWNER}'s passport` };
   };
-  const idCard = (full) => { const m = mandate(), nm = edited() ? VIEWER : OWNER;
+  const idCard = (full) => { const ofRun = !full && !mine, A = ofRun ? { persona: P.persona, style: { ...saved.style }, loves: P.loves || {}, limit: saved.limit, contact: P.contact } : ME;
+    const m = ofRun ? { text: P.mandate, rules: P.rules, by: `The passport this run used` } : mandate(), nm = ofRun ? OWNER : edited() ? VIEWER : OWNER;
     return `<div class="idc ${full ? "" : "compact"}" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
-      <div class="ps">Persona type: ${esc(ME.persona)}</div></div></div>
+      <div class="ps">Persona type: ${esc(A.persona)}</div></div></div>
       <div class="lbl">Its brief · what it is told to do</div><div class="mandate">${esc(m.text)}<small>${esc(m.by)}</small></div>
-      <div class="lbl">Its personality</div><div class="trait">${esc([ME.style.price, ME.style.pace, ME.style.new].join(" · "))}</div>
-      <div class="lbl">Its tone with businesses</div><div class="trait">${esc(ME.style.talk)}</div>
+      <div class="lbl">Its personality</div><div class="trait">${esc([A.style.price, A.style.pace, A.style.new].join(" · "))}</div>
+      <div class="lbl">Its tone with businesses</div><div class="trait">${esc(A.style.talk)}</div>
       <div class="lbl">Its rules · it never breaks these</div><div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div>
-      ${full ? `<div class="lbl">What it knows you love</div><div class="chips">${Object.values(ME.loves).flat().map((l) => `<span class="chip info">${esc(l)}</span>`).join("")}</div>` : ""}
+      ${full ? `<div class="lbl">What it knows you love</div><div class="chips">${Object.values(A.loves).flat().map((l) => `<span class="chip info">${esc(l)}</span>`).join("")}</div>` : ""}
       ${(() => { const paid = cur >= 6 && winner?.last?.price_for_party ? coins(Math.round(winner.last.price_for_party * 1.1)) : 0;
         return `<div class="lim"><span>${paid ? "Wallet after booking" : "Wallet"}</span><b>${(ME.wallet - paid).toLocaleString()} SI coins</b></div>`; })()}
-      <div class="lim"><span>Pays alone up to</span><b>${ME.limit} SI coins${RATE && CUR !== "USD" ? ` · about ${money(Math.round(ME.limit * RATE))}` : ""}</b></div>
-      ${full ? `<div class="lim"><span>Reaches you on</span><b>${esc(ME.contact)}</b></div>` : ""}</div>`; };
+      <div class="lim"><span>Pays alone up to</span><b>${A.limit} SI coins${RATE && CUR !== "USD" ? ` · about ${money(Math.round(A.limit * RATE))}` : ""}</b></div>
+      ${full ? `<div class="lim"><span>Reaches you on</span><b>${esc(A.contact)}</b></div>` : ""}</div>`; };
   document.addEventListener("click", (e) => { const r = e.target.closest(".idc.compact .row"); if (r && innerWidth < 900) r.parentElement.classList.toggle("open"); });
   const refreshId = () => { const el = $("#idc"); if (!el) return; el.outerHTML = idCard(cur === 1); $("#idc").classList.add("flash"); };
 
