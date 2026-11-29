@@ -177,3 +177,14 @@
 2. Walked a fresh browser through /proto?invite=… at 1440 and 390: lands on the prototype, passcode hidden, 0 errors.
 3. The last scene shows only Back in the player; Next and Play pointed nowhere.
 4. The root link now opens the new experience; the first screen moved to /classic. Sign-in returns to the page the link opened.
+
+## 2026-11-30 — Welcome, guided run, conversation tabs, replay
+1. Welcome reads "Before you set up your own agent, watch Anirudh's agent book dinner".
+2. The agent card labels its brief, personality, tone and rules.
+3. The left panel lists the 7 guided steps, each with a state pill: Starts here, Up next, To come, Seen.
+4. "Set up your own agent" opens after the guided run; done is stored on the login name, so later sign-ins skip it.
+5. Added /api/walked and a walked flag on /api/me; test signs in twice with the same name.
+6. Scene 2 labels the box "Your agent scans this box next", so an empty map no longer reads as not loaded.
+7. The conversation scene shows all 6 restaurants as tabs with their state; one tap opens each thread.
+8. "Play the run" resets watched scenes, so a replay animates instead of showing finished scenes.
+9. Tests 120 pass; viewer walk at 1440 and 390, 0 errors.

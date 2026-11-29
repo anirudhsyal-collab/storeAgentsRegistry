@@ -418,3 +418,19 @@ async def test_a_busy_run_names_who_started_it_so_others_can_watch(app_env):
         last = (await c.get("/api/runs/last")).json()
     assert r.status_code == 409 and r.json()["detail"] == {"running": "rz", "by": "Anirudh"}
     assert last["id"] == "rz" and last["by"] == "Anirudh"
+
+
+
+async def test_the_guided_run_is_remembered_for_the_login(app_env, monkeypatch):
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    async with client() as c:
+        assert (await c.post("/api/walked")).status_code == 401
+        await c.post("/api/login", json={"name": "Bibi", "passcode": "open-sesame"})
+        assert (await c.get("/api/me")).json()["walked"] is False
+        assert (await c.post("/api/walked")).json() == {"walked": True}
+    async with client() as c:                              # a later sign-in with the same name
+        await c.post("/api/login", json={"name": "bibi ", "passcode": "open-sesame"})
+        assert (await c.get("/api/me")).json()["walked"] is True
+        await c.post("/api/login", json={"name": "Tarun", "passcode": "open-sesame"})
+        assert (await c.get("/api/me")).json()["walked"] is False

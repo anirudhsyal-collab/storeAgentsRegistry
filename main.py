@@ -571,9 +571,24 @@ async def login(body: dict, request: Request):
     return res
 
 
+def walk_key(name: str) -> str:
+    return "walked:" + " ".join(name.lower().split())[:60]
+
+
 @app.get("/api/me")
 async def me(request: Request):
-    return {"name": session_name(request), "gate": bool(os.getenv("DEMO_PASSCODE"))}
+    name = session_name(request)
+    return {"name": name, "gate": bool(os.getenv("DEMO_PASSCODE")), "walked": bool(name and store.get(walk_key(name)))}
+
+
+@app.post("/api/walked")
+async def walked(request: Request):
+    """The guided run is done for this login: setting up an own agent opens, now and on every later sign-in."""
+    name = session_name(request)
+    if not name:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    store.put(walk_key(name), {"at": now_iso()})
+    return {"walked": True}
 
 
 @app.post("/api/logout")

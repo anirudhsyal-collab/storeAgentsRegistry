@@ -65,6 +65,22 @@
   .idc{border:1px solid var(--line-2);border-radius:16px;padding:16px;background:linear-gradient(160deg,rgba(142,166,255,.09),transparent 60%)}
   .idc .row{display:flex;gap:14px;align-items:center}
   .idc .nm{font-size:17px} .idc .ps{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+  .idc .lbl{margin-top:14px;font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+  .idc .lbl+.mandate,.idc .lbl+.chips,.idc .lbl+.trait{margin-top:6px}
+  .idc .trait{font-size:13.5px;color:var(--ink);line-height:1.5}
+  .walk{margin-top:22px;border-top:1px solid var(--line)}
+  .walk .wk{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;color:inherit;font:inherit}
+  .walk .wk:hover .t{color:var(--accent)}
+  .walk .n{font:500 11px var(--mono);color:var(--ink-3);padding-top:2px}
+  .walk .t{font-size:14px;color:var(--ink)} .walk .d{display:block;font-size:12px;color:var(--ink-3);margin-top:2px;line-height:1.4}
+  .walk .wk.now .n{color:var(--accent)}
+  .ttabs{display:flex;flex-wrap:wrap;gap:6px;padding:14px 16px 12px;border-bottom:1px solid var(--line)}
+  .ttabs .lbl{width:100%;font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:2px}
+  .ttabs .chip{cursor:pointer} .ttabs .chip[aria-current="true"]{outline:1px solid var(--accent);outline-offset:1px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .hello .pre{font-size:clamp(18px,1.7vw,23px);font-weight:300;color:var(--ink-2);margin:14px 0 -4px}
+  .boxlbl{background:rgba(7,9,15,.82)!important;border:1px solid #8ea6ff!important;color:var(--ink)!important;border-radius:99px!important;padding:5px 12px!important;font:500 12px var(--sans)!important}
+  .boxlbl::before{display:none}
   .mandate{margin-top:14px;font-size:14px;line-height:1.55;color:var(--ink);padding-left:12px;border-left:2px solid var(--accent)}
   .mandate small{display:block;margin-top:6px;font-size:11.5px;color:var(--ink-3)}
   .idc .lim{display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
@@ -105,7 +121,7 @@
   .ask input{all:unset;width:100%;font-size:15px;color:var(--ink)}
   .readback{margin-top:12px;font-size:13px;color:var(--ink-2);line-height:1.6}
   .readback b{color:var(--ink);font-weight:500}
-  .mapnote{position:absolute;left:18px;bottom:18px;z-index:500;background:var(--surface);border:1px solid var(--line-2);border-radius:99px;padding:8px 14px;font-size:12.5px;color:var(--ink-2);backdrop-filter:blur(8px)}
+  .mapnote{position:absolute;left:130px;top:18px;z-index:500;background:var(--surface);border:1px solid var(--line-2);border-radius:99px;padding:8px 14px;font-size:12.5px;color:var(--ink-2);backdrop-filter:blur(8px)}
   .mapdraw{position:absolute;left:18px;top:18px;z-index:500;background:var(--surface)}
   .radar{position:absolute;width:1600px;height:1600px;margin:-800px 0 0 -800px;border-radius:50%;pointer-events:none;z-index:450;opacity:0;transition:opacity .4s;
          background:conic-gradient(from 0deg,transparent 0deg 315deg,rgba(142,166,255,.05) 325deg,rgba(142,166,255,.3) 359.4deg,rgba(220,228,255,.95) 360deg)}
@@ -342,6 +358,8 @@
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
   const OWNER = cap(P.name), VIEWER = cap((me.name || "").split(" ")[0]) || OWNER;
   const IS_OWNER = VIEWER.toLowerCase() === OWNER.toLowerCase();
+  let WALKED = IS_OWNER || !!me.walked;
+  const markWalked = () => { if (WALKED) return; WALKED = true; fetch("/api/walked", { method: "POST" }).catch(() => {}); };
   const NAME = OWNER;
   const shops = scan.shops, byId = Object.fromEntries(shops.map((s) => [s.place.place_id, s]));
   const disc = talk.discovery;
@@ -392,9 +410,11 @@
   const idCard = (full) => { const m = mandate(), nm = edited() ? VIEWER : OWNER;
     return `<div class="idc" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
       <div class="ps">${esc(ME.persona)} · one agent for everything you buy</div></div></div>
-      <div class="mandate">${esc(m.text)}<small>${esc(m.by)}</small></div>
-      <div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div>
-      ${full ? `<div class="chips">${Object.values(ME.loves).flat().map((l) => `<span class="chip info">${esc(l)}</span>`).join("")}</div>` : ""}
+      <div class="lbl">Its brief · what it is told to do</div><div class="mandate">${esc(m.text)}<small>${esc(m.by)}</small></div>
+      <div class="lbl">Its personality</div><div class="trait">${esc([ME.style.price, ME.style.pace, ME.style.new].join(" · "))}</div>
+      <div class="lbl">Its tone with businesses</div><div class="trait">${esc(ME.style.talk)}</div>
+      <div class="lbl">Its rules · it never breaks these</div><div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div>
+      ${full ? `<div class="lbl">What it knows you love</div><div class="chips">${Object.values(ME.loves).flat().map((l) => `<span class="chip info">${esc(l)}</span>`).join("")}</div>` : ""}
       <div class="lim"><span>Wallet</span><b>${ME.wallet.toLocaleString()} SI coins</b></div>
       <div class="lim"><span>Pays alone up to</span><b>${ME.limit} SI coins</b></div>
       ${full ? `<div class="lim"><span>Reaches you on</span><b>${esc(ME.contact)}</b></div>` : ""}</div>`; };
@@ -403,13 +423,14 @@
   /* ============ scenes ============ */
   const SCENES = [["Welcome", "welcomePane"], ["Your agent", "setupPane"], ["Where & what", "mapPane"], ["The scan", "mapPane"],
     ["Discovery", "discPane"], ["The conversation", "talkPane"], ["The deal", "dealPane"], ["What it means", "bizPane"]];
-  let cur = 0; const played = new Set();
+  let cur = 0, reached = 0; const played = new Set();
   function steps() {
     $("#steps").innerHTML = SCENES.slice(1).map(([t], i) => `<button class="st ${i + 1 < cur ? "done" : ""}" data-go="${i + 1}" aria-current="${i + 1 === cur}"><i>${i + 1 < cur ? "✓" : String(i + 1).padStart(2, "0")}</i>${t}</button>`).join("");
   }
   function go(n) {
     if (n < 0 || n >= SCENES.length) return Promise.resolve();
-    cur = n; steps(); closeDrawer(); showPlayer();
+    cur = n; reached = Math.max(reached, n); steps(); closeDrawer(); showPlayer(); if (n === SCENES.length - 1) markWalked();
+    if (n !== 2) boxLbl.remove();
     $$(".pane").forEach((p) => p.classList.toggle("on", p.id === SCENES[n][1]));
     $("#feed").classList.toggle("on", n === 3); $("#drawBtn").style.display = n === 2 ? "" : "none";
     SIDES[n](); const done = Promise.resolve(n === 1 && auto ? setupAuto() : PANES[n]?.());
@@ -434,7 +455,7 @@
   $("#pPlay").onclick = () => auto ? stop() : play(cur >= SCENES.length - 1 ? 1 : cur);
   $("#pBack").onclick = () => jump(cur - 1 < 1 ? 1 : cur - 1);
   $("#pNext").onclick = () => jump(Math.min(cur + 1, SCENES.length - 1));
-  document.addEventListener("click", (e) => { if (e.target.closest("[data-play]")) return play(1);
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-play]")) { played.clear(); flown = false; speed = 1; return play(1); }  // a replay plays live again, never pre-finished
     const g = e.target.closest("[data-go]"); if (!g) return; const n = +g.dataset.go; n === 0 ? (stop(), go(0)) : jump(n); });
   document.addEventListener("keydown", (e) => { if (e.target.closest("input")) return;
     if (e.key === "Escape") closeDrawer(); if (e.key === "ArrowRight") jump(Math.min(cur + 1, SCENES.length - 1)); if (e.key === "ArrowLeft") jump(Math.max(cur - 1, 0));
@@ -537,18 +558,31 @@
 
   /* ============ 0 welcome ============ */
   const SIDES = [], PANES = [];
+  const WALK = [["Your agent", `${OWNER}'s passport: who it buys for, and how`], ["Where & what", "The neighbourhood, and dinner for two"],
+    ["The scan", `${shops.length} real restaurants found and read`], ["Discovery", "Each one checked; every drop shows its reason"],
+    ["The conversation", `${talked.length} restaurant agents negotiate at once`], ["The deal", "What it booked, and why"],
+    ["What it means", `Why ${shops.length - 1} businesses lost, and the fix`]];
+  const walkState = (i) => WALKED || i + 1 <= reached ? ["ok", "Seen"] : i === reached ? ["info", reached ? "Up next" : "Starts here"] : ["plain", "To come"];
   SIDES[0] = () => side(`<div class="idc"><div class="row"><div class="av">${esc(NAME[0])}</div><div><div class="nm">${esc(NAME)}'s agent</div><div class="ps">${esc(P.persona)} · ready</div></div></div>
-      <div class="mandate">${esc(P.mandate)}</div></div>
-      ${story("Agent Market", "One agent that <em>shops</em> for you", `It knows what you like, finds real businesses, reads them, and negotiates with their agents. You approve only what needs you.`)}`);
+      <div class="lbl">Its brief · what it is told to do</div><div class="mandate">${esc(P.mandate)}</div>
+      <div class="lbl">Its personality</div><div class="trait">${esc([P.style?.price, P.style?.pace, P.style?.new].filter(Boolean).join(" · "))}</div>
+      <div class="lbl">Its tone with businesses</div><div class="trait">${esc(P.style?.talk || "")}</div></div>
+      ${story("Agent Market", "One agent that <em>shops</em> for you", `It knows what you like, finds real businesses, reads them, and negotiates with their agents. You approve only what needs you.`)}
+      <div class="eyebrow" style="margin-top:26px">The guided run · ${WALK.length} steps, about two minutes</div>
+      <div class="walk">${WALK.map(([t, d], i) => { const [k, w] = walkState(i);
+        return `<button class="wk ${k === "info" ? "now" : ""}" data-go="${i + 1}"><span class="n">${String(i + 1).padStart(2, "0")}</span><span><span class="t">${t}</span><span class="d">${esc(d)}</span></span><span class="chip ${k}">${w}</span></button>`; }).join("")}</div>`);
   PANES[0] = () => { $("#welcomePane").innerHTML = `<div class="hello"><div class="eyebrow">${IS_OWNER ? "Welcome back" : `Welcome, ${esc(VIEWER)}`}</div>
-      <h1 class="h-hero">${IS_OWNER ? `${esc(OWNER)}, your agent booked <em>dinner</em>` : `Watch ${esc(OWNER)}'s agent <em>book</em> dinner`}</h1>
+      ${IS_OWNER ? "" : `<div class="pre">${WALKED ? "You've watched the run. Watch it again, or" : "Before you set up your own agent,"}</div>`}
+      <h1 class="h-hero">${IS_OWNER ? `${esc(OWNER)}, your agent booked <em>dinner</em>` : WALKED ? `set up your <em>own</em> agent` : `watch ${esc(OWNER)}'s agent <em>book</em> dinner`}</h1>
       <p class="lede" style="max-width:58ch">It scanned ${shops.length} real restaurants in ${esc(scan.area)}, dropped ${gated.length - passed.length} with a reason for each, negotiated with ${talked.length} restaurant agents at once and booked ${winner ? esc(short(winner.name)) : "none"}.</p>
       <div class="lastrun"><div><div class="mono">Last run · ${esc(P.want)}</div><h3>${winner ? `${esc(short(winner.name))} · ${money(winner.last?.price_for_two)} for two` : "No booking"}</h3>
         <div class="quiet" style="margin-top:6px">How it chose, step by step: about two minutes.</div></div>
-        <button class="btn primary big" data-play>Play the run</button></div>
+        <button class="btn ${WALKED && !IS_OWNER ? "ghost" : "primary"} big" data-play>${WALKED && !IS_OWNER ? "Watch it again" : "Play the run"}</button></div>
       <div class="stats c4"><div><b>${shops.length}</b><span>Read</span><small>listings, reviews, websites</small></div><div><b>${gated.length - passed.length}</b><span>Dropped</span><small>each with its reason</small></div>
         <div><b>${talked.length}</b><span>Negotiated</span><small>agent to agent</small></div><div><b>1</b><span>Booked</span><small>without asking ${IS_OWNER ? "you" : esc(OWNER)}</small></div></div>
-      <div class="cta"><button class="btn ghost" data-go="1">${IS_OWNER ? "Change your agent" : "Set up your own agent"}</button><span class="quiet">The run plays itself at reading pace. Pause, Back and Next any time.</span></div></div>`; };
+      <div class="cta">${IS_OWNER ? `<button class="btn ghost" data-go="1">Change your agent</button><span class="quiet">The run plays itself at reading pace. Pause, Back and Next any time.</span>`
+        : WALKED ? `<button class="btn primary" data-go="1">Set up your own agent</button><span class="quiet">Remembered for ${esc(VIEWER)}: you won't need the guided run again.</span>`
+        : `<button class="btn ghost" disabled title="Finish the guided run first">Set up your own agent</button><span class="quiet">Opens when you finish the guided run. Done once: we remember it for ${esc(VIEWER)}.</span>`}</div></div>`; };
 
   /* ============ 1 your agent: guided, one step at a time ============ */
   const SETUP = ["Who you are", "What you love", "How you shop", "What it's for", "Money and reach"];
@@ -635,7 +669,9 @@
     setBox(bb); });
   const boxNote = () => { const b = boxLayer.getBounds(), big = b.getNorth() - b.getSouth() > .06 || b.getEast() - b.getWest() > .06;
     $("#mapnote").innerHTML = big ? `<span class="livebad">This box is too big. Draw one of a few streets, up to about 6 km across.</span>` : `Your agent will scan this box · ${esc(PLAN.area)}`; return !big; };
-  const setBox = (bb) => { boxLayer.setBounds(bb); boxNote(); };
+  const boxLbl = L.tooltip({ permanent: true, direction: "top", className: "boxlbl", offset: [0, -4] });
+  const labelBox = (text) => { const b = boxLayer.getBounds(); boxLbl.setLatLng([b.getNorth(), (b.getWest() + b.getEast()) / 2]).setContent(text); if (!map.hasLayer(boxLbl)) boxLbl.addTo(map); };
+  const setBox = (bb) => { boxLayer.setBounds(bb); boxNote(); if (cur === 2) labelBox("Your agent scans this box next"); };
   async function findPlace(q) {
     $("#mapnote").textContent = `Finding ${q}…`;
     try {
@@ -666,6 +702,7 @@
   PANES[2] = async () => {
     $("#mapnote").textContent = `${scan.area} · ${scan.country} · prices in ${CUR}`;
     setPins(() => played.has(3) ? "in" : "");
+    labelBox(played.has(3) ? `Scanned · ${shops.length} restaurants read` : "Your agent scans this box next · restaurants appear in the scan");
     if (flown) return map.fitBounds(boxLayer.getBounds(), { padding: [50, 50] });
     flown = true; await sleep(350);
     map.flyTo(L.latLngBounds(BOX).getCenter(), 11, { duration: 2 }); await sleep(2200);
@@ -832,18 +869,24 @@
     const ledger = (x) => [[`Table at ${esc(TIME)}`, x.table], ["Vegetarian", x.veg], ["Price for two", x.price], ["Deposit", x.deposit], ["Payment", x.payment]].map(([k, v]) => `<div class="r"><span>${k}</span>${mark(v)}</div>`).join("");
     const msg = (who, text) => `<div class="m ${who}"><small>${who === "you" ? `${esc(NAME)}'s agent` : "Restaurant's agent"}</small><span>${esc(text)}</span></div>`;
     let pinned = false, busy = false, lastAct = 0;
+    // every conversation is one tap away: a pill per restaurant, coloured by where its conversation stands
+    const tabState = (t) => { const st = state[t.id]; return st.done ? (winner && winner.id === t.id ? ["ok", "Booked"] : ["bad", "Lost"]) : st.n ? ["info", "Talking"] : ["plain", "Waiting"]; };
+    const drawTabs = () => { const el = $("#ttabs"); if (!el) return;
+      el.innerHTML = `<div class="lbl">All ${talked.length} conversations · tap one to read it</div>` + talked.map((t) => { const [k, w] = tabState(t);
+        return `<button class="chip ${k}" data-node="${t.id}" aria-current="${t.id === focusId}" title="${w}">${esc(short(t.name))} · ${w}</button>`; }).join(""); };
     const follow = () => { const f = $("#follow"); if (!f) return; const d = talked.filter((t) => state[t.id].done).length;
       f.innerHTML = `${d} of ${talked.length} finished · ${pinned ? `following ${esc(short(tById[focusId].name))}<button id="unpin">Follow live</button>` : "following the live conversation · tap a restaurant to stay on it"}`; };
     const focus = (id) => { focusId = id; busy = false; const t = tById[id], i = idx(id), st = state[id], a = ag(id); follow();
       $$(".web .node").forEach((n) => n.classList.toggle("focus", n.dataset.node === id)); $$(".matrix tr").forEach((r) => r.classList.toggle("focus", r.dataset.node === id));
       $(`#ur-${i}`).setAttribute("r", 0);
-      $("#thread").innerHTML = `<div class="th"><b data-shop="${id}" style="cursor:pointer">${esc(t.name)}</b><div class="persona">${esc(a.persona)}</div>
+      $("#thread").innerHTML = `<div class="ttabs" id="ttabs"></div><div class="th"><b data-shop="${id}" style="cursor:pointer">${esc(t.name)}</b><div class="persona">${esc(a.persona)}</div>
         <div class="sub">${esc(a.voice)}</div><div class="chips" style="margin-top:8px">${a.traits.map((x) => `<span class="chip plain">${esc(x)}</span>`).join("")}<span class="chip sim">${esc(a.price_stance)}</span><span class="chip sim">${esc(a.pace)}</span></div></div>
         <div class="msgs" id="msgs">${t.log.slice(0, st.n).map((m) => msg(m.from, m.text)).join("")}</div>
         <div class="ledger" id="ledger">${ledger(partial(t, st.n))}</div>`;
-      $("#msgs").scrollTop = 1e6; };
+      $("#msgs").scrollTop = 1e6; drawTabs(); };
     $("#webw").addEventListener("click", (e) => { const n = e.target.closest("[data-node]"); if (n) { pinned = true; focus(n.dataset.node); } });
     $(".matrix").addEventListener("click", (e) => { const n = e.target.closest("[data-node]"); if (n) { pinned = true; focus(n.dataset.node); } });
+    $("#thread").addEventListener("click", (e) => { const n = e.target.closest("#ttabs [data-node]"); if (n) { pinned = true; focus(n.dataset.node); } });
     $("#follow").addEventListener("click", (e) => { if (e.target.closest("#unpin")) { pinned = false; follow(); } });
     const packet = (i, fromShop) => { const [x, y] = pos[i]; const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       c.setAttribute("r", 5); c.setAttribute("class", "pk" + (fromShop ? " shop" : "")); $("#pk").appendChild(c);
@@ -872,11 +915,11 @@
             if (focusId === t.id) { busy = false; lastAct = Date.now(); }
           } else { await sleep(m.text.length * 10 / speed); $(`#ur-${i}`)?.setAttribute("r", 5); }
         }
-        st.n++; drawRow(t); if (focusId === t.id && $("#ledger")) $("#ledger").innerHTML = ledger(partial(t, st.n));
+        st.n++; drawRow(t); drawTabs(); if (focusId === t.id && $("#ledger")) $("#ledger").innerHTML = ledger(partial(t, st.n));
         if (!instant) await sleep(800 / speed);
       }
       if (run !== talkRun) return;
-      const won = winner && winner.id === t.id; st.done = true;
+      const won = winner && winner.id === t.id; st.done = true; drawTabs();
       $(`#nd-${i}`).classList.remove("live"); $(`#nd-${i}`).classList.add(won ? "won" : "lost");
       $(`#ln-${i}`).setAttribute("class", won ? "won" : "lost");
       $(`#ns-${i}`).textContent = verdict(t).slice(0, 30); $(`#ns-${i}`).style.color = won ? "var(--green)" : "var(--red)"; drawRow(t); follow();
