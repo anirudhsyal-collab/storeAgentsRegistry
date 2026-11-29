@@ -907,7 +907,7 @@
         <g id="pk"></g></svg>
         <div class="nl hubl" style="left:50%;top:${(cy + 50) / H * 100}%"><b>${esc(NAME)}'s agent</b></div>
         ${talked.map((t, i) => { const [x, y] = pos[i], up = i === 0;
-          return `<div class="nl ${up ? "up" : ""}" data-node="${t.id}" style="left:${x / W * 100}%;top:${(up ? y - 34 : y + 34) / H * 100}%"><b>${esc(short(t.name))}</b><i>${esc(ag(t.id).persona)}</i><span id="ns-${i}">WAITING</span></div>`; }).join("")}</div>
+          return `<div class="nl ${up ? "up" : ""}" data-node="${t.id}" style="left:${x / W * 100}%;top:${(up ? y - 34 : y + 34) / H * 100}%"><b>${esc(short(t.name))}</b><i>${esc(ag(t.id).persona)}</i><span id="ns-${i}" style="color:var(--amber)">WAITING</span></div>`; }).join("")}</div>
         <div class="ctl"><span class="mono" id="clock">0 s</span><button class="btn ghost sm" id="faster">${speed === 1 ? "Faster" : "Reading pace"}</button><span class="follow" id="follow"></span></div>
         <div class="mono" style="margin-top:20px">What each agent has offered so far <span class="chip sim" style="margin-left:6px">terms simulated</span></div>
         <div class="matrixw"><table class="matrix"><thead><tr><th>Restaurant</th><th>${esc(TIME)} table</th><th>Vegetarian</th><th>For two</th><th>Deposit</th><th>Payment</th><th></th></tr></thead>
@@ -924,9 +924,9 @@
     const msg = (who, text) => `<div class="m ${who}"><small>${who === "you" ? `${esc(NAME)}'s agent` : "Restaurant's agent"}</small><span>${esc(text)}</span></div>`;
     let pinned = false, busy = false, lastAct = 0;
     // every conversation is one tap away: a pill per restaurant, coloured by where its conversation stands
-    const tabState = (t) => { const st = state[t.id]; return st.done ? (winner && winner.id === t.id ? ["ok", "Booked"] : ["bad", "Lost"]) : st.n ? ["info", "Talking"] : ["plain", "Waiting"]; };
+    const tabState = (t) => { const st = state[t.id]; return st.done ? (winner && winner.id === t.id ? ["ok", "Booked ✓"] : ["bad", "Lost"]) : st.n || st.live ? ["ok", "Talking"] : ["warn", "Waiting"]; };
     const drawTabs = () => { const el = $("#ttabs"); if (!el) return;
-      const live = talked.filter((t) => state[t.id].n && !state[t.id].done).length, msgs = talked.reduce((a, t) => a + state[t.id].n, 0), over = talked.every((t) => state[t.id].done);
+      const live = talked.filter((t) => (state[t.id].n || state[t.id].live) && !state[t.id].done).length, msgs = talked.reduce((a, t) => a + state[t.id].n, 0), over = talked.every((t) => state[t.id].done);
       el.innerHTML = `<div class="livebar ${over ? "over" : ""}"><span class="beat"></span>${over ? `All ${talked.length} conversations finished · ${msgs} messages` : `Live · ${live} of ${talked.length} talking now · ${msgs} message${msgs === 1 ? "" : "s"} so far`}</div>
         <div class="lbl">Tap a restaurant to read its conversation</div>` + talked.map((t) => { const [k, w] = tabState(t);
         return `<button class="chip ${k} ${w === "Talking" ? "live" : ""}" data-node="${t.id}" aria-current="${t.id === focusId}" title="${w}">${esc(short(t.name))} · ${w}</button>`; }).join(""); };
@@ -956,7 +956,7 @@
       const i = idx(t.id), st = state[t.id];
       if (!instant) await sleep(k * 1100 / speed);
       if (run !== talkRun) return;
-      $(`#nd-${i}`).classList.add("live"); $(`#ln-${i}`).classList.add("live"); $(`#ns-${i}`).textContent = "TALKING";
+      $(`#nd-${i}`).classList.add("live"); $(`#ln-${i}`).classList.add("live"); $(`#ns-${i}`).textContent = "TALKING"; $(`#ns-${i}`).style.color = "var(--green)"; st.live = true; drawTabs();
       for (const m of t.log) {
         if (run !== talkRun) return;
         if (!instant) {

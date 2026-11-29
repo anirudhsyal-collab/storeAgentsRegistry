@@ -209,3 +209,4 @@
 6. The conversation panel shows a live strip (talking now, messages so far) and pulsing Talking pills.
 7. The deal page leads with "5 restaurants lost this booking": each loss, its agent's words, and what would have won it.
 8. Phones: from scene 2 the agent card is one tappable line (500 px to 92 px). Tests 130 pass; walks 0 errors.
+9. Conversation states: Talking green and pulsing, Waiting amber, Booked green with a tick, Lost red; web labels match the tabs.
