@@ -121,6 +121,8 @@
   .ask input{all:unset;width:100%;font-size:15px;color:var(--ink)}
   .readback{margin-top:12px;font-size:13px;color:var(--ink-2);line-height:1.6}
   .readback b{color:var(--ink);font-weight:500}
+  .mapnote:empty{display:none}
+  #mapnote{white-space:nowrap;max-width:calc(100% - 150px);overflow:hidden;text-overflow:ellipsis}
   .mapnote{position:absolute;left:130px;top:18px;z-index:500;background:var(--surface);border:1px solid var(--line-2);border-radius:99px;padding:8px 14px;font-size:12.5px;color:var(--ink-2);backdrop-filter:blur(8px)}
   .mapdraw{position:absolute;left:18px;top:18px;z-index:500;background:var(--surface)}
   .radar{position:absolute;width:1600px;height:1600px;margin:-800px 0 0 -800px;border-radius:50%;pointer-events:none;z-index:450;opacity:0;transition:opacity .4s;
@@ -131,9 +133,12 @@
   .pin.home{background:#fff;width:16px;height:16px;transform:scale(1)}
   .pin.drop{background:var(--ink-3);box-shadow:none;opacity:.45} .pin.pass{background:var(--green);box-shadow:0 0 12px rgba(82,201,143,.6)}
   .pin.win{background:var(--green);width:18px;height:18px;box-shadow:0 0 0 6px rgba(82,201,143,.25),0 0 26px rgba(82,201,143,.8)}
-  .leaflet-container{background:var(--bg-2);font-family:var(--sans)}
+  .leaflet-container{background:#070a14;font-family:var(--sans)}
+  .tl-base{filter:grayscale(1) brightness(.52) contrast(1.45) sepia(.55) hue-rotate(188deg) saturate(2.4)}
+  .tl-ref{filter:grayscale(1) brightness(1.05) sepia(.35) hue-rotate(190deg) saturate(1.6);opacity:.8}
+  #mapPane::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;background:radial-gradient(120% 90% at 55% 50%,transparent 55%,rgba(4,6,12,.7))}
   .leaflet-tooltip{background:var(--surface);color:var(--ink);border:1px solid var(--line-2);font:500 12px var(--sans);box-shadow:none}
-  .leaflet-control-attribution{background:rgba(7,9,15,.6)!important;color:var(--ink-3)!important;font-size:10px} .leaflet-control-attribution a{color:var(--ink-2)!important}
+  .leaflet-control-attribution{background:transparent!important;color:var(--ink-3)!important;font-size:9.5px;opacity:.6} .leaflet-control-attribution a{color:var(--ink-2)!important}
   .boxsel{position:absolute;border:1.5px dashed var(--accent);background:rgba(142,166,255,.08);z-index:460;pointer-events:none}
 
   /* scan feed */
@@ -644,10 +649,15 @@
   const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([12, 100], 3);
   L.control.zoom({ position: "bottomright" }).addTo(map);
   const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
-  L.tileLayer(esri + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors", maxZoom: 16 }).addTo(map);
-  L.tileLayer(esri + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "overlayPane", opacity: .9 }).addTo(map);
+  // the base map is tinted into the page's navy in CSS (.tl-base); labels stay crisp on their own layer
+  L.tileLayer(esri + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors", maxNativeZoom: 16, maxZoom: 18, className: "tl-base" }).addTo(map);
+  L.tileLayer(esri + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 16, maxZoom: 18, pane: "overlayPane", className: "tl-ref" }).addTo(map);
   const [s0, w0, n0, e0] = scan.box, BOX = [[s0, w0], [n0, e0]];
-  const boxLayer = L.rectangle(BOX, { color: "#8ea6ff", weight: 1.5, dashArray: "6 6", fill: true, fillOpacity: .04 }).addTo(map);
+  // everything outside the box sits in shadow, so the eye lands on where the agent works
+  const WORLD = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+  const ring = (b) => [[b.getSouth(), b.getWest()], [b.getNorth(), b.getWest()], [b.getNorth(), b.getEast()], [b.getSouth(), b.getEast()]];
+  const shade = L.polygon([WORLD, ring(L.latLngBounds(BOX))], { stroke: false, fillColor: "#04060c", fillOpacity: .55, interactive: false }).addTo(map);
+  const boxLayer = L.rectangle(BOX, { color: "#8ea6ff", weight: 1.5, dashArray: "6 6", fill: true, fillColor: "#8ea6ff", fillOpacity: .03 }).addTo(map);
   L.marker(talk.home, { icon: L.divIcon({ className: "", html: `<div class="pin home"></div>`, iconSize: [16, 16] }), zIndexOffset: 1000 }).addTo(map).bindTooltip("Home");
   const pins = {};
   shops.forEach((s) => { const p = s.place;
@@ -671,7 +681,7 @@
     $("#mapnote").innerHTML = big ? `<span class="livebad">This box is too big. Draw one of a few streets, up to about 6 km across.</span>` : `Your agent will scan this box · ${esc(PLAN.area)}`; return !big; };
   const boxLbl = L.tooltip({ permanent: true, direction: "top", className: "boxlbl", offset: [0, -4] });
   const labelBox = (text) => { const b = boxLayer.getBounds(); boxLbl.setLatLng([b.getNorth(), (b.getWest() + b.getEast()) / 2]).setContent(text); if (!map.hasLayer(boxLbl)) boxLbl.addTo(map); };
-  const setBox = (bb) => { boxLayer.setBounds(bb); boxNote(); if (cur === 2) labelBox("Your agent scans this box next"); };
+  const setBox = (bb) => { boxLayer.setBounds(bb); shade.setLatLngs([WORLD, ring(boxLayer.getBounds())]); boxNote(); if (cur === 2) labelBox("Your agent scans this box next"); };
   async function findPlace(q) {
     $("#mapnote").textContent = `Finding ${q}…`;
     try {
