@@ -189,3 +189,4 @@
 8. "Play the run" resets watched scenes, so a replay animates instead of showing finished scenes.
 9. Tests 120 pass; viewer walk at 1440 and 390, 0 errors.
 10. Map restyled: navy-tinted base, crisp labels, outside the box in shadow, edge vignette; tiles scale past zoom 16.
+11. Added Sign out to the header at every size; it ends the session and returns to the sign-in screen.
