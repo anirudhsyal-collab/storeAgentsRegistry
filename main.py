@@ -18,10 +18,12 @@ from typing import AsyncGenerator, Optional
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from agents import run_merchant_agent_turn
 import buyer
 import journey
+import google_auth
+import secrets
 import scan as scanner
 import sheet
 from llm import SpendMeter, SpendCapReached
@@ -492,7 +494,7 @@ def client_ip(request: Request) -> str:
             if request.headers.get(h):
                 return request.headers[h].split(",")[0].strip()
     return request.client.host if request.client else "?"
-PUBLIC_PATHS = {"/health", "/api/login", "/si-design.css", "/favicon.ico"}
+PUBLIC_PATHS = {"/health", "/api/login", "/si-design.css", "/favicon.ico", "/api/auth-options", "/auth/google", "/auth/google/callback"}
 
 
 def _secret() -> bytes:
@@ -569,6 +571,58 @@ async def login(body: dict, request: Request):
     res.set_cookie("a2a_session", make_cookie(name), max_age=7 * 86400, httponly=True, samesite="lax",
                    secure=request.url.scheme == "https" or bool(os.getenv("VERCEL")))
     return res
+
+
+def set_session(res: Response, request: Request, name: str) -> Response:
+    res.set_cookie("a2a_session", make_cookie(name), max_age=7 * 86400, httponly=True, samesite="lax",
+                   secure=request.url.scheme == "https" or bool(os.getenv("VERCEL")))
+    return res
+
+
+@app.get("/api/auth-options")
+async def auth_options():
+    return {"google": google_auth.enabled(), "domain": google_auth.DOMAIN}
+
+
+def google_callback_url(request: Request) -> str:
+    host = request.headers.get("host") or request.url.netloc
+    scheme = "https" if os.getenv("VERCEL") else request.url.scheme
+    return f"{scheme}://{host}/auth/google/callback"
+
+
+SAFE_NEXT = {"/", "/proto", "/classic"}
+
+
+@app.get("/auth/google")
+async def google_start(request: Request, next: str = "/"):
+    if not google_auth.enabled():
+        return RedirectResponse("/?signin_error=failed", status_code=303)
+    state = secrets.token_urlsafe(24)
+    res = RedirectResponse(google_auth.start_url(google_callback_url(request), state), status_code=303)
+    secure = request.url.scheme == "https" or bool(os.getenv("VERCEL"))
+    res.set_cookie("g_state", state + "|" + (next if next in SAFE_NEXT else "/"), max_age=600, httponly=True, samesite="lax", secure=secure)
+    return res
+
+
+@app.get("/auth/google/callback")
+async def google_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    kept, _, nxt = (request.cookies.get("g_state") or "").partition("|")
+    nxt = nxt if nxt in SAFE_NEXT else "/"
+    def refuse(why: str) -> Response:
+        r = RedirectResponse(f"{nxt}?signin_error={why}", status_code=303); r.delete_cookie("g_state"); return r
+    if error:
+        return refuse("cancelled")
+    if not kept or not state or not hmac.compare_digest(kept, state):
+        return refuse("expired")
+    try:
+        name = google_auth.identity(await google_auth.exchange(code, google_callback_url(request)))
+    except ValueError as exc:
+        return refuse(str(exc) if str(exc) in google_auth.REFUSALS else "failed")
+    except Exception:
+        log.exception("google sign-in failed")
+        return refuse("failed")
+    res = RedirectResponse(nxt, status_code=303); res.delete_cookie("g_state")
+    return set_session(res, request, name)
 
 
 def walk_key(name: str) -> str:

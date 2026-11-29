@@ -23,6 +23,13 @@
   .door .steps{display:grid;gap:10px;margin:26px 0 0;padding:0;list-style:none;color:var(--ink-2);font-size:15px}
   .door .steps li{display:grid;grid-template-columns:28px 1fr;gap:8px}
   .door .steps b{font-family:var(--mono);font-weight:400;font-size:12px;color:var(--accent);padding-top:2px}
+  .door .google{margin-top:30px;border-top:1px solid var(--line);padding-top:26px;display:grid;gap:12px}
+  .door .google .btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+  .door .google .btn svg{width:18px;height:18px;background:#fff;border-radius:50%;padding:2px}
+  .door .gnote{font-size:13px;color:var(--ink-3)} .door .google .err:empty{display:none}
+  .door .guest{margin-top:8px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+  .door.has-google form{margin-top:12px;border-top:0;padding-top:0}
+  .door.has-google form .btn{background:transparent;color:var(--ink);border:1px solid var(--line-2);box-shadow:none}
   @media (max-width:520px){.door{padding:32px 18px}}
 </style>
 </head>
@@ -31,13 +38,19 @@
 <main class="door">
   <div class="in rise">
     <div class="eyebrow">Agent Market</div>
-    <h1 class="h-hero">How agents will <em>shop</em></h1>
-    <p class="lede">Your own agent scans <b>real shops near you</b>, talks to each shop's agent, haggles inside your limits and <b>asks you before it pays</b>. No real money moves.</p>
+    <h1 class="h-hero">One agent that <em>shops</em> for you</h1>
+    <p class="lede">It knows what you like, finds <b>real businesses</b>, reads them, and negotiates with their agents. <b>You approve only what needs you.</b> No real money moves.</p>
     <ol class="steps">
-      <li><b>01</b><span>Tell your agent what you want, by when, and your limits.</span></li>
-      <li><b>02</b><span>Watch it find shops on the map and talk to their agents.</span></li>
-      <li><b>03</b><span>Approve, counter or reject the deal it brings you.</span></li>
+      <li><b>01</b><span>Watch a real run: 30 restaurants read, 6 agents negotiate, one booking.</span></li>
+      <li><b>02</b><span>See why every business won or lost, and what would fix it.</span></li>
+      <li><b>03</b><span>Set up your own agent and send it anywhere in the world.</span></li>
     </ol>
+    <div class="google" id="google" hidden>
+      <div><a class="btn primary" id="gbtn" href="/auth/google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.9 6.5-9.6 6.5-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.7 28.1a13 13 0 0 1 0-8.3v-5.7H4.4a22 22 0 0 0 0 19.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3A22 22 0 0 0 4.4 14.1l7.3 5.7c1.7-5.2 6.6-9 12.3-9z"/></svg>Sign in with Google</a></div>
+      <div class="err" id="gerr" role="alert"></div>
+      <div class="gnote" id="gnote">Singleinterface Google accounts only.</div>
+      <div class="guest">Guests · sign in with the passcode</div>
+    </div>
     <form id="f" autocomplete="on">
       <div><label for="name">Your name</label><input id="name" name="name" autocomplete="given-name" required maxlength="40"></div>
       <div><label for="pass">Passcode</label><input id="pass" name="passcode" type="password" autocomplete="current-password" required></div>
@@ -48,7 +61,15 @@
 </main>
 <script>
   const f = document.getElementById("f"), err = document.getElementById("err"), go = document.getElementById("go");
-  const invite = new URLSearchParams(location.search).get("invite");
+  const q = new URLSearchParams(location.search), invite = q.get("invite");
+  const REFUSALS = { domain: "Only Singleinterface Google accounts can sign in here. Guests: use the passcode below.",
+    unverified: "That Google account's email isn't verified. Try another account.", cancelled: "Google sign-in was cancelled.",
+    expired: "That sign-in took too long. Try again.", failed: "Google sign-in didn't complete. Try again, or use the passcode." };
+  fetch("/api/auth-options").then((r) => r.json()).then((o) => { if (!o.google) return;
+    document.querySelector(".door").classList.add("has-google"); document.getElementById("google").hidden = false;
+    document.getElementById("gbtn").href = "/auth/google?next=" + encodeURIComponent(location.pathname);
+    const why = q.get("signin_error"); if (why) { document.getElementById("gerr").textContent = REFUSALS[why] || REFUSALS.failed; history.replaceState(null, "", location.pathname); }
+  }).catch(() => {});
   if (invite) {  // an invite link carries the secret: fill it, hide the field, drop it from the address bar
     f.passcode.value = invite; f.passcode.closest("div").hidden = true;
     history.replaceState(null, "", location.pathname); f.name.focus();

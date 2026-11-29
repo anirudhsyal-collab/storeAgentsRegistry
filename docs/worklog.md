@@ -190,3 +190,11 @@
 9. Tests 120 pass; viewer walk at 1440 and 390, 0 errors.
 10. Map restyled: navy-tinted base, crisp labels, outside the box in shadow, edge vignette; tiles scale past zoom 16.
 11. Added Sign out to the header at every size; it ends the session and returns to the sign-in screen.
+
+## 2026-11-30 — Sign in with Google for Singleinterface
+1. Added google_auth.py: Google OAuth code flow, hd=singleinterface.com, token swapped server-side.
+2. Code admits only a verified @singleinterface.com address with hd set; other accounts get a named refusal.
+3. Added /auth/google, /auth/google/callback (state cookie checked) and /api/auth-options.
+4. Sign-in screen: "Sign in with Google" as the main button; passcode kept below for guests.
+5. Sign-in story updated to the personal-agent product.
+6. Off until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set in Vercel. Tests 130 pass.
