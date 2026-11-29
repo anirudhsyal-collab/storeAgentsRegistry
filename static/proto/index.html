@@ -546,7 +546,7 @@
   /* ---------- discovery checks: shared by discovery and the business lens ---------- */
   const GATES = [
     (P.cuisine_must || []).length && { k: "cuisine", q: `Does it show it serves ${P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(" or ")} food?`,
-      why: `You picked ${esc(P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(", "))} under what you love. A place whose Google type names another cuisine is dropped; places that name none stay in, ranked lower.`,
+      why: `You picked ${esc(P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(", "))} under what you love. A place whose Google type names another cuisine is dropped; places that name none stay in, ranked lower.${P.cuisine_widened ? ` <b>${esc(P.cuisine_widened)}</b>` : ""}`,
       test: (s) => CUIS(s), fail: (s) => `${s.type}, another cuisine`, kind: () => "fit" },
     VEG && { k: "veg", q: "Does it say it serves vegetarian food?", why: `${LIVE || IS_OWNER ? "You're" : `${esc(OWNER)} is`} vegetarian, so this is a must-have. <b>Unconfirmed means no:</b> your agent won't guess on your behalf.`,
       test: (s) => s.vegetarian === true, fail: (s) => s.vegetarian === false ? "says no vegetarian food" : "vegetarian not stated", kind: (s) => s.vegetarian === false ? "fit" : "missing" },

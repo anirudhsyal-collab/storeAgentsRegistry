@@ -76,3 +76,13 @@ def test_deal_breakers_are_the_persons_own():
     assert journey.clean_passport({"breakers": []})["breakers"] == []
     pp, _, _ = journey.build_passport(journey.clean_passport({"breakers": ["full prepayment"]}), "A", BOX, [shop("a", 1, 9)], "X")
     assert pp["breakers"] == ["full prepayment"]
+
+
+def test_no_place_of_the_cuisine_fits_so_the_agent_widens_and_says_so():
+    shops = [shop("Salad Bar", 100, 300, ptype="Restaurant"), shop("Chianti", ptype="Italian Restaurant")]  # Chianti lists no price
+    pp, cur, _ = journey.build_passport({"loves": {"Food": ["Italian"]}}, "A", BOX, shops, "X")
+    rows, short = journey.discover(shops, pp, cur)
+    assert short == ["Salad Bar"] and "Italian" in pp["cuisine_widened"] and "preference" in pp["cuisine"]
+    pp, cur, _ = journey.build_passport({"loves": {"Food": ["Italian"]}}, "A", BOX, [shop("Pasta Co", 100, 300, ptype="Italian Restaurant")] + shops, "X")
+    journey.discover([shop("Pasta Co", 100, 300, ptype="Italian Restaurant")] + shops, pp, cur)
+    assert "cuisine_widened" not in pp                               # a fitting Italian place: nothing widened

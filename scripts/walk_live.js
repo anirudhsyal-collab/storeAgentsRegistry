@@ -63,7 +63,10 @@ const check = (ok, what, seen) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}
   const WORDS = { indian: ['indian', 'dosa', 'biryani', 'tandoor', 'udupi', 'chettinad', 'punjabi', 'thali'], italian: ['italian', 'pizza', 'pasta', 'trattoria', 'osteria', 'pizzeria'],
     japanese: ['japanese', 'sushi', 'ramen', 'izakaya', 'omakase', 'yakitori', 'udon', 'tempura', 'teppanyaki'], 'south indian': ['south indian', 'dosa', 'idli', 'udupi', 'chettinad', 'kerala', 'andhra'] };
   const words = WORDS[CUISINE.toLowerCase()] || [CUISINE.toLowerCase()];
-  check(types.every((pl) => words.some((w) => `${pl.primary_type} ${pl.name}`.toLowerCase().includes(w))), 'every negotiation is the picked cuisine', types.map((pl) => pl.primary_type).join(', '));
+  const match = (pl) => words.some((w) => `${pl.primary_type} ${pl.name}`.toLowerCase().includes(w));
+  const widened = r.talk.passport.cuisine_widened;
+  check(widened ? !types.some(match) : types.some(match), widened ? 'no place of the cuisine fit, and the run says it widened' : 'its agent negotiates with the picked cuisine', widened || types.map((pl) => pl.primary_type).join(', '));
+  check(types.every((pl) => match(pl) || !/restaurant$/i.test(pl.primary_type || '') || /^restaurant$/i.test(pl.primary_type || '') || /family|fine dining|casual/i.test(pl.primary_type || '')), 'no negotiation with a place of another named cuisine', types.map((pl) => pl.primary_type).join(', '));
   const winner = r.talk.decision.winner;
   for (const n of [4, 5, 6, 7]) { await goScene(n); await p.waitForTimeout(n === 5 ? 2500 : 1200); await p.screenshot({ path: `${OUT}/walk-live-${W}-s${n}.png`, fullPage: mob }); }
   await goScene(6); await p.waitForTimeout(1200);

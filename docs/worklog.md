@@ -237,3 +237,4 @@
 3. A first-time viewer's card stays Anirudh's until they change something; the brief keeps every food; rules don't repeat.
 4. The walk unlocks setup only when every scene was seen, not by jumping to 07.
 5. scripts/walk_live.js: signs in as the test login "QA Walker", configures, runs one live run, checks every scene and run privacy.
+6. When no place of the picked cuisine fits, the run says so and widens to the best other fits, because the walker run asked salad shops for Italian and booked nothing.
