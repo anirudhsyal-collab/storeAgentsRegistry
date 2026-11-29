@@ -66,7 +66,12 @@ const check = (ok, what, seen) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}
   const match = (pl) => words.some((w) => `${pl.primary_type} ${pl.name}`.toLowerCase().includes(w));
   const widened = r.talk.passport.cuisine_widened;
   check(widened ? !types.some(match) : types.some(match), widened ? 'no place of the cuisine fit, and the run says it widened' : 'its agent negotiates with the picked cuisine', widened || types.map((pl) => pl.primary_type).join(', '));
-  check(types.every((pl) => match(pl) || !/restaurant$/i.test(pl.primary_type || '') || /^restaurant$/i.test(pl.primary_type || '') || /family|fine dining|casual/i.test(pl.primary_type || '')), 'no negotiation with a place of another named cuisine', types.map((pl) => pl.primary_type).join(', '));
+  // the same list the server drops on (journey.OTHER_CUISINES), as whole words
+  const OTHER = ['indian', 'italian', 'japanese', 'sushi', 'ramen', 'chinese', 'thai', 'korean', 'mexican', 'french', 'american', 'burger', 'pizza', 'seafood', 'vietnamese', 'indonesian', 'malaysian', 'mediterranean', 'middle eastern', 'lebanese', 'turkish', 'greek', 'spanish', 'german', 'steak', 'barbecue', 'bakery', 'dessert', 'ice cream', 'continental', 'european', 'asian', 'fusion', 'tibetan', 'nepali', 'bengali', 'punjabi', 'south indian', 'north indian', 'kerala', 'andhra', 'chettinad', 'hyderabadi', 'mughlai', 'cantonese', 'dim sum', 'noodle', 'hamburger', 'sandwich', 'brunch', 'breakfast', 'cafe', 'coffee', 'tea', 'juice', 'pub', 'bar'];
+  const COMMON = ['vegan', 'vegetarian', 'bar', 'pub', 'cafe', 'coffee', 'tea', 'juice', 'brunch', 'breakfast', 'fusion', 'asian', 'european', 'continental', 'american', 'noodle'];
+  const hit = (w, x) => new RegExp(`\\b${w}s?\\b`).test((x || '').toLowerCase());
+  const names = (pl) => OTHER.some((w) => hit(w, pl.primary_type)) || OTHER.some((w) => !COMMON.includes(w) && hit(w, pl.name));
+  check(types.every((pl) => match(pl) || !names(pl)), 'no negotiation with a place of another named cuisine', types.map((pl) => pl.primary_type).join(', '));
   const winner = r.talk.decision.winner;
   for (const n of [4, 5, 6, 7]) { await goScene(n); await p.waitForTimeout(n === 5 ? 2500 : 1200); await p.screenshot({ path: `${OUT}/walk-live-${W}-s${n}.png`, fullPage: mob }); }
   await goScene(6); await p.waitForTimeout(1200);

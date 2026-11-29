@@ -86,3 +86,10 @@ def test_no_place_of_the_cuisine_fits_so_the_agent_widens_and_says_so():
     pp, cur, _ = journey.build_passport({"loves": {"Food": ["Italian"]}}, "A", BOX, [shop("Pasta Co", 100, 300, ptype="Italian Restaurant")] + shops, "X")
     journey.discover([shop("Pasta Co", 100, 300, ptype="Italian Restaurant")] + shops, pp, cur)
     assert "cuisine_widened" not in pp                               # a fitting Italian place: nothing widened
+
+
+def test_a_name_that_names_another_cuisine_is_dropped_too():
+    burgers = shop("Backyard Burgers And Grill", 100, 300, ptype="Fast Food Restaurant")["place"]
+    assert journey.other_cuisine(burgers, ["indian"]) == "burger"
+    assert journey.other_cuisine(shop("Salad Bar", ptype="Restaurant")["place"], ["indian"]) is None   # "bar" is too common
+    assert journey.other_cuisine(shop("Mani's Dum Biryani", ptype="Fast Food Restaurant")["place"], ["indian"]) is None

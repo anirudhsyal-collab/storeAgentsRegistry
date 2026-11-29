@@ -409,7 +409,9 @@
   const OTHER = ["indian", "italian", "japanese", "sushi", "ramen", "chinese", "thai", "korean", "mexican", "french", "american", "burger", "pizza", "seafood", "vietnamese", "indonesian", "malaysian", "mediterranean", "middle eastern", "lebanese", "turkish", "greek", "spanish", "german", "steak", "barbecue", "bakery", "dessert", "ice cream", "continental", "european", "asian", "fusion", "tibetan", "nepali", "bengali", "punjabi", "south indian", "north indian", "kerala", "andhra", "chettinad", "hyderabadi", "mughlai", "cantonese", "dim sum", "noodle", "hamburger", "sandwich", "brunch", "breakfast", "cafe", "coffee", "tea", "juice", "pub", "bar"];
   // mirrors journey.other_cuisine: only a place whose own type names a different cuisine is dropped
   const CUIS = (s) => { const t = `${s.type || ""} ${s.name || ""}`.toLowerCase(); if ((P.cuisine_must || []).some((c) => (CW[c] || [c]).some((w) => t.includes(w)))) return true;
-    const ty = (s.type || "").toLowerCase(); return !OTHER.some((w) => new RegExp(`\\b${w}\\b`).test(ty)); };
+    const ty = (s.type || "").toLowerCase(), nm = (s.name || "").toLowerCase(), hit = (w, x) => new RegExp(`\\b${w}s?\\b`).test(x);
+    return !OTHER.some((w) => hit(w, ty)) && !OTHER.some((w) => !NAME_COMMON.has(w) && hit(w, nm)); };
+  const NAME_COMMON = new Set(["vegan", "vegetarian", "bar", "pub", "cafe", "coffee", "tea", "juice", "brunch", "breakfast", "fusion", "asian", "european", "continental", "american", "noodle"]);
   const coins = (local) => RATE ? Math.round(local / RATE) : Math.round(local);
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
   const OWNER = cap(P.name), VIEWER = cap((me.name || "").split(" ")[0]) || OWNER;
@@ -547,7 +549,7 @@
   const GATES = [
     (P.cuisine_must || []).length && { k: "cuisine", q: `Does it show it serves ${P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(" or ")} food?`,
       why: `You picked ${esc(P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(", "))} under what you love. A place whose Google type names another cuisine is dropped; places that name none stay in, ranked lower.${P.cuisine_widened ? ` <b>${esc(P.cuisine_widened)}</b>` : ""}`,
-      test: (s) => CUIS(s), fail: (s) => `${s.type}, another cuisine`, kind: () => "fit" },
+      test: (s) => CUIS(s), fail: (s) => `${s.type === "Restaurant" ? s.name : s.type}, another cuisine`, kind: () => "fit" },
     VEG && { k: "veg", q: "Does it say it serves vegetarian food?", why: `${LIVE || IS_OWNER ? "You're" : `${esc(OWNER)} is`} vegetarian, so this is a must-have. <b>Unconfirmed means no:</b> your agent won't guess on your behalf.`,
       test: (s) => s.vegetarian === true, fail: (s) => s.vegetarian === false ? "says no vegetarian food" : "vegetarian not stated", kind: (s) => s.vegetarian === false ? "fit" : "missing" },
     { k: "price", q: `Does it show a price within ${money(P.budget)} for two?`, why: `Your budget is ${money(P.budget)} for two. <b>No published price range means the budget can't be checked.</b>`,

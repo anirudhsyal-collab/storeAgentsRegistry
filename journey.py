@@ -88,6 +88,11 @@ OTHER_CUISINES = ["indian", "italian", "japanese", "sushi", "ramen", "chinese", 
                   "hamburger", "sandwich", "brunch", "breakfast", "vegan", "vegetarian", "cafe", "coffee", "tea", "juice", "pub", "bar"]
 
 
+# words too common in restaurant names to mean a cuisine ("Salad Bar", "Bombay Cafe")
+NAME_TOO_COMMON = {"vegan", "vegetarian", "bar", "pub", "cafe", "coffee", "tea", "juice", "brunch", "breakfast", "fusion",
+                   "asian", "european", "continental", "american", "noodle"}
+
+
 def serves(place: dict, cuisines: list, themes=()) -> bool:
     """Shows the picked cuisine in its Google type, name or what its reviews say."""
     text = f"{place.get('primary_type') or ''} {place.get('name') or ''} {' '.join(themes)}".lower()
@@ -98,8 +103,10 @@ def other_cuisine(place: dict, cuisines: list):
     """The different cuisine a place's own Google type names, if any; a plain 'Restaurant' names none."""
     if serves(place, cuisines):
         return None
-    ptype = (place.get("primary_type") or "").lower()
-    return next((w for w in OTHER_CUISINES if re.search(rf"\b{w}\b", ptype) and w not in ("vegan", "vegetarian")), None)
+    ptype, name = (place.get("primary_type") or "").lower(), (place.get("name") or "").lower()
+    hit = lambda w, text: re.search(rf"\b{w}s?\b", text)
+    return (next((w for w in OTHER_CUISINES if hit(w, ptype) and w not in ("vegan", "vegetarian")), None)
+            or next((w for w in OTHER_CUISINES if hit(w, name) and w not in NAME_TOO_COMMON), None))
 
 
 def clean_passport(raw) -> dict:
