@@ -70,7 +70,7 @@ def hour_of(t: str) -> int:
 
 RUN_CAP_USD = 1.0  # one live run; a run costs about $0.10
 # What a person may set; anything else is dropped. The page offers exactly these.
-PERSONAS_OK = {"Founder & CEO", "Executive", "Entrepreneur", "Creator", "Parent", "Student"}
+PERSONAS_OK = {"Founder", "Executive", "Entrepreneur", "Creator", "Parent", "Student"}
 OBJECTIVES_OK = {"Save my time", "Best price", "Best quality", "Discover new things"}
 CONTACTS_OK = {"WhatsApp", "Email", "In the app"}
 STYLE_OK = {"price": {"Cheapest", "Fair price", "Best quality"}, "pace": {"Decides fast", "Weighs it up"},
@@ -125,7 +125,8 @@ def clean_passport(raw) -> dict:
     num = lambda v, lo, hi, d: max(lo, min(hi, int(v))) if isinstance(v, (int, float)) and not isinstance(v, bool) else d
     style = raw.get("style") if isinstance(raw.get("style"), dict) else {}
     loves = raw.get("loves") if isinstance(raw.get("loves"), dict) else {}
-    return {"persona": pick(raw.get("persona"), PERSONAS_OK, "Founder & CEO"),
+    persona = "Founder" if raw.get("persona") == "Founder & CEO" else raw.get("persona")  # old passports
+    return {"persona": pick(persona, PERSONAS_OK, "Founder"),
             "objective": pick(raw.get("objective"), OBJECTIVES_OK, "Save my time"),
             "contact": pick(raw.get("contact"), CONTACTS_OK, "WhatsApp"),
             "style": {k: pick(style.get(k), ok, sorted(ok)[0]) for k, ok in STYLE_OK.items()},
@@ -163,7 +164,7 @@ def build_passport(given: dict, name: str, box, shops: list, area: str) -> tuple
     radius = round(max(km(centre, (box[0], box[1])), km(centre, (box[2], box[3]))) + .05, 1)
     style = given.get("style") or {}
     pp = {
-        "name": name, "lives": area, "persona": given.get("persona") or "Founder & CEO",
+        "name": name, "lives": area, "persona": given.get("persona") or "Founder",
         "about": ("Vegetarian. " if veg else "") + (f"Likes {', '.join(c for c in food if c.lower() not in NOT_CUISINE)} food." if food else ""),
         "loves": loves, "style": style, "objective": given.get("objective") or "Save my time",
         "contact": given.get("contact") or "WhatsApp", "pays_with": "SI wallet",

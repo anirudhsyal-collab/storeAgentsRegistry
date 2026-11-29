@@ -10,7 +10,7 @@ import journey
 from llm import SpendMeter
 
 BOX = (1.2735, 103.8385, 1.2835, 103.8505)          # Tanjong Pagar, Singapore: south, west, north, east
-PASSPORT = {"persona": "Founder & CEO", "objective": "Save my time", "contact": "WhatsApp",
+PASSPORT = {"persona": "Founder", "objective": "Save my time", "contact": "WhatsApp",
             "loves": {"Food": ["Indian", "South Indian", "Vegetarian"], "Movies": ["Thrillers", "Sci-fi"],
                       "Gadgets": ["Apple", "Audio"], "Travel": ["City breaks"]},
             "style": {"price": "Fair price", "pace": "Decides fast", "talk": "Polite, firm", "new": "Likes new places"},

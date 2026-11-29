@@ -300,6 +300,8 @@
   .wal{text-align:right} .wal b{display:block;font:200 30px var(--sans);letter-spacing:-.02em} .wal span{font-size:12px;color:var(--ink-3)}
   .askc{margin-top:18px;border:1px solid var(--amber);border-radius:18px;padding:18px 20px;background:var(--amber-tint);transition:all .3s}
   .askc p.q{font-size:16px;line-height:1.55;margin:8px 0 0} .askc p.q b{font-weight:500}
+  .walkfirst{margin:0 0 4px} #setupPane.resting .stepc{opacity:.5} #setupPane.resting .stepc :is(.tile,.pick,input,#snext){pointer-events:none}
+  #setupPane.resting .stepc #snext{display:none}
   .askc.settled{border-color:var(--line-2);background:transparent}
   .lr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:15px 0;border-bottom:1px solid var(--line)}
   .lr b{font-weight:500;cursor:pointer} .lr b:hover{color:var(--accent)}
@@ -477,6 +479,7 @@
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
   const OWNER = cap(P.name), VIEWER = cap((me.name || "").split(" ")[0]) || OWNER;
   const IS_OWNER = VIEWER.toLowerCase() === OWNER.toLowerCase();
+  if (me.name && /[?&]signin_error=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash);
   let WALKED = !!me.walked;  // everyone, the run's owner too, walks the full run once before changing their agent
   const markWalked = () => { if (WALKED) return; WALKED = true; fetch("/api/walked", { method: "POST" }).catch(() => {}); };
   const NAME = OWNER;
@@ -495,7 +498,7 @@
 
   /* ============ your agent: one state, drawn everywhere ============ */
   const PERSONAS = {
-    "Founder & CEO": { sub: "Time is the scarce thing", objective: "Save my time", style: { price: "Fair price", pace: "Decides fast", talk: "Polite, firm", new: "Likes new places" } },
+    "Founder": { sub: "Time is the scarce thing", objective: "Save my time", style: { price: "Fair price", pace: "Decides fast", talk: "Polite, firm", new: "Likes new places" } },
     "Executive": { sub: "Reliable, no surprises", objective: "Best quality", style: { price: "Best quality", pace: "Decides fast", talk: "Polite, firm", new: "Sticks to favourites" } },
     "Entrepreneur": { sub: "Every coin works", objective: "Best price", style: { price: "Cheapest", pace: "Weighs it up", talk: "Haggles hard", new: "Likes new places" } },
     "Creator": { sub: "Taste first", objective: "Discover new things", style: { price: "Fair price", pace: "Weighs it up", talk: "Polite, firm", new: "Likes new places" } },
@@ -519,6 +522,7 @@
     objective: P.objective, limit: P.limit_coins ?? coins(P.auto_approve), contact: P.contact };
   const kept = (() => { try { return JSON.parse(localStorage.getItem("am.me") || "null"); } catch { return null; } })();
   const ME = { ...JSON.parse(JSON.stringify(saved)), wallet: 500, ...(kept?.me || {}) };
+  if (ME.persona === "Founder & CEO") ME.persona = "Founder"; if (P.persona === "Founder & CEO") P.persona = "Founder";  // older saved runs
   if (!Array.isArray(ME.breakers)) ME.breakers = [...(P.breakers || ["cash only", "full prepayment"])];
   const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), party: PARTY, ...(kept?.plan || {}) };
   PLAN.party = Math.max(1, Math.min(8, +PLAN.party || 2));
@@ -534,7 +538,7 @@
   };
   const idCard = (full) => { const m = mandate(), nm = edited() ? VIEWER : OWNER;
     return `<div class="idc ${full ? "" : "compact"}" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
-      <div class="ps">${esc(ME.persona)} · one agent for everything you buy</div></div></div>
+      <div class="ps">Persona type: ${esc(ME.persona)}</div></div></div>
       <div class="lbl">Its brief · what it is told to do</div><div class="mandate">${esc(m.text)}<small>${esc(m.by)}</small></div>
       <div class="lbl">Its personality</div><div class="trait">${esc([ME.style.price, ME.style.pace, ME.style.new].join(" · "))}</div>
       <div class="lbl">Its tone with businesses</div><div class="trait">${esc(ME.style.talk)}</div>
@@ -600,7 +604,7 @@
   // during the guided run (or before a viewer has finished it) the agent's settings are an example, not a form
   const locked = () => auto || !WALKED;
   const lockedHint = () => hint(auto ? `The run keeps playing. <b>You can change the agent after the guided run</b>, or press Pause first.`
-    : `This is ${esc(OWNER)}'s agent, shown as an example. <b>You can set up and change your own once the guided run is done.</b>`);
+    : `<b>Complete the walk first.</b> Watch the run once, start to finish.`);
   const jump = (n) => auto ? play(n) : go(n);
   const seenScenes = new Set();
   function showPlayer() { const last = cur === SCENES.length - 1;  // the last scene's one action is "Back to the start"
@@ -737,7 +741,7 @@
     ["The conversation", `${talked.length} restaurant agents negotiate at once`], ["The deal", "What it booked, and why"],
     ["Why agents reject you", `Why ${winner ? shops.length - 1 : shops.length} businesses were rejected, and the missing fact`]];
   const walkState = (i) => WALKED || i + 1 <= reached ? ["ok", "Seen"] : i === reached ? ["info", reached ? "Up next" : "Starts here"] : ["plain", "To come"];
-  SIDES[0] = () => side(`<div class="idc"><div class="row"><div class="av">${esc(NAME[0])}</div><div><div class="nm">${esc(NAME)}'s agent</div><div class="ps">${esc(P.persona)} · ready</div></div></div>
+  SIDES[0] = () => side(`<div class="idc"><div class="row"><div class="av">${esc(NAME[0])}</div><div><div class="nm">${esc(NAME)}'s agent</div><div class="ps">Persona type: ${esc(P.persona)}</div></div></div>
       <div class="lbl">Its brief · what it is told to do</div><div class="mandate">${esc(P.mandate)}</div>
       <div class="lbl">Its personality</div><div class="trait">${esc([P.style?.price, P.style?.pace, P.style?.new].filter(Boolean).join(" · "))}</div>
       <div class="lbl">Its tone with businesses</div><div class="trait">${esc(P.style?.talk || "")}</div></div>
@@ -788,7 +792,11 @@
     ];
     const done = SETUP.slice(0, Math.min(sstep, SETUP.length)).map((t, i) => `<div class="doneline"><span><span class="ok">✓ ${String(i + 1).padStart(2, "0")}</span>${t}: <b>${esc(summary(i))}</b></span><button data-edit="${i}">Change</button></div>`).join("");
     const m = mandate();
-    $("#setupPane").innerHTML = `<div class="setup"><div class="eyebrow">Set up your agent · ${Math.min(sstep + 1, SETUP.length)} of ${SETUP.length}</div>
+    const gate = !auto && !WALKED ? `<div class="askc walkfirst"><div class="mono" style="color:var(--amber)">Complete the walk first</div>
+        <p class="q">Watch the run once, start to finish. Then <b>${IS_OWNER ? "you can change your agent" : "you can set up your own agent"}</b>; we remember it for ${esc(VIEWER)}.</p>
+        <div class="cta" style="margin-top:14px"><button class="btn primary" data-play>Play the run</button></div></div>` : "";
+    $("#setupPane").classList.toggle("resting", !!gate);
+    $("#setupPane").innerHTML = `<div class="setup">${gate}<div class="eyebrow"${gate ? ' style="margin-top:22px"' : ""}>Set up your agent · ${Math.min(sstep + 1, SETUP.length)} of ${SETUP.length}</div>
       <div class="ring">${SETUP.map((_, i) => `<i class="${i < sstep ? "done" : i === sstep ? "on" : ""}"></i>`).join("")}</div>${done}
       ${sstep < SETUP.length ? `<div class="stepc" style="margin-top:${done ? 18 : 0}px"><div class="mono">${String(sstep + 1).padStart(2, "0")} · ${SETUP[sstep]}</div>${body[sstep]()}
         <div class="cta"><button class="btn primary" id="snext">${sstep === SETUP.length - 1 ? "Finish my agent" : `Next: ${SETUP[sstep + 1].toLowerCase()}`}</button></div></div>`

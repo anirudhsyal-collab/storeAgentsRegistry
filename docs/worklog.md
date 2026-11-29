@@ -300,3 +300,6 @@
 
 ## 2026-11-30 — Walk first, for the owner too
 1. "Change your agent" shows for the owner but stays disabled with "First complete the full prototype walk" until the walk is done.
+2. Persona "Founder & CEO" is now "Founder"; the agent card reads "Persona type: Founder"; old saved runs map over.
+3. Before the walk is done, the setup step leads with "Complete the walk first" and Play the run; its choices rest, dimmed, so taps never look broken.
+4. A failed Google retry no longer leaves ?signin_error on a signed-in page.
