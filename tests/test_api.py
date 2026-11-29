@@ -496,3 +496,20 @@ async def test_team_access_needs_a_server_only_session_key(app_env, monkeypatch)
     async with client() as c:
         c.cookies.set("a2a_session", main.make_cookie("Forger", email="x@singleinterface.com"))
         assert (await c.get("/api/leads")).status_code == 403
+
+
+async def test_the_tester_link_signs_in_fresh_without_a_form(app_env, monkeypatch):
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    monkeypatch.setenv("TEST_KEY", "k" * 32)
+    async with client() as c:
+        assert (await c.get("/test?key=wrong")).status_code == 404          # a wrong key shows nothing
+        r = await c.get("/test?key=" + "k" * 32)
+        assert r.status_code == 303 and r.headers["location"] == "/?fresh=1"
+        me = (await c.get("/api/me")).json()
+        assert me["name"] == "Tester" and me["walked"] is False
+        assert (await c.post("/api/walked")).json() == {"walked": True}
+        await c.get("/test?key=" + "k" * 32)                                  # every visit is a first visit
+        assert (await c.get("/api/me")).json()["walked"] is False
+    monkeypatch.setenv("TEST_KEY", "short")                                   # a weak key is no key
+    async with client() as c:
+        assert (await c.get("/test?key=short")).status_code == 404

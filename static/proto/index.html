@@ -520,6 +520,7 @@
   const saved = { persona: P.persona, loves: JSON.parse(JSON.stringify(P.loves)),
     style: P.style && STYLE.price.includes(P.style.price) ? { ...P.style } : { price: "Fair price", pace: "Decides fast", talk: "Polite, firm", new: "Likes new places" },
     objective: P.objective, limit: P.limit_coins ?? coins(P.auto_approve), contact: P.contact };
+  if (new URLSearchParams(location.search).has("fresh")) { try { localStorage.removeItem("am.me"); } catch {} history.replaceState(null, "", location.pathname + location.hash); }  // the tester link: a first visit every time
   const kept = (() => { try { return JSON.parse(localStorage.getItem("am.me") || "null"); } catch { return null; } })();
   const ME = { ...JSON.parse(JSON.stringify(saved)), wallet: 500, ...(kept?.me || {}) };
   if (ME.persona === "Founder & CEO") ME.persona = "Founder"; if (P.persona === "Founder & CEO") P.persona = "Founder";  // older saved runs

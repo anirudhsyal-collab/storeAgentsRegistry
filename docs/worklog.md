@@ -303,3 +303,7 @@
 2. Persona "Founder & CEO" is now "Founder"; the agent card reads "Persona type: Founder"; old saved runs map over.
 3. Before the walk is done, the setup step leads with "Complete the walk first" and Play the run; its choices rest, dimmed, so taps never look broken.
 4. A failed Google retry no longer leaves ?signin_error on a signed-in page.
+
+## 2026-11-30 — Standing tester link
+1. /test?key=<TEST_KEY> signs in as Tester with no form or Google; each visit forgets the walk and the saved setup.
+2. TEST_KEY lives in .env and Vercel production; the link is in data/tester-link.txt (0600, ignored by git).

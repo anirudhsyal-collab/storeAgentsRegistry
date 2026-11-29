@@ -688,6 +688,24 @@ async def connect(request: Request, body: dict):
     return {"ok": True}
 
 
+TESTER = "Tester"
+
+
+@app.get("/test")
+async def tester_entry(request: Request, key: str = ""):
+    """The standing test identity: one secret link signs in as Tester with no form and no Google, and every
+    visit starts as a first visit (walk forgotten here, saved setup cleared by the page on ?fresh=1)."""
+    want = os.getenv("TEST_KEY", "")
+    if len(want) < 24 or not hmac.compare_digest(key, want):
+        raise HTTPException(status_code=404)
+    store.delete(walk_key(TESTER))
+    res = RedirectResponse("/?fresh=1", status_code=303)
+    res.headers["Cache-Control"] = "no-store"
+    res.set_cookie("a2a_session", make_cookie(TESTER), max_age=7 * 86400, httponly=True, samesite="lax",
+                   secure=request.url.scheme == "https" or bool(os.getenv("VERCEL")))
+    return res
+
+
 @app.post("/api/walked")
 async def walked(request: Request):
     """The guided run is done for this login: setting up an own agent opens, now and on every later sign-in."""
