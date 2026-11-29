@@ -271,3 +271,10 @@
 8. Root fix: the map measured itself while hidden and zoomed past its tiles; it now measures first and lands on the box.
 9. Root fix: the map measures itself the moment any step shows it, and never zooms past sharp tiles (lands at 15 on phone, 16 on laptop).
 10. Scan on the phone: zoom buttons hidden over the live feed; gap under the agent card trimmed.
+
+## 2026-11-30 — Fix it all: folding, the web, the header, loss reasons
+1. Phone: long reasoning and each loss quote show 4 and 3 lines, then "Show more" / "Show less".
+2. Conversation web: labels scale with the web, so none overlap at 1280 or 1440; the top label has room.
+3. Laptop header 901–1480 px: brand reads APO and the prototype tag hides, so all seven steps fit; short step names under 1180 px.
+4. Loss reasons gain "rated lower" and "a better match won", and must match the written reason, so a quality loss is never labelled "price".
+5. Not done: party size stays at 2, because "for two" runs through every schema, price and prompt.

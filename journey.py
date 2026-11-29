@@ -329,7 +329,8 @@ async def decide(pp: dict, talks: list, cur: str, meter: SpendMeter) -> dict:
                           f"question naming the trade-off and the price in {cur}) when the pick is over the auto-approve limit "
                           f"({cur} {pp['auto_approve']}), or when a clearly better match is available only with a small trade-off on "
                           "a must-have (for example a later table); in that case winner is that option pending their yes. "
-                          "Name every other restaurant and why it lost.",
+                          "Name every other restaurant and why it lost; lost_because is the one reason that decided it, "
+                          "the same reason why_not gives (a lower rating is 'rated lower', never 'price').",
                           json.dumps({"passport": {k: v for k, v in pp.items() if k != "home"},
                                       "talks": [{k: v for k, v in tk.items() if k not in ("floor_private", "terms")} for tk in talks]}),
                           DECIDE, model=BUYER_MODEL, meter=meter, cap=RUN_CAP_USD, max_tokens=2000)
@@ -438,6 +439,7 @@ DECIDE = {"type": "object", "additionalProperties": False,
                                     "properties": {"name": {"type": "string"}, "why_not": {"type": "string"},
                                                    "lost_because": {"type": "string", "enum": [
                                                        "missing must-have", "deal-breaker", "price", "no table",
-                                                       "couldn't negotiate", "too slow", "tone", "missing information"]}}}}}}
+                                                       "couldn't negotiate", "too slow", "tone", "missing information",
+                                                       "rated lower", "a better match won"]}}}}}}
 MANDATE = {"type": "object", "additionalProperties": False, "required": ["mandate", "in_short"],
            "properties": {"mandate": {"type": "string"}, "in_short": {"type": "array", "items": {"type": "string"}}}}

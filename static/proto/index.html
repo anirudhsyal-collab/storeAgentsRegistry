@@ -321,13 +321,13 @@
   .lastrun h3{margin:8px 0 0;font-weight:300;font-size:23px}
   .hello .stats{margin-top:30px}
 
-  .webw{position:relative}
-  .nl{position:absolute;transform:translateX(-50%);text-align:center;cursor:pointer;width:160px;line-height:1.3;padding:2px 6px;border-radius:8px;background:rgba(7,9,15,.72)}
+  .webw{position:relative;container-type:inline-size}
+  .nl{position:absolute;transform:translateX(-50%);text-align:center;cursor:pointer;width:20cqw;line-height:1.25;padding:.3cqw .7cqw;border-radius:8px;background:rgba(7,9,15,.72)}
   .nl.up{transform:translate(-50%,-100%)}
-  .nl b{display:block;font-weight:500;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .nl i{display:block;font-family:var(--serif);font-style:italic;font-size:15px;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .nl span{display:block;font:500 10px var(--mono);letter-spacing:.08em;color:var(--ink-3);margin-top:2px}
-  .nl:hover b{color:var(--accent)} .nl.hubl{cursor:default;width:auto} .nl.hubl b{font-size:14px}
+  .nl b{display:block;font-weight:500;font-size:clamp(10px,1.65cqw,13.5px);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nl i{display:block;font-family:var(--serif);font-style:italic;font-size:clamp(10.5px,1.8cqw,15px);color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nl span{display:block;font:500 clamp(8.5px,1.2cqw,10px) var(--mono);letter-spacing:.08em;color:var(--ink-3);margin-top:2px}
+  .nl:hover b{color:var(--accent)} .nl.hubl{cursor:default;width:auto} .nl.hubl b{font-size:clamp(10.5px,1.7cqw,14px)}
   .follow{font-size:12.5px;color:var(--ink-2)} .follow button{all:unset;cursor:pointer;color:var(--accent);margin-left:6px}
   .player{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);z-index:700;display:flex;align-items:center;gap:4px;padding:6px;border-radius:99px;
           background:rgba(12,15,26,.92);border:1px solid var(--line-2);backdrop-filter:blur(10px);box-shadow:0 12px 40px rgba(0,0,0,.5);transition:transform .3s var(--ease);overflow:hidden}
@@ -350,7 +350,7 @@
   @media (max-width:900px){
     .feed{height:38%} .feed.tall{height:80%} .feedT{display:inline-flex;margin-top:10px}
     .steps{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
-    .nl{width:104px} .nl i{display:none} .nl b{font-size:11.5px} .player span{padding:0 8px 0 2px}
+    .nl{width:26cqw} .nl i{display:none} .player span{padding:0 8px 0 2px}
     .stage[data-scene="0"] .side{order:2} .chips{flex-wrap:wrap} .chip{max-width:100%;white-space:normal;text-align:left;justify-content:flex-start}
     .app{height:auto;min-height:100vh} .stage{grid-template-columns:minmax(0,1fr)} header.top{padding:0 12px;gap:10px} .who .tag,#who{display:none}
     .idc.compact:not(.open)>:not(.row){display:none} .idc.compact .row{cursor:pointer}
@@ -394,6 +394,11 @@
     .stage:not([data-scene="0"]) .side{padding-bottom:28px}  /* room for the player only where the page ends */
   }
   .signout-m{display:none} .st .sh{display:none}
+  @media (min-width:901px) and (max-width:1480px){ .who .tag{display:none} .brand .long{display:none} .brand .short{display:inline} }
+  @media (min-width:901px) and (max-width:1180px){ .steps .st .lg{display:none} .steps .st .sh{display:inline} }
+  /* long words fold on a phone: first lines, then Show more */
+  .clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden} .lostrow q.clamp{-webkit-line-clamp:3}
+  .showmore{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:40px;color:var(--accent);font-size:14px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -572,7 +577,17 @@
   document.addEventListener("keydown", (e) => { if (e.target.closest("input")) return;
     if (e.key === "Escape") closeDrawer(); if (e.key === "ArrowRight") jump(Math.min(cur + 1, SCENES.length - 1)); if (e.key === "ArrowLeft") jump(Math.max(cur - 1, 0));
     if (e.key === " " && cur > 0) { e.preventDefault(); $("#pPlay").click(); } });
-  const side = (html) => { $("#side").innerHTML = html; };
+  const PHONE = () => matchMedia("(max-width:900px)").matches;
+  function fold(root) {  // on a phone, long words show their first lines and a Show more
+    if (!PHONE()) return;
+    root.querySelectorAll(".story .lede, .lostrow q").forEach((el) => {
+      if (el.dataset.folded || !el.offsetParent) return; el.dataset.folded = 1; el.classList.add("clamp");
+      if (el.scrollHeight <= el.clientHeight + 2) { el.classList.remove("clamp"); return; }
+      const b = document.createElement("button"); b.className = "showmore"; b.textContent = "Show more";
+      b.onclick = () => { const open = el.classList.toggle("clamp"); b.textContent = open ? "Show more" : "Show less"; };
+      el.after(b); });
+  }
+  const side = (html) => { $("#side").innerHTML = html; fold($("#side")); };
   const story = (eyebrow, head, lede, cta) => `<div class="story"><div class="eyebrow">${eyebrow}</div><h1 class="h-hero">${head}</h1>
       ${lede ? `<p class="lede">${lede}</p>` : ""}${cta ? `<div class="cta">${cta}</div>` : ""}</div>`;
 
@@ -975,7 +990,7 @@
       `<button class="btn primary" data-go="6">See the deal</button>`)}`);
   PANES[5] = async () => {
     if (!talked.length) { $("#talkPane").innerHTML = `<div class="deal"><h2 class="h2">No restaurant <em>fit</em>, so no conversations</h2><p class="quiet">Every place was dropped at Discovery. Each one's reason is there.</p></div>`; return; }
-    const run = ++talkRun, W = 820, H = 640, cx = W / 2, cy = 300, R = 215;
+    const run = ++talkRun, W = 820, H = 690, cx = W / 2, cy = 335, R = 215;
     const pos = talked.map((t, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / talked.length; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
     const state = Object.fromEntries(talked.map((t) => [t.id, { n: 0, done: false }]));
     const idx = (id) => talked.findIndex((t) => t.id === id);
@@ -1095,7 +1110,10 @@
   };
   // what would have won the booking, for each way a restaurant lost it
   const FIX = { "cash only": "Take card or SI wallet. A cash-only answer ends the conversation.", "full prepayment": "Drop full prepayment, or hold the table with a small deposit.",
-    price: "Let its agent offer a set price inside the diner's limit.", table: "Offer the asked time, or let its agent propose the closest slot." };
+    price: "Let its agent offer a set price inside the diner's limit.", table: "Offer the asked time, or let its agent propose the closest slot.",
+    "rated lower": "Earn more reviews and a higher rating, and say what you're known for on Google.",
+    "a better match won": "State every fact the diner asks for, so your agent can match the ask first time.",
+    "missing information": "Publish what agents check: cuisine, diet options, price range, reservations, hours." };
   const fixFor = (x) => FIX[x] || (/table/i.test(x) ? FIX.table : /price|budget|limit|cost/i.test(x) ? FIX.price : "Give its agent clear terms and room to match the ask.");
   function lostBlock(b) {
     const rows = talked.filter((t) => t !== b);
@@ -1115,7 +1133,8 @@
           <div class="fix"><span>Would have won it</span>${esc(fixFor(why[0]))}</div></div>`; }).join("")}
       ${rows.length > 3 ? `<button class="btn ghost more" data-more>See all ${rows.length} that lost</button>` : ""}</div>`;
   }
-  document.addEventListener("click", (e) => { const m = e.target.closest("[data-more]"); if (m) { m.parentElement.classList.add("all"); m.remove(); } });
+  document.addEventListener("click", (e) => { const m = e.target.closest("[data-more]"); if (m) { const box = m.parentElement; box.classList.add("all"); m.remove(); fold(box); } });
+  new MutationObserver(() => fold($("#dealPane"))).observe($("#dealPane"), { childList: true, subtree: true });
   $("#dealPane").addEventListener("click", (e) => { const c = e.target.closest("[data-choice]"); if (!c) return;
     choice = c.dataset.choice === "undo" ? null : c.dataset.choice; closeDrawer(); PANES[6](); SIDES[6](); });
 
