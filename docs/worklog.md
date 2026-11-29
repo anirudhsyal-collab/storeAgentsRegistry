@@ -279,3 +279,10 @@
 4. Loss reasons gain "rated lower" and "a better match won", and must match the written reason, so a quality loss is never labelled "price".
 5. Not done: party size stays at 2, because "for two" runs through every schema, price and prompt.
 6. Live run (Indiranagar, Indian): loss reasons match their text (deal-breaker, no table, price). Walker now reads review themes like the agent; all 6 talks confirmed Indian.
+
+## 2026-11-30 — Party size is a real choice
+1. Where & what has "How many": Just me, 2, 3, 4, 6, 8; the budget follows the table size (68 coins for two becomes 136 for four).
+2. The agent books for the party: "Dinner for four", "table for 4 at 8 pm", prices per party from each listing's range per head.
+3. Business agents price the whole party, and every page label says "for four" or "for two" to match.
+4. Fields renamed price_for_party / offer_for_party; older saved runs are read in the new words, so they still show "for two".
+5. The walker takes PARTY=4 and checks the readback and the passport.

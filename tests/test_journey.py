@@ -16,10 +16,21 @@ def test_the_person_is_named_never_given_a_pronoun():
     assert " his " not in out and " he " not in out and " she " not in out and "Anirudh's limits" in out
 
 
-def test_price_for_two_uses_the_middle_of_the_range():
-    assert journey.per_two(shop("a", 1, 200)["place"]) == 200      # "INR 1–200" is about 100 a head, not 1
-    assert journey.per_two(shop("b", 30, 40)["place"]) == 70
-    assert journey.per_two(shop("c")["place"]) is None
+def test_price_for_the_party_uses_the_middle_of_the_range():
+    assert journey.per_party(shop("a", 1, 200)["place"]) == 200    # "INR 1–200" is about 100 a head, not 1
+    assert journey.per_party(shop("b", 30, 40)["place"]) == 70
+    assert journey.per_party(shop("b", 30, 40)["place"], 6) == 210
+    assert journey.per_party(shop("c")["place"]) is None
+
+
+def test_party_size_runs_through_the_passport_and_discovery():
+    shops = [shop("Big Table", 100, 300)]
+    pp, cur, _ = journey.build_passport({"party": 6, "budget_coins": 400}, "A", BOX, shops, "X")
+    assert pp["party"] == 6 and pp["want"].startswith("Dinner for six") and "table for 6 at 8 pm Friday" in pp["must"]
+    rows, _ = journey.discover(shops, pp, cur)
+    assert rows[0]["signals"]["price_for_party"] == 1200               # 200 a head x 6
+    assert journey.clean_passport({"party": 99})["party"] == 8 and journey.clean_passport({})["party"] == 2
+    assert journey.party_words(1) == "for one" and journey.party_words(4) == "for four"
 
 
 def test_passport_money_follows_the_place_scanned():
@@ -43,7 +54,7 @@ def test_a_passport_keeps_only_known_values():
                                  "budget_coins": 1e9, "limit_coins": "40"})
     assert pp["time"] == "8 pm" and pp["day"] == "Friday" and pp["persona"] == "Founder & CEO"
     assert pp["loves"] == {"Food": ["Indian"]} and pp["style"]["price"] == "Cheapest" and pp["style"]["talk"] in journey.STYLE_OK["talk"]
-    assert pp["budget_coins"] == 400 and pp["limit_coins"] == 38
+    assert pp["budget_coins"] == 1200 and pp["limit_coins"] == 38
     assert journey.clean_passport("not a dict")["time"] == "8 pm"
 
 

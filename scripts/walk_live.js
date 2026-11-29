@@ -45,6 +45,9 @@ const check = (ok, what, seen) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}
   check((await p.$$('.buy .pick[disabled]')).length >= 3, 'categories beyond dinner are shown as being built');
   await p.fill('#placeQ', PLACE); await p.press('#placeQ', 'Enter'); await p.waitForTimeout(4000);
   check((await p.textContent('.readback')).includes(CUISINE), 'the readback carries the cuisine', CUISINE);
+  const PARTY = +(process.env.PARTY || 2);  // PARTY=4 books a table for four
+  await tap(`[data-plan="party|${PARTY}"]`); await p.waitForTimeout(300);
+  check((await p.textContent('.readback')).includes(PARTY === 1 ? 'just you' : `party of ${PARTY}`), 'the readback carries the party size', PARTY);
 
   // 4. the live run
   const t0 = Date.now(); await tap('#goLive');
@@ -69,6 +72,7 @@ const check = (ok, what, seen) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}
   check(types.every(match), 'every negotiation states the picked cuisine in public data', types.filter((pl) => !match(pl)).map((pl) => pl.name).join(', ') || `${types.length} confirmed`);
   const lostMissing = r.talk.discovery.filter((d) => d.reasons.some((x) => x.startsWith("doesn't say it serves"))).length;
   console.log(`info lost on an unstated cuisine: ${lostMissing} of ${r.talk.discovery.length}`);
+  check(r.talk.passport.party === PARTY && r.talk.passport.must.some((m) => m.includes(`table for ${PARTY}`)), 'the agent booked for the party size', r.talk.passport.want);
   const winner = r.talk.decision.winner;
   for (const n of [4, 5, 6, 7]) { await goScene(n); await p.waitForTimeout(n === 5 ? 2500 : 1200); await p.screenshot({ path: `${OUT}/walk-live-${W}-s${n}.png`, fullPage: mob }); }
   await goScene(6); await p.waitForTimeout(1200);

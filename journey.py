@@ -45,9 +45,18 @@ def per_person(p):
     return round(((lo if lo is not None else hi) + (hi if hi is not None else lo)) / 2)
 
 
-def per_two(p):
+NUMBER_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight"]
+
+
+def party_words(n: int) -> str:
+    """'for two', 'for six': how the party is said everywhere a person or an agent reads it."""
+    return "for " + (NUMBER_WORDS[n - 1] if 1 <= n <= len(NUMBER_WORDS) else str(n))
+
+
+def per_party(p, n: int = 2):
+    """What dinner costs for the whole party, from the listing's price range per person."""
     pp = per_person(p)
-    return None if pp is None else pp * 2
+    return None if pp is None else pp * n
 
 
 def hour_of(t: str) -> int:
@@ -124,7 +133,12 @@ def clean_passport(raw) -> dict:
                       for d, ok in LOVES_OK.items() if isinstance(loves.get(d), list) and any(x in ok for x in loves[d] if isinstance(x, str))},
             "breakers": [b for b in BREAKERS_OK if b in raw["breakers"]] if isinstance(raw.get("breakers"), list) else list(BREAKERS_OK),
             "day": pick(raw.get("day"), DAYS_OK, "Friday"), "time": pick(raw.get("time"), TIMES_OK, "8 pm"),
-            "budget_coins": num(raw.get("budget_coins"), 10, 400, 68), "limit_coins": num(raw.get("limit_coins"), 5, 300, 38)}
+            "budget_coins": num(raw.get("budget_coins"), 10, 1200, 68), "limit_coins": num(raw.get("limit_coins"), 5, 300, 38),
+            "party": num(raw.get("party"), 1, 8, 2)}
+
+
+def clean_party(given: dict) -> int:
+    return max(1, min(8, int(given.get("party") or 2)))
 
 def build_passport(given: dict, name: str, box, shops: list, area: str) -> tuple[dict, str, Optional[float]]:
     """The run's passport, in the currency of the place scanned. Money given in SI coins is converted at RATES."""
@@ -135,7 +149,8 @@ def build_passport(given: dict, name: str, box, shops: list, area: str) -> tuple
     loves = given.get("loves") or {}
     food = [x for x in loves.get("Food", [])]
     veg = any(x.lower() in DIETS for x in food)
-    prices = sorted(c for c in (per_two(s["place"]) for s in shops) if c)
+    party = max(1, min(8, int(given.get("party") or 2)))
+    prices = sorted(c for c in (per_party(s["place"], party) for s in shops) if c)
     budget_coins = float(given.get("budget_coins") or 68)
     limit_coins = float(given.get("limit_coins") or 38)
     if rate:
@@ -152,10 +167,10 @@ def build_passport(given: dict, name: str, box, shops: list, area: str) -> tuple
         "about": ("Vegetarian. " if veg else "") + (f"Likes {', '.join(c for c in food if c.lower() not in NOT_CUISINE)} food." if food else ""),
         "loves": loves, "style": style, "objective": given.get("objective") or "Save my time",
         "contact": given.get("contact") or "WhatsApp", "pays_with": "SI wallet",
-        "want": f"Dinner for two, {day} {at}", "day": day, "time": at,
+        "want": f"Dinner {party_words(party)}, {day} {at}", "day": day, "time": at, "party": party,
         "cuisine": ", ".join(c for c in food if c.lower() not in NOT_CUISINE) or "any",
         "budget": budget, "auto_approve": auto,
-        "must": (["vegetarian menu"] if veg else []) + [f"table for 2 at {at} {day}"],
+        "must": (["vegetarian menu"] if veg else []) + [f"table for {party} at {at} {day}"],
         "breakers": list(given["breakers"]) if isinstance(given.get("breakers"), list) else list(BREAKERS_OK),
         "cuisine_must": [c.lower() for c in food if c.lower() not in NOT_CUISINE],
         "min_rating": 4.0, "min_agent_score": 45, "radius_km": radius, "home": centre,
@@ -190,13 +205,13 @@ def discover(shops: list, pp: dict, cur: str):
     for s in shops:
         p, rev, sc = s["place"], s["reviews"] or {}, s["score"]
         d = km(pp["home"], (p["lat"], p["lng"]))
-        cost = per_two(p)
+        cost = per_party(p, pp.get("party", 2))
         veg = p["attributes"].get("serves_vegetarian")
         ptype = (p.get("primary_type") or "").lower()
         signals = {
             "type": p.get("primary_type") or "not stated", "name": p["name"], "rating": p["rating"], "reviews": p["review_count"],
             "review_themes": (rev.get("themes") or [])[:3], "owner_replies": rev.get("owner_reply_rate"),
-            "vegetarian": veg, "price_for_two": cost, "price_level": p.get("price_level"), "distance_km": round(d, 2),
+            "vegetarian": veg, "price_for_party": cost, "price_level": p.get("price_level"), "distance_km": round(d, 2),
             "local_rank": s["local_rank"], "website": s["website"]["found"], "agent_score": sc["total"],
             "takes_reservations": p["attributes"].get("takes_reservations"), "open_now": p.get("open_now"),
         }
@@ -212,7 +227,7 @@ def discover(shops: list, pp: dict, cur: str):
         if cost is None:
             out.append("publishes no price range, so your budget can't be checked")
         elif cost > pp["budget"]:
-            out.append(f"from {cur} {cost} for two, over your {cur} {pp['budget']}")
+            out.append(f"from {cur} {cost} {party_words(pp.get('party', 2))}, over your {cur} {pp['budget']}")
         if d > pp["radius_km"]:
             out.append(f"{d:.1f} km away, beyond {pp['radius_km']} km")
         if (p["rating"] or 0) < pp["min_rating"]:
@@ -242,7 +257,7 @@ def draw_terms(pid: str, pp: dict, cur: str) -> dict:
         # about half of restaurants pass all three rules, so a run usually books and still shows real losses
         "table_at_asked_time": rnd.random() < 0.75,
         "other_time": rnd.choice([f"{h - 1} pm", f"{h}:45 pm", f"{h + 1}:15 pm"]),
-        "set_menu_for_two": None,
+        "set_menu_for_party": None,
         "lowest_discount_pct": rnd.choice([0, 0, 5, 10, 15]),
         "deposit": rnd.choice(["none", "none", "none", f"{cur} 20 to hold the table", "full prepayment"]),
         "payment": rnd.choice([["card", "SI wallet"], ["card", "SI wallet", "cash"], ["cash only"], ["card", "SI wallet"], ["card", "SI wallet", "cash"]]),
@@ -281,16 +296,17 @@ async def personas(shops: list, pp: dict, cur: str, meter: SpendMeter) -> dict:
 async def talk(shop: dict, pp: dict, cur: str, area: str, meter: SpendMeter, persona: dict, on_msg=None) -> dict:
     p, rev = shop["place"], shop["reviews"] or {}
     t = draw_terms(p["place_id"], pp, cur)
-    lo = per_person(p) or round(pp["budget"] / 3)
-    t["set_menu_for_two"] = lo * 2 + random.Random(p["place_id"]).choice([0, 6, 10, 14])
-    floor = round(t["set_menu_for_two"] * (1 - t["lowest_discount_pct"] / 100))
+    n = pp.get("party", 2)
+    lo = per_person(p) or round(pp["budget"] / (n * 1.5))
+    t["set_menu_for_party"] = lo * n + random.Random(p["place_id"]).choice([0, 6, 10, 14])
+    floor = round(t["set_menu_for_party"] * (1 - t["lowest_discount_pct"] / 100))
     facts = {**t, "table_at_asked_time": f"{'yes' if t['table_at_asked_time'] else 'no'}, for {pp['time']} {pp['day']}",
              "serves_vegetarian": p["attributes"].get("serves_vegetarian"), "price_range": p.get("price_range"), "currency": cur}
     seller_sys = (f"You are the booking agent for {p['name']}, a {p.get('primary_type') or 'restaurant'} in {area}, "
                   "talking to a diner's agent. Your personality: "
                   f"{persona['persona']} ({', '.join(persona['traits'])}). {persona['voice']} On price: {persona['price_stance'].lower()}. "
                   f"Your reviews say: {'; '.join(rev.get('themes') or ['no reviews read'])}. Use only these private facts; never invent others. "
-                  f"Never go below {cur} {floor} for two. Be brief: two sentences.\nFACTS: {json.dumps(facts)}")
+                  f"Prices are for the whole party of {n}. Never go below {cur} {floor} {party_words(n)}. Be brief: two sentences.\nFACTS: {json.dumps(facts)}")
     buyer_sys = (f"You are {pp['name']}'s personal shopping agent, booking dinner now. Speak the way the passport's style says. "
                  "Get a table that meets every must-have exactly as written (no stricter), then push politely on price. "
                  "Never accept a deal-breaker. Never use he, she, his or her for the person; use their name. Be brief: two sentences. "
@@ -301,17 +317,17 @@ async def talk(shop: dict, pp: dict, cur: str, area: str, meter: SpendMeter, per
         ask = await ask_json(buyer_sys, f"Restaurant: {p['name']}. Conversation so far: {json.dumps(log)}. "
                              f"{'Open the conversation.' if not log else 'Your next message.'}", ASK,
                              model=BUYER_MODEL, meter=meter, cap=RUN_CAP_USD, max_tokens=800)
-        log.append({"from": "you", "text": ask["text"], "offer": ask.get("offer_for_two")})
+        log.append({"from": "you", "text": ask["text"], "offer": ask.get("offer_for_party")})
         if on_msg:
             await on_msg(p["place_id"], log[-1])
         if ask.get("done"):
             break
         rep = await ask_json(seller_sys, f"Conversation so far: {json.dumps(log[:-1])}. Diner's agent now says: {ask['text']} "
-                             f"(offer for two: {ask.get('offer_for_two')}). Reply to this, consistent with what you already said.",
+                             f"(offer {party_words(pp.get('party', 2))}: {ask.get('offer_for_party')}). Reply to this, consistent with what you already said.",
                              REPLY, model=WORKER_MODEL, meter=meter, cap=RUN_CAP_USD, max_tokens=800)
-        if rep.get("price_for_two") is not None:
-            rep["price_for_two"] = max(floor, min(t["set_menu_for_two"], rep["price_for_two"]))  # code holds the limits
-        log.append({"from": "shop", "text": rep["text"], "price": rep.get("price_for_two"), "table": rep.get("table_time"),
+        if rep.get("price_for_party") is not None:
+            rep["price_for_party"] = max(floor, min(t["set_menu_for_party"], rep["price_for_party"]))  # code holds the limits
+        log.append({"from": "shop", "text": rep["text"], "price": rep.get("price_for_party"), "table": rep.get("table_time"),
                     "deposit": rep.get("deposit"), "payment": rep.get("payment"), "wait": t["reply_seconds"]})
         if on_msg:
             await on_msg(p["place_id"], log[-1])
@@ -374,7 +390,7 @@ async def run(box, area: str, given: dict, name: str, meter: SpendMeter) -> Asyn
     async def work():
         t0 = time.time()
         await emit({"type": "stage", "text": "Engaging our Presence agent: sweeping Google listings in your box…"})
-        sc = await scan(box, area, f"dinner for two, {given.get('day') or 'Friday'}", meter, emit)
+        sc = await scan(box, area, f"dinner {party_words(clean_party(given))}, {given.get('day') or 'Friday'}", meter, emit)
         if not sc["shops"]:
             await emit({"type": "error", "message": "No restaurants found in this box. Draw a bigger one, or somewhere busier."})
             return
@@ -419,12 +435,12 @@ async def run(box, area: str, given: dict, name: str, meter: SpendMeter) -> Asyn
 # ---------------------------------------------------------------- schemas
 
 REPLY = {"type": "object", "additionalProperties": False,
-         "required": ["text", "price_for_two", "table_time", "deposit", "payment", "final"],
-         "properties": {"text": {"type": "string"}, "price_for_two": {"type": ["integer", "null"]},
+         "required": ["text", "price_for_party", "table_time", "deposit", "payment", "final"],
+         "properties": {"text": {"type": "string"}, "price_for_party": {"type": ["integer", "null"]},
                         "table_time": {"type": ["string", "null"]}, "deposit": {"type": ["string", "null"]},
                         "payment": {"type": "array", "items": {"type": "string"}}, "final": {"type": "boolean"}}}
-ASK = {"type": "object", "additionalProperties": False, "required": ["text", "offer_for_two", "done"],
-       "properties": {"text": {"type": "string"}, "offer_for_two": {"type": ["integer", "null"]}, "done": {"type": "boolean"}}}
+ASK = {"type": "object", "additionalProperties": False, "required": ["text", "offer_for_party", "done"],
+       "properties": {"text": {"type": "string"}, "offer_for_party": {"type": ["integer", "null"]}, "done": {"type": "boolean"}}}
 PERSONAS = {"type": "object", "additionalProperties": False, "required": ["agents"],
             "properties": {"agents": {"type": "array", "items": {"type": "object", "additionalProperties": False,
                 "required": ["id", "persona", "traits", "voice"],
