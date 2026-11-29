@@ -211,12 +211,13 @@ def draw_terms(pid: str, pp: dict, cur: str) -> dict:
     rnd = random.Random(int(hashlib.sha256(("proto|" + pid).encode()).hexdigest()[:12], 16))
     h = hour_of(pp.get("time", "8 pm"))
     return {
-        "table_at_asked_time": rnd.random() < 0.65,
+        # about half of restaurants pass all three rules, so a run usually books and still shows real losses
+        "table_at_asked_time": rnd.random() < 0.75,
         "other_time": rnd.choice([f"{h - 1} pm", f"{h}:45 pm", f"{h + 1}:15 pm"]),
         "set_menu_for_two": None,
         "lowest_discount_pct": rnd.choice([0, 0, 5, 10, 15]),
-        "deposit": rnd.choice(["none", "none", f"{cur} 20 to hold the table", "full prepayment"]),
-        "payment": rnd.choice([["card", "SI wallet"], ["card", "SI wallet", "cash"], ["cash only"], ["card", "SI wallet"]]),
+        "deposit": rnd.choice(["none", "none", "none", f"{cur} 20 to hold the table", "full prepayment"]),
+        "payment": rnd.choice([["card", "SI wallet"], ["card", "SI wallet", "cash"], ["cash only"], ["card", "SI wallet"], ["card", "SI wallet", "cash"]]),
         "service_charge_pct": 10,
         "reply_seconds": rnd.choice([1.5, 2.5, 4, 7]),
     }

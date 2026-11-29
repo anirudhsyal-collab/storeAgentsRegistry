@@ -229,3 +229,4 @@
 7. Saved run's rule now reads "Vegetarian, Indian first", matching what its agent did. Tests 133 pass.
 8. When nothing fits, the deal reads "Nothing booked: every place broke a rule" and What it means counts all as lost (live run proved it: Japanese only, none fit).
 9. Minors: agent card shows wallet after booking and the limit in local money; revisiting the conversation shows every thread complete; a fresh live result plays on.
+10. Simulated terms friendlier: about half of restaurants now pass table, payment and deposit (was about a third), so a live run usually books; two live runs before this booked nothing. Cuisine names capitalised.
