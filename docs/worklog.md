@@ -198,3 +198,4 @@
 4. Sign-in screen: "Sign in with Google" as the main button; passcode kept below for guests.
 5. Sign-in story updated to the personal-agent product.
 6. Off until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set in Vercel. Tests 130 pass.
+7. Google keys set in Vercel Production from .env (unprinted); redeployed to switch sign-in on.
