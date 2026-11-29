@@ -79,6 +79,27 @@
   .ttabs{display:flex;flex-wrap:wrap;gap:6px;padding:14px 16px 12px;border-bottom:1px solid var(--line)}
   .ttabs .lbl{width:100%;font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:2px}
   .ttabs .chip{cursor:pointer} .ttabs .chip[aria-current="true"]{outline:1px solid var(--accent);outline-offset:1px}
+  .hint{position:fixed;left:50%;bottom:96px;transform:translate(-50%,12px);z-index:900;max-width:min(560px,calc(100% - 32px));background:rgba(12,15,26,.96);
+    border:1px solid var(--line-2);border-radius:14px;padding:12px 16px;font-size:13.5px;color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease)}
+  .hint.on{opacity:1;transform:translate(-50%,0)} .hint b{color:var(--accent);font-weight:500}
+  .explain{margin-top:22px;border:1px solid var(--line-2);border-radius:14px;padding:16px;background:linear-gradient(160deg,rgba(142,166,255,.07),transparent 70%)}
+  .explain .ex{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink)}
+  .explain .ex:first-of-type{border-top:0} .explain .ex .n{font:500 11px var(--mono);color:var(--ink-3);padding-top:2px} .explain .ex small{display:block;color:var(--ink-3);font-size:12px;margin-top:2px}
+  .chip.live::before{animation:pulse 1.1s infinite}
+  .livebar{display:flex;align-items:center;gap:10px;width:100%;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin-bottom:4px}
+  .livebar .beat{width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 0 rgba(120,160,255,.6);animation:beat 1.4s infinite}
+  .livebar.over .beat{background:var(--green);animation:none}
+  @keyframes beat{0%{box-shadow:0 0 0 0 rgba(120,160,255,.55)}100%{box-shadow:0 0 0 9px rgba(120,160,255,0)}}
+  .lost{margin-top:34px}
+  .lost .h2{font-weight:300;font-size:clamp(26px,2.4vw,34px);margin:10px 0 6px} .lost .h2 em{font-family:var(--serif);font-style:italic;color:var(--red)}
+  .lost .sub{color:var(--ink-2);font-size:15px;max-width:70ch;margin:0 0 18px}
+  .lostrow{border:1px solid var(--line);border-left:3px solid var(--red);border-radius:12px;padding:16px 18px;margin-top:12px;background:linear-gradient(90deg,rgba(255,107,107,.05),transparent 40%)}
+  .lostrow .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;justify-content:space-between}
+  .lostrow .nm b{font-weight:500;font-size:16.5px;cursor:pointer} .lostrow .nm b:hover{color:var(--accent)}
+  .lostrow .nm .pp{font-family:var(--serif);font-style:italic;color:var(--accent);font-size:14px;margin-left:8px}
+  .lostrow .on{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--red)}
+  .lostrow q{display:block;margin:10px 0 0;color:var(--ink-2);font-size:14px;line-height:1.55}
+  .lostrow .fix{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink)} .lostrow .fix span{color:var(--green);font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;margin-right:8px}
   .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
   .hello .pre{font-size:clamp(18px,1.7vw,23px);font-weight:300;color:var(--ink-2);margin:14px 0 -4px}
   .boxlbl{background:rgba(7,9,15,.82)!important;border:1px solid #8ea6ff!important;color:var(--ink)!important;border-radius:99px!important;padding:5px 12px!important;font:500 12px var(--sans)!important}
@@ -87,7 +108,7 @@
   .mandate small{display:block;margin-top:6px;font-size:11.5px;color:var(--ink-3)}
   .idc .lim{display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
   .idc .lim+.lim{margin-top:0;border-top:0;padding-top:4px}
-  .idc .lim b{font-weight:400;color:var(--ink)}
+  .idc .lim b{font-weight:600;color:var(--ink)}
   .flash{animation:flash .7s var(--ease)} @keyframes flash{0%{background:rgba(142,166,255,.25)}100%{background:transparent}}
   .story{margin-top:26px}
 
@@ -309,6 +330,10 @@
     .steps{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
     .nl{width:104px} .nl i{display:none} .nl b{font-size:11.5px} .player span{display:none}
     .app{height:auto;min-height:100vh} .stage{grid-template-columns:minmax(0,1fr)} .top{padding:0 12px;gap:10px} .who .tag,#who{display:none}
+    .idc.compact:not(.open)>:not(.row){display:none} .idc.compact .row{cursor:pointer}
+    .idc.compact .row::after{content:"Show";margin-left:auto;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+    .idc.compact.open .row::after{content:"Hide"}
+    .explain .ex small{display:none} .explain .ex{padding:7px 0}
     .side{border-right:0;border-bottom:1px solid var(--line);padding:22px 16px 28px}
     .scene{min-height:70vh} .pane{position:relative;display:none;padding:22px 16px 40px;overflow:visible} .pane.on{display:block}
     #mapPane{height:78vh;overflow:hidden} .feed{width:100%;top:auto;height:55%;border-left:0;border-top:1px solid var(--line);transform:translateY(100%)}
@@ -417,7 +442,7 @@
       rules: [ME.objective, ME.style.price, ME.style.talk, `Pays alone up to ${ME.limit} SI coins`], by: `Drafted from your changes · this run used ${OWNER}'s passport` };
   };
   const idCard = (full) => { const m = mandate(), nm = edited() ? VIEWER : OWNER;
-    return `<div class="idc" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
+    return `<div class="idc ${full ? "" : "compact"}" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
       <div class="ps">${esc(ME.persona)} · one agent for everything you buy</div></div></div>
       <div class="lbl">Its brief · what it is told to do</div><div class="mandate">${esc(m.text)}<small>${esc(m.by)}</small></div>
       <div class="lbl">Its personality</div><div class="trait">${esc([ME.style.price, ME.style.pace, ME.style.new].join(" · "))}</div>
@@ -427,6 +452,7 @@
       <div class="lim"><span>Wallet</span><b>${ME.wallet.toLocaleString()} SI coins</b></div>
       <div class="lim"><span>Pays alone up to</span><b>${ME.limit} SI coins</b></div>
       ${full ? `<div class="lim"><span>Reaches you on</span><b>${esc(ME.contact)}</b></div>` : ""}</div>`; };
+  document.addEventListener("click", (e) => { const r = e.target.closest(".idc.compact .row"); if (r && innerWidth < 900) r.parentElement.classList.toggle("open"); });
   const refreshId = () => { const el = $("#idc"); if (!el) return; el.outerHTML = idCard(cur === 1); $("#idc").classList.add("flash"); };
 
   /* ============ scenes ============ */
@@ -456,6 +482,13 @@
     }
     auto = false; showPlayer(); }
   const stop = () => { auto = false; ptok++; showPlayer(); };
+  let hintT = 0;
+  const hint = (html) => { let h = $("#hint"); if (!h) { document.body.insertAdjacentHTML("beforeend", `<div class="hint" id="hint" role="status"></div>`); h = $("#hint"); }
+    h.innerHTML = html; h.classList.add("on"); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove("on"), 3800); };
+  // during the guided run (or before a viewer has finished it) the agent's settings are an example, not a form
+  const locked = () => auto || !WALKED;
+  const lockedHint = () => hint(auto ? `The run keeps playing. <b>You can change the agent after the guided run</b>, or press Pause first.`
+    : `This is ${esc(OWNER)}'s agent, shown as an example. <b>You can set up and change your own once the guided run is done.</b>`);
   const jump = (n) => auto ? play(n) : go(n);
   function showPlayer() { const last = cur === SCENES.length - 1;  // the last scene's one action is "Back to the start"
     $("#player").classList.toggle("on", cur > 0); $("#pPlay").textContent = auto ? "Pause" : "Play";
@@ -464,7 +497,7 @@
   $("#pPlay").onclick = () => auto ? stop() : play(cur >= SCENES.length - 1 ? 1 : cur);
   $("#pBack").onclick = () => jump(cur - 1 < 1 ? 1 : cur - 1);
   $("#pNext").onclick = () => jump(Math.min(cur + 1, SCENES.length - 1));
-  document.addEventListener("click", (e) => { if (e.target.closest("[data-play]")) { played.clear(); flown = false; speed = 1; return play(1); }  // a replay plays live again, never pre-finished
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-play]")) { played.clear(); flown = false; speed = 1; sstep = 0; return play(1); }  // a replay plays live again, never pre-finished
     const g = e.target.closest("[data-go]"); if (!g) return; const n = +g.dataset.go; n === 0 ? (stop(), go(0)) : jump(n); });
   document.addEventListener("keydown", (e) => { if (e.target.closest("input")) return;
     if (e.key === "Escape") closeDrawer(); if (e.key === "ArrowRight") jump(Math.min(cur + 1, SCENES.length - 1)); if (e.key === "ArrowLeft") jump(Math.max(cur - 1, 0));
@@ -634,6 +667,7 @@
   }
   $("#setupPane").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
+    if (locked() && b.id !== "snext") return lockedHint();
     if (b.dataset.persona) { if (b.dataset.persona === ME.persona) return; personaNote = { persona: ME.persona, objective: ME.objective, style: { ...ME.style } };
       ME.persona = b.dataset.persona; const d = PERSONAS[ME.persona]; ME.objective = d.objective; ME.style = { ...d.style }; }
     else if (b.hasAttribute("data-undo-persona")) { Object.assign(ME, personaNote); personaNote = null; }
@@ -642,12 +676,12 @@
     else if (b.dataset.obj) ME.objective = b.dataset.obj;
     else if (b.dataset.contact) ME.contact = b.dataset.contact;
     else if (b.id === "addCoins") ME.wallet += 500;
-    else if (b.id === "snext") { if (auto) stop(); sstep++; personaNote = null; }
+    else if (b.id === "snext") { if (auto) return; sstep++; personaNote = null; }  // while playing, the run advances itself
     else if (b.dataset.edit) sstep = +b.dataset.edit;
     else return;
     keep(); PANES[1](); if (b.id === "snext" || b.dataset.edit) SIDES[1](); else refreshId();
   });
-  $("#setupPane").addEventListener("input", (e) => { if (e.target.id !== "lim") return; ME.limit = +e.target.value; $("#limN").textContent = ME.limit; keep(); refreshId(); });
+  $("#setupPane").addEventListener("input", (e) => { if (e.target.id !== "lim") return; if (locked()) { e.target.value = ME.limit; return lockedHint(); } ME.limit = +e.target.value; $("#limN").textContent = ME.limit; keep(); refreshId(); });
 
   /* ============ map: where and what, then the live scan ============ */
   const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([12, 100], 3);
@@ -726,8 +760,13 @@
   /* ---------- 3 the scan: sweep from home; each business is born as an agent with a personality ---------- */
   const bearing = (lat, lng) => { const [hy, hx] = talk.home; const dx = (lng - hx) * Math.cos(hy * Math.PI / 180), dy = lat - hy; return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; };
   const order = [...shops].sort((a, b) => bearing(a.place.lat, a.place.lng) - bearing(b.place.lat, b.place.lng));
-  SIDES[3] = () => side(`${idCard(false)}${story("03 · The scan", `Every business becomes an <em>agent</em>`, `Your agent sweeps the box and reads every business from public sources. Each one gets its own agent, with a personality written from its reviews.`)}
-      <div class="key"><span class="chip ok">read</span> Google, reviews, websites <span class="chip sim">simulated</span> tables, deposits, payment, price stance</div>
+  SIDES[3] = () => side(`${story("03 · The scan", `Every business becomes an <em>agent</em>`, `Your agent sweeps the box and reads every business from public sources. Each one gets its own agent, with a personality written from its reviews.`)}
+      <div class="explain"><div class="eyebrow">Scanning for business agents · and checking their configuration</div>
+        <div class="ex"><span class="n">01</span><span>Find every restaurant in the box<small>From Google: listing, rating, price range, opening hours</small></span><span class="chip ok">real</span></div>
+        <div class="ex"><span class="n">02</span><span>Look for each one's own agent<small>None of them runs one today, so there is nothing to talk to yet</small></span><span class="chip warn">none found</span></div>
+        <div class="ex"><span class="n">03</span><span>Create its agent on the fly<small>Its configuration is written from its reviews and website: personality, tone, how it prices</small></span><span class="chip info">created</span></div>
+        <div class="ex"><span class="n">04</span><span>Give it the business's terms<small>Tables, deposits, payment and price stance are simulated until the business sets its own</small></span><span class="chip sim">simulated</span></div></div>
+      <div style="margin-top:22px">${idCard(false)}</div>
       <div class="cta" id="scanCta">${played.has(3) && !liveOn ? `<button class="btn primary" data-go="4">Send my agent to discover</button>` : ""}</div>`);
   const fitScan = (bb) => map.fitBounds(bb, innerWidth < 900 ? { paddingTopLeft: [20, 20], paddingBottomRight: [20, $("#mapPane").clientHeight * .38 + 20] } : { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] });
   const lcounts = (f, r, w, l) => `<div class="counts"><div><b>${f}</b><span>Found</span></div><div><b>${r}</b><span>Reviews read</span></div><div><b>${w}</b><span>Websites</span></div><div><b>${l}</b><span>Top 100 locally</span></div></div>`;
@@ -736,6 +775,7 @@
   document.addEventListener("click", (e) => { const b = e.target.closest("#feedT"); if (!b) return; const tall = $("#feed").classList.toggle("tall"); b.dataset.n = b.dataset.n || b.textContent; b.textContent = tall ? "Show the map" : b.dataset.n; });
   let liveOn = false;
   async function liveRun() {
+    if (!WALKED) return lockedHint();
     if (!boxNote()) return;
     if (auto) stop();
     const b = boxLayer.getBounds(), box = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()];
@@ -886,8 +926,10 @@
     // every conversation is one tap away: a pill per restaurant, coloured by where its conversation stands
     const tabState = (t) => { const st = state[t.id]; return st.done ? (winner && winner.id === t.id ? ["ok", "Booked"] : ["bad", "Lost"]) : st.n ? ["info", "Talking"] : ["plain", "Waiting"]; };
     const drawTabs = () => { const el = $("#ttabs"); if (!el) return;
-      el.innerHTML = `<div class="lbl">All ${talked.length} conversations · tap one to read it</div>` + talked.map((t) => { const [k, w] = tabState(t);
-        return `<button class="chip ${k}" data-node="${t.id}" aria-current="${t.id === focusId}" title="${w}">${esc(short(t.name))} · ${w}</button>`; }).join(""); };
+      const live = talked.filter((t) => state[t.id].n && !state[t.id].done).length, msgs = talked.reduce((a, t) => a + state[t.id].n, 0), over = talked.every((t) => state[t.id].done);
+      el.innerHTML = `<div class="livebar ${over ? "over" : ""}"><span class="beat"></span>${over ? `All ${talked.length} conversations finished · ${msgs} messages` : `Live · ${live} of ${talked.length} talking now · ${msgs} message${msgs === 1 ? "" : "s"} so far`}</div>
+        <div class="lbl">Tap a restaurant to read its conversation</div>` + talked.map((t) => { const [k, w] = tabState(t);
+        return `<button class="chip ${k} ${w === "Talking" ? "live" : ""}" data-node="${t.id}" aria-current="${t.id === focusId}" title="${w}">${esc(short(t.name))} · ${w}</button>`; }).join(""); };
     const follow = () => { const f = $("#follow"); if (!f) return; const d = talked.filter((t) => state[t.id].done).length;
       f.innerHTML = `${d} of ${talked.length} finished · ${pinned ? `following ${esc(short(tById[focusId].name))}<button id="unpin">Follow live</button>` : "following the live conversation · tap a restaurant to stay on it"}`; };
     const focus = (id) => { focusId = id; busy = false; const t = tById[id], i = idx(id), st = state[id], a = ag(id); follow();
@@ -956,19 +998,32 @@
           <div class="quiet" style="margin-top:6px">for two · ${esc(sw ? alt.x.table.v : last.table_time || "")} · deposit ${esc((sw ? alt.x.deposit.v : last.deposit) || "none")} · paid by SI wallet · plus 10% service, ${money(spent)} all-in</div>
           <div class="chips">${sw ? `<span class="chip warn">table at ${esc(alt.x.table.v)}</span>${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">card and wallet</span>` : `${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for 2 at ${esc(TIME)}</span><span class="chip ok">not cash-only</span><span class="chip ok">no full prepayment</span>`}</div></div>
           <div class="wal"><span>Wallet after</span><b>${(ME.wallet - coins(spent)).toLocaleString()} SI coins</b><span>${coins(spent)} coins paid${RATE && CUR !== "USD" ? `, about ${money(spent)}` : ""} · demo money</span></div></div></div>` : ""}
+      ${lostBlock(b)}
       ${alt && winner ? `<div class="askc ${choice ? "settled" : ""}"><div class="mono" style="color:${choice ? "var(--ink-3)" : "var(--amber)"}">${choice ? "You answered" : "Your agent asks you"}</div>
         <p class="q">${esc(short(alt.t.name))} is rated ${byId[alt.t.id].place.rating}★ against ${byId[winner.id].place.rating}★. But it only has <b>${esc(alt.x.table.v)}</b>, not ${esc(TIME)}, and costs <b>${money(allIn(alt.x.price.n))} all-in</b>${allIn(alt.x.price.n) > P.auto_approve ? `, over your ${money(P.auto_approve)} limit` : ""}. Switch the booking?</p>
         <div class="cta">${choice ? `<button class="btn done">✓ ${choice === "switch" ? `Switched to ${esc(short(alt.t.name))}` : `Kept ${esc(short(winner.name))}`}</button><button class="btn ghost sm" data-choice="undo">Undo</button>`
           : `<button class="btn primary" data-choice="switch">Approve the switch</button><button class="btn ghost" data-choice="keep">Keep ${esc(short(winner.name))}</button>`}</div>
         <p class="quiet" style="margin-top:12px">Your agent asks only when a choice bends a must-have or goes over your limit. The numbers are from its conversation with ${esc(short(alt.t.name))}.</p></div>` : ""}
-      <div class="eyebrow" style="margin-top:34px">Why the other ${talked.length - 1} lost the table · in their agents' own words</div>
-      ${talked.filter((t) => t !== b).map((t) => { const on = lostOn(t), o = otherWhy(t);
-        const re = on[0] === "cash only" ? /cash/i : on[0] === "full prepayment" ? /prepay/i : on[0] ? new RegExp(`${HOUR}:\\d\\d|no table|don't have|can't do ${HOUR}|fully booked`, "i") : null;
-        const q = re ? (t.log.filter((l) => l.from === "shop").find((l) => re.test(l.text)) || {}).text : null;
-        return `<div class="lr"><div><b data-shop="${t.id}">${esc(t.name)}</b><span class="pp">${esc(ag(t.id).persona)}</span>${q ? `<q>${esc(q)}</q>` : o ? `<q>${esc(o.why_not)}</q>` : ""}</div>
-          <div class="chips">${t === winner ? `<span class="chip info">kept as backup</span>` : (on.length ? on : [o?.lost_because || "not picked"]).map((x) => `<span class="chip bad">${esc(x)}</span>`).join("")}</div></div>`; }).join("")}</div>`;
+</div>`;
     if (b) setPins((id) => "in " + (id === b.id ? "win" : gById[id].first ? "drop" : "pass"));
   };
+  // what would have won the booking, for each way a restaurant lost it
+  const FIX = { "cash only": "Take card or SI wallet. A cash-only answer ends the conversation.", "full prepayment": "Drop full prepayment, or hold the table with a small deposit.",
+    price: "Let its agent offer a set price inside the diner's limit.", table: "Offer the asked time, or let its agent propose the closest slot." };
+  const fixFor = (x) => FIX[x] || (/table/i.test(x) ? FIX.table : /price|budget|limit|cost/i.test(x) ? FIX.price : "Give its agent clear terms and room to match the ask.");
+  function lostBlock(b) {
+    const rows = talked.filter((t) => t !== b);
+    return `<div class="lost"><div class="eyebrow" style="color:var(--red)">The real story · who lost, and why</div>
+      <h2 class="h2">${rows.length} restaurants <em>lost</em> this booking</h2>
+      <p class="sub">Each was asked the same things and each answered. Here is exactly what cost each one the table, in its own agent's words, and what would have won it.</p>
+      ${rows.map((t) => { const on = lostOn(t), o = otherWhy(t), why = on.length ? on : [o?.lost_because || "not picked"];
+        const re = on[0] === "cash only" ? /cash/i : on[0] === "full prepayment" ? /prepay/i : on[0] ? new RegExp(`${HOUR}:\\d\\d|no table|don't have|can't do ${HOUR}|fully booked`, "i") : null;
+        const q = re ? (t.log.filter((l) => l.from === "shop").find((l) => re.test(l.text)) || {}).text : null;
+        return `<div class="lostrow"><div class="top"><div class="nm"><b data-shop="${t.id}">${esc(t.name)}</b><span class="pp">${esc(ag(t.id).persona)}</span></div>
+            <div class="chips"><span class="on">Lost on</span>${why.map((x) => `<span class="chip bad">${esc(x)}</span>`).join("")}</div></div>
+          ${q ? `<q>${esc(q)}</q>` : o ? `<q>${esc(o.why_not)}</q>` : ""}
+          <div class="fix"><span>Would have won it</span>${esc(fixFor(why[0]))}</div></div>`; }).join("")}</div>`;
+  }
   $("#dealPane").addEventListener("click", (e) => { const c = e.target.closest("[data-choice]"); if (!c) return;
     choice = c.dataset.choice === "undo" ? null : c.dataset.choice; PANES[6](); SIDES[6](); });
 

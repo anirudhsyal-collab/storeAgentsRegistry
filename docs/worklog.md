@@ -199,3 +199,13 @@
 5. Sign-in story updated to the personal-agent product.
 6. Off until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set in Vercel. Tests 130 pass.
 7. Google keys set in Vercel Production from .env (unprinted); redeployed to switch sign-in on.
+
+## 2026-11-30 — Guided run never stalls; scan explains itself; live talks; losses lead the deal
+1. During the guided run, Change and every setup control show a hint; nothing pauses except Pause.
+2. Before a viewer finishes the run, editing and live runs show "set up your own once the guided run is done".
+3. "Play the run" restarts the setup steps too, so a replay streams every scene.
+4. Wallet and limit values are bold.
+5. The scan scene leads with "Scanning for business agents · and checking their configuration", four steps with state pills.
+6. The conversation panel shows a live strip (talking now, messages so far) and pulsing Talking pills.
+7. The deal page leads with "5 restaurants lost this booking": each loss, its agent's words, and what would have won it.
+8. Phones: from scene 2 the agent card is one tappable line (500 px to 92 px). Tests 130 pass; walks 0 errors.
