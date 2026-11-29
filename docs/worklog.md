@@ -289,3 +289,10 @@
 6. Live run, table for four (Koramangala, Indian): ALL PASSED; booked Aahaar Andhra at INR 386 for four, losses read "no table for four".
 7. Switch card walked with a live-shaped result: Approve, Undo and Keep each did their job at 1440 and 402; no errors.
 8. Safari's engine (WebKit 18) at iPhone size on production: all 7 steps open at the top, bar fixed, map sharp (zoom 15), Show more works, no errors.
+
+## 2026-11-30 — Simple to walk, with stage motion
+1. Loss label read from the facts: a broken rule, then a higher price than the winner, then a lower rating; the model's word only if none.
+2. Each step says one line ("Each one drops at the first check it fails"); long reasoning folds to three lines with Show more on every screen.
+3. Each chapter has its own light: blue for the scan, amber for discovery, violet for the talks, green for the deal, red for the rejections; it shifts over 1.4 s.
+4. Steps arrive: the story lines rise in sequence, the pane lifts in, loss cards and rejection groups cascade, the booking lands with a green glow.
+5. Hero numbers count up on first view; a progress line under the header fills step by step. All motion is off under reduced motion.

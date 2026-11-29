@@ -40,6 +40,23 @@
   .scene{position:relative;min-height:0;overflow:hidden}
   .pane{position:absolute;inset:0;overflow-y:auto;padding:30px 34px 110px;opacity:0;pointer-events:none;transition:opacity .32s var(--ease)}
   .pane.on{opacity:1;pointer-events:auto}
+  /* stage motion: a chapter wash that shifts with the story, steps that arrive, numbers that count */
+  @property --wash-1{syntax:"<color>";inherits:true;initial-value:rgba(111,147,255,.16)}
+  @property --wash-2{syntax:"<color>";inherits:true;initial-value:rgba(150,110,255,.10)}
+  .stage{transition:--wash-1 1.4s var(--ease),--wash-2 1.4s var(--ease)}
+  .stage[data-scene="2"],.stage[data-scene="3"]{--wash-1:rgba(90,170,255,.18);--wash-2:rgba(90,200,255,.08)}
+  .stage[data-scene="4"]{--wash-1:rgba(255,190,90,.12);--wash-2:rgba(142,166,255,.10)}
+  .stage[data-scene="5"]{--wash-1:rgba(150,120,255,.20);--wash-2:rgba(90,170,255,.10)}
+  .stage[data-scene="6"]{--wash-1:rgba(82,201,143,.18);--wash-2:rgba(142,166,255,.08)}
+  .stage[data-scene="7"]{--wash-1:rgba(242,114,106,.16);--wash-2:rgba(255,190,90,.08)}
+  .scene::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 50% at 85% 0%,var(--wash-1),transparent 70%),radial-gradient(50% 45% at 10% 100%,var(--wash-2),transparent 70%)}
+  .pane.on:not(#mapPane){animation:enter .6s var(--ease) both} @keyframes enter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .story>*{animation:rise .65s var(--ease) both} .story>:nth-child(2){animation-delay:.07s} .story>:nth-child(3){animation-delay:.14s} .story>:nth-child(4){animation-delay:.21s} .story>:nth-child(5){animation-delay:.28s}
+  .lostrow,.stg,.lr{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0) * 90ms + .15s)}
+  .ticket{animation:rise .55s var(--ease) both,landed 2.2s var(--ease) .3s both}
+  @keyframes landed{0%{box-shadow:0 0 0 0 rgba(82,201,143,.55)}60%{box-shadow:0 0 0 14px rgba(82,201,143,0)}100%{box-shadow:0 0 40px -10px rgba(82,201,143,.35)}}
+  header.top::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:var(--prog,0%);background:linear-gradient(90deg,var(--accent),#b9c8ff);box-shadow:0 0 12px var(--accent-glow);transition:width .9s var(--ease)}
+  header.top{position:relative} .st[aria-current="true"]{transition:background .4s var(--ease),color .4s}
   #mapPane{padding:0;overflow:hidden}
   #map{position:absolute;inset:0}
   .h-hero{font-size:clamp(30px,2.6vw,40px)}
@@ -397,7 +414,7 @@
   @media (min-width:901px) and (max-width:1480px){ .who .tag{display:none} .brand .long{display:none} .brand .short{display:inline} }
   @media (min-width:901px) and (max-width:1180px){ .steps .st .lg{display:none} .steps .st .sh{display:inline} }
   /* long words fold on a phone: first lines, then Show more */
-  .clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden} .lostrow q.clamp{-webkit-line-clamp:3}
+  .clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden} .lostrow q.clamp{-webkit-line-clamp:3}
   .showmore{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:40px;color:var(--accent);font-size:14px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -538,6 +555,19 @@
   function steps() {
     $("#steps").innerHTML = SCENES.slice(1).map(([t], i) => `<button class="st ${i + 1 < cur ? "done" : ""}" data-go="${i + 1}" aria-current="${i + 1 === cur}"><i>${i + 1 < cur ? "✓" : String(i + 1).padStart(2, "0")}</i><span class="lg">${t}</span><span class="sh">${SHORT[i]}</span></button>`).join("");
   }
+  const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function countUp(root) {  // hero numbers count up on first view; the words around them stay put
+    if (STILL || !root) return;
+    root.querySelectorAll(".stats b, .stg .big, .ticket .price, .wal b").forEach((el) => {
+      if (el.dataset.counted) return; el.dataset.counted = 1;
+      const node = [...el.childNodes].find((x) => x.nodeType === 3 && /\d/.test(x.textContent)); if (!node) return;
+      const m = node.textContent.match(/^(\D*)([\d,]+)([\s\S]*)$/); if (!m) return;
+      const to = +m[2].replace(/,/g, ""); if (!to) return;
+      const t0 = performance.now(), d = 1100, comma = m[2].includes(",");
+      const tick = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3), v = Math.round(to * e);
+        node.textContent = m[1] + (comma ? v.toLocaleString() : v) + m[3]; if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); });
+  }
   function go(n) {
     if (n < 0 || n >= SCENES.length) return Promise.resolve();
     cur = n; $(".stage").dataset.scene = n; reached = Math.max(reached, n); steps(); closeDrawer(); showPlayer(); seenScenes.add(n);
@@ -548,7 +578,10 @@
     $("#feed").classList.toggle("on", n === 3); $("#drawBtn").style.display = n === 2 ? "" : "none";
     SIDES[n](); const done = Promise.resolve(n === 1 && auto ? setupAuto() : PANES[n]?.());
     if (SCENES[n][1] === "mapPane") setTimeout(() => map.invalidateSize(), 60);
-    $(".side").scrollTop = 0; if (matchMedia("(max-width:900px)").matches) window.scrollTo(0, 0); return done;
+    $(".side").scrollTop = 0; if (matchMedia("(max-width:900px)").matches) window.scrollTo(0, 0);
+    document.documentElement.style.setProperty("--prog", `${n / (SCENES.length - 1) * 100}%`);
+    countUp($("#side")); Promise.resolve(done).then(() => countUp($(".pane.on")));
+    return done;
   }
   /* the run plays itself at reading pace; any manual step keeps playing from there */
   let auto = false, ptok = 0;
@@ -584,8 +617,7 @@
     if (e.key === " " && cur > 0) { e.preventDefault(); $("#pPlay").click(); } });
   const PHONE = () => matchMedia("(max-width:900px)").matches;
   function fold(root) {  // on a phone, long words show their first lines and a Show more
-    if (!PHONE()) return;
-    root.querySelectorAll(".story .lede, .lostrow q").forEach((el) => {
+    root.querySelectorAll(PHONE() ? ".story .lede, .lostrow q" : ".story .lede").forEach((el) => {  // a story is one glance everywhere
       if (el.dataset.folded || !el.offsetParent) return; el.dataset.folded = 1; el.classList.add("clamp");
       if (el.scrollHeight <= el.clientHeight + 2) { el.classList.remove("clamp"); return; }
       const b = document.createElement("button"); b.className = "showmore"; b.textContent = "Show more";
@@ -643,6 +675,12 @@
     if (x.payment.ok === false) out.push("cash only"); if (x.deposit.ok === false) out.push("full prepayment");
     if (x.table.ok === false) out.push(`no ${TIME} table`); return out; };
   const otherWhy = (t) => (dec.others || []).find((o) => sameShop(o.name, t.name));
+  // why a place lost, from the facts first: a broken rule, then a higher price, then a lower rating; the model's word only if none
+  const lossReason = (t) => { const on = lostOn(t); if (on.length) return on;
+    const w = winner && T[winner.id], x = T[t.id], wp = winner?.last?.price_for_party, xp = x?.price?.n;
+    if (w && wp != null && xp != null && xp > wp) return ["price"];
+    if (winner && (byId[t.id]?.place.rating || 0) < (byId[winner.id]?.place.rating || 0)) return ["rated lower"];
+    return [otherWhy(t)?.lost_because || "a better match won"]; };
 
   /* ---------- a restaurant's full record ---------- */
   function shopDrawer(id) {
@@ -702,7 +740,7 @@
       <div class="lbl">Its brief · what it is told to do</div><div class="mandate">${esc(P.mandate)}</div>
       <div class="lbl">Its personality</div><div class="trait">${esc([P.style?.price, P.style?.pace, P.style?.new].filter(Boolean).join(" · "))}</div>
       <div class="lbl">Its tone with businesses</div><div class="trait">${esc(P.style?.talk || "")}</div></div>
-      ${story("Agent Protocol Optimization", "Why your business will not work with <em>agents</em>", `A personal agent shops for a real person, from public data alone. It won't guess: a business that doesn't state what the agent checks is rejected. Watch it shop, see why it rejects each business and what that business lacks, then fix it with us.`)}
+      ${story("Agent Protocol Optimization", "Why your business will not work with <em>agents</em>", `My agent shops from public data. What it can't confirm, it rejects.`)}
       <div class="eyebrow" style="margin-top:26px">The guided run · ${WALK.length} steps, about two minutes</div>
       <div class="walk">${WALK.map(([t, d], i) => { const [k, w] = walkState(i);
         return `<button class="wk ${k === "info" ? "now" : ""}" data-go="${i + 1}"><span class="n">${String(i + 1).padStart(2, "0")}</span><span><span class="t">${t}</span><span class="d">${esc(d)}</span></span><span class="chip ${k}">${w}</span></button>`; }).join("")}</div>`);
@@ -724,7 +762,7 @@
   const SETUP = ["Who you are", "What you love", "How you shop", "What it's for", "Money and reach"];
   let sstep = 0, personaNote = null;
   SIDES[1] = () => side(`${idCard(true)}${story(IS_OWNER || mine ? "01 · Your agent" : `01 · ${esc(OWNER)}'s agent`, IS_OWNER || mine ? `Make it <em>yours</em>` : `${esc(OWNER)}'s <em>passport</em>`,
-      IS_OWNER || mine ? `One agent buys everything for you. What you tell it here is its passport: it shops only inside these lines.` : `This is how ${esc(OWNER)} set up the agent for this run. Change anything to see how your own agent would read.`,
+      IS_OWNER || mine ? `Its passport. It shops only inside these lines.` : `How ${esc(OWNER)} set it up. Change anything.`,
       sstep >= SETUP.length ? `<button class="btn primary" data-go="2">Next: where and what</button>` : "")}`);
   const summary = (i) => [ME.persona, Object.values(ME.loves).flat().join(", ") || "nothing yet", Object.values(ME.style).join(" · "), ME.objective, `${ME.wallet} SI coins · up to ${ME.limit} alone · never ${ME.breakers.join(" or ") || "nothing"} · ${ME.contact}`][i];
   PANES[1] = () => {
@@ -829,9 +867,9 @@
 
   const cuisines = () => (ME.loves.Food || []).filter((x) => !/street|vegetarian|vegan/i.test(x)).join(" or ") || "any cuisine";
   const vegMe = () => (ME.loves.Food || []).some((x) => /vegetarian|vegan/i.test(x));
-  SIDES[2] = () => side(`${story("02 · Where and what", `Dinner, <em>anywhere</em>`, `Search a neighbourhood anywhere in the world, or drag a box on the map. Prices follow the place.`)}
+  SIDES[2] = () => side(`${story("02 · Where and what", `Dinner, <em>anywhere</em>`, `Pick a place. Prices follow it.`)}
       <div class="buy"><span class="mono">What should it buy?</span><div><button class="pick" aria-pressed="true">Dinner out</button>${["Groceries", "Gadgets", "Movie tickets", "Travel"].map((x) => `<button class="pick" disabled title="Being built">${x}</button>`).join("")}</div>
-        <p class="quiet">Only dinner for now; the other categories are being built. Your agent already keeps what you love in each.</p></div>
+</div>
       <div class="where"><input id="placeQ" placeholder="Search a neighbourhood and city" value="${esc(PLAN.area)}" aria-label="Where">
         <span class="mono">When</span><div>${["Tonight", "Friday", "Saturday"].map((x) => `<button class="pick" data-plan="day|${x}" aria-pressed="${PLAN.day === x}">${x}</button>`).join("")}</div>
           <div class="times">${["7 pm", "8 pm", "9 pm"].map((x) => `<button class="pick" data-plan="time|${x}" aria-pressed="${PLAN.time === x}">${x}</button>`).join("")}</div>
@@ -864,7 +902,7 @@
   /* ---------- 3 the scan: sweep from home; each business is born as an agent with a personality ---------- */
   const bearing = (lat, lng) => { const [hy, hx] = talk.home; const dx = (lng - hx) * Math.cos(hy * Math.PI / 180), dy = lat - hy; return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; };
   const order = [...shops].sort((a, b) => bearing(a.place.lat, a.place.lng) - bearing(b.place.lat, b.place.lng));
-  SIDES[3] = () => side(`${story("03 · The scan", `Every business becomes an <em>agent</em>`, `Your agent sweeps the box and reads every business from public sources. Each one gets its own agent, with a personality written from its reviews.`)}
+  SIDES[3] = () => side(`${story("03 · The scan", `Every business becomes an <em>agent</em>`, `Read from public data. Each one gets an agent of its own.`)}
       <div class="explain"><div class="eyebrow">Scanning for business agents · and checking their configuration</div>
         <div class="ex"><span class="n">01</span><span>Find every restaurant in the box<small>From Google: listing, rating, price range, opening hours</small></span><span class="chip ok">real</span></div>
         <div class="ex"><span class="n">02</span><span>Look for each one's own agent<small>None of them runs one today, so there is nothing to talk to yet</small></span><span class="chip warn">none found</span></div>
@@ -959,7 +997,7 @@
 
   /* ============ 4 discovery: five checks in order, every drop with its reason ============ */
   const PARTS = [["agent_ready", "Agent-ready", 1], ["rating", "Rating", .78], ["price_fit", "Price fit", .58], ["cuisine", "Your cuisine", .4], ["distance", "Close to home", .24]];
-  SIDES[4] = () => side(`${idCard(false)}${story("04 · Discovery", `${gated.length} read. <em>${passed.length}</em> fit.`, `Your agent checks every business against your passport, in order. Each drops at the first check it fails, and you see exactly why. Tap any name for everything it read.`,
+  SIDES[4] = () => side(`${idCard(false)}${story("04 · Discovery", `${gated.length} read. <em>${passed.length}</em> fit.`, `Each one drops at the first check it fails.`,
       `<button class="btn primary" data-go="5">Talk to the top ${talked.length}</button>`)}`);
   PANES[4] = async () => {
     let left = gated.slice();
@@ -994,7 +1032,7 @@
 
   /* ============ 5 the conversation: a live web of agents ============ */
   let talkRun = 0, focusId = talked[0]?.id, speed = 1;
-  SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Your agent asks each restaurant's agent the same things: a table at ${esc(TIME)}${VEG ? ", vegetarian" : ""}, the price ${FORP}, deposit and payment. Then it pushes on price, politely and firmly, the way you shop. Each restaurant's agent answers in its own personality.`,
+  SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Same questions to every agent. Each answers in its own voice.`,
       `<button class="btn primary" data-go="6">See the deal</button>`)}`);
   PANES[5] = async () => {
     if (!talked.length) { $("#talkPane").innerHTML = `<div class="deal"><h2 class="h2">No restaurant <em>fit</em>, so no conversations</h2><p class="quiet">Every place was dropped at Discovery. Each one's reason is there.</p></div>`; return; }
@@ -1021,7 +1059,7 @@
     $("#faster").onclick = () => { speed = speed === 1 ? 3 : 1; $("#faster").textContent = speed === 1 ? "Faster" : "Reading pace"; };
     const mark = (v) => `<span class="mk ${v.ok === false ? "n" : v.ok ? "y" : ""}">${esc(String(v.v).slice(0, 22))}</span>`;
     const partial = (t, n) => terms({ ...t, log: t.log.slice(0, n) });
-    const verdict = (t) => { const won = winner && winner.id === t.id; return won ? "YOUR AGENT'S PICK" : (lostOn(t)[0] || otherWhy(t)?.lost_because || "not picked").toUpperCase(); };
+    const verdict = (t) => { const won = winner && winner.id === t.id; return won ? "YOUR AGENT'S PICK" : (winner ? lossReason(t)[0] : lostOn(t)[0] || "not picked").toUpperCase(); };
     const drawRow = (t) => { const i = idx(t.id), st = state[t.id];
       if (!t.log.slice(0, st.n).some((l) => l.from === "shop")) return; const x = partial(t, st.n); const won = winner && winner.id === t.id;
       $(`#mx-${i}`).innerHTML = `<td class="nm">${esc(short(t.name))}</td><td>${mark(x.table)}</td><td>${mark(x.veg)}</td><td>${mark(x.price)}</td><td>${mark(x.deposit)}</td><td>${mark(x.payment)}</td><td>${st.done ? `<span class="mk ${won ? "y" : "n"}">${won ? "picked" : "out"}</span>` : ""}</td>`; };
@@ -1132,10 +1170,10 @@
     return `<div class="lost"><div class="eyebrow" style="color:var(--red)">The real story · who lost, and why</div>
       <h2 class="h2">${rows.length} restaurants <em>lost</em> this booking</h2>
       <p class="sub">Each was asked the same things and each answered. Here is exactly what cost each one the table, in its own agent's words, and what would have won it.</p>
-      ${rows.map((t, ri) => { const on = lostOn(t), o = otherWhy(t), why = on.length ? on : [o?.lost_because || "not picked"];
+      ${rows.map((t, ri) => { const on = lostOn(t), o = otherWhy(t), why = lossReason(t);
         const re = on[0] === "cash only" ? /cash/i : on[0] === "full prepayment" ? /prepay/i : on[0] ? new RegExp(`${HOUR}:\\d\\d|no table|don't have|can't do ${HOUR}|fully booked`, "i") : null;
         const q = re ? (t.log.filter((l) => l.from === "shop").find((l) => re.test(l.text)) || {}).text : null;
-        return `<div class="lostrow${ri > 2 ? " x" : ""}"><div class="top"><div class="nm"><b data-shop="${t.id}">${esc(t.name)}</b><span class="pp">${esc(ag(t.id).persona)}</span></div>
+        return `<div class="lostrow${ri > 2 ? " x" : ""}" style="--i:${ri}"><div class="top"><div class="nm"><b data-shop="${t.id}">${esc(t.name)}</b><span class="pp">${esc(ag(t.id).persona)}</span></div>
             <div class="chips"><span class="on">Lost on</span>${why.map((x) => `<span class="chip bad">${esc(x)}</span>`).join("")}</div></div>
           ${q ? `<q>${esc(q)}</q>` : o ? `<q>${esc(o.why_not)}</q>` : ""}
           <div class="fix"><span>Would have won it</span>${esc(fixFor(why[0]))}</div></div>`; }).join("")}
@@ -1153,12 +1191,11 @@
   const unfound = gated.filter((d) => !d.signals.local_rank);
   const tally = (arr, key) => Object.entries(arr.reduce((a, x) => { const k = key(x); a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
   SIDES[7] = () => side(`${story("07 · Agent Protocol Optimization", `Why my agent <em>rejected</em> ${winner ? `${shops.length - 1} of ${shops.length}` : `all ${shops.length}`}`,
-      `<b>${missing.length}</b> lost on a missing fact, <b>${fit.length}</b> on fit, <b>${lostTalk.length}</b> on their own terms in the conversation${reserve.length ? `, and <b>${reserve.length}</b> fit but ${reserve.length === 1 ? "was" : "were"} never asked` : ""}. Most of it is fixable.`,
-      `<button class="btn primary" data-setup>${IS_OWNER ? "Change your agent, scan somewhere new" : "Next: configure your own agent"}</button><button class="btn ghost" data-go="0">Back to the start</button>
-       <p class="quiet" style="margin-top:12px">Tell it what you want to buy and how it should shop, pick any neighbourhood in the world, and send it on a fresh live scan. The businesses' agents build themselves from public data.</p>`)}`);
+      `<b>${missing.length}</b> lost on a missing fact, <b>${fit.length}</b> on fit, <b>${lostTalk.length}</b> on their own terms in the conversation${reserve.length ? `, and <b>${reserve.length}</b> fit but ${reserve.length === 1 ? "was" : "were"} never asked` : ""}.`,
+      `<button class="btn primary" data-setup>${IS_OWNER ? "Change your agent, scan somewhere new" : "Next: configure your own agent"}</button><button class="btn ghost" data-go="0">Back to the start</button>`)}`);
   PANES[7] = () => {
     const names = (arr) => arr.map((d) => `<button class="chip plain" data-shop="${d.id}">${esc(short(d.name))}</button>`).join("");
-    const stage = (n, sub, h, p, split, list, fix) => `<div class="stg"><div class="big">${n}<small>${sub}</small></div><div><h3>${h}</h3><p>${p}</p>
+    let si = 0; const stage = (n, sub, h, p, split, list, fix) => `<div class="stg" style="--i:${si++}"><div class="big">${n}<small>${sub}</small></div><div><h3>${h}</h3><p>${p}</p>
       ${split ? `<div class="chips">${split}</div>` : ""}<div class="chips">${list}</div>${fix ? `<div class="fix">${fix}</div>` : ""}</div></div>`;
     $("#bizPane").innerHTML = `<div class="biz"><div class="eyebrow">Agent Protocol Optimization · why your business will not work with agents</div>
       <h2>My agent won't work harder to find you. It reads your public data, and <em>rejects</em> what it can't confirm.</h2>
@@ -1168,7 +1205,7 @@
       ${stage(fit.length, "lost here", "Lost on fit", `The facts were clear and didn't match this diner. Fair losses: clear facts send the right customers and spare the wrong ones.`,
         tally(fit, (d) => ({ price: "over budget", veg: "no vegetarian food", rating: "rated below 4.0", dist: "too far", cuisine: "another cuisine" }[d.first.k] || "agent-ready score too low")).map(([k, v]) => `<span class="chip">${v} · ${esc(k)}</span>`).join(""), names(fit), "")}
       ${stage(lostTalk.length, "lost here", "Lost in the conversation, on their own terms", `They were shortlisted and their agents answered, but their terms broke the diner's rules: cash only, full prepayment, no table at the time asked.`,
-        tally(lostTalk, (t) => lostOn(t)[0] || otherWhy(t)?.lost_because || "a better match won").map(([k, v]) => `<span class="chip bad">${v} · ${esc(k)}</span>`).join(""), lostTalk.map((t) => `<button class="chip plain" data-shop="${t.id}">${esc(short(t.name))}</button>`).join(""),
+        tally(lostTalk, (t) => lossReason(t)[0]).map(([k, v]) => `<span class="chip bad">${v} · ${esc(k)}</span>`).join(""), lostTalk.map((t) => `<button class="chip plain" data-shop="${t.id}">${esc(short(t.name))}</button>`).join(""),
         "Fix: give your agent real terms and room to move. Card and wallet payments, flexible table times, what it may offer.")}
       ${reserve.length ? stage(reserve.length, "never asked", "Fit, but ranked too low to be asked", `It passed every check, but the diner's agent talks only to the top ${talked.length}. A higher agent-ready score or more reviews would have moved it up.`, "", names(reserve), "Fix: raise your agent-ready score: answer reviews, complete the listing, keep the website current.") : ""}
       ${winner ? stage(1, "booked", "Won the booking", `${esc(short(winner.name))} stated every fact on Google, confirmed table, menu, price and payment in its first reply, and held its price without losing the deal.`, "", `<button class="chip ok" data-shop="${winner.id}">${esc(short(winner.name))}</button>`, "This is what agent-ready looks like.") : ""}
