@@ -59,21 +59,14 @@ const check = (ok, what, seen) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}
   const r = await p.evaluate(async () => (await fetch('/api/journey/last')).json());
   check(r.by === 'QA', 'the run is this login\'s own', r.by);
   const types = r.talk.talks.map((x) => r.scan.shops.find((s) => s.place.place_id === x.id).place);
-  check(types.length > 0, 'its agent negotiated', `${types.length} restaurants`);
+  console.log(`info its agent negotiated with ${types.length} restaurants`);
   const WORDS = { indian: ['indian', 'dosa', 'biryani', 'tandoor', 'udupi', 'chettinad', 'punjabi', 'thali'], italian: ['italian', 'pizza', 'pasta', 'trattoria', 'osteria', 'pizzeria'],
     japanese: ['japanese', 'sushi', 'ramen', 'izakaya', 'omakase', 'yakitori', 'udon', 'tempura', 'teppanyaki'], 'south indian': ['south indian', 'dosa', 'idli', 'udupi', 'chettinad', 'kerala', 'andhra'] };
   const words = WORDS[CUISINE.toLowerCase()] || [CUISINE.toLowerCase()];
   const match = (pl) => words.some((w) => `${pl.primary_type} ${pl.name}`.toLowerCase().includes(w));
-  const widened = r.talk.passport.cuisine_widened;
-  check(widened ? !types.some(match) : types.some(match), widened ? 'no place of the cuisine fit, and the run says it widened' : 'its agent negotiates with the picked cuisine', widened || types.map((pl) => pl.primary_type).join(', '));
-  // the same list the server drops on (journey.OTHER_CUISINES), as whole words
-  const OTHER = ['indian', 'italian', 'japanese', 'sushi', 'ramen', 'chinese', 'thai', 'korean', 'mexican', 'french', 'american', 'burger', 'pizza', 'seafood', 'vietnamese', 'indonesian', 'malaysian', 'mediterranean', 'middle eastern', 'lebanese', 'turkish', 'greek', 'spanish', 'german', 'steak', 'barbecue', 'bakery', 'dessert', 'ice cream', 'continental', 'european', 'asian', 'fusion', 'tibetan', 'nepali', 'bengali', 'punjabi', 'south indian', 'north indian', 'kerala', 'andhra', 'chettinad', 'hyderabadi', 'mughlai', 'cantonese', 'dim sum', 'noodle', 'hamburger', 'sandwich', 'brunch', 'breakfast', 'cafe', 'coffee', 'tea', 'juice', 'pub', 'bar'];
-  const COMMON = ['vegan', 'vegetarian', 'bar', 'pub', 'cafe', 'coffee', 'tea', 'juice', 'brunch', 'breakfast', 'fusion', 'asian', 'european', 'continental', 'american', 'noodle'];
-  const hit = (w, x) => new RegExp(`\\b${w}s?\\b`).test((x || '').toLowerCase());
-  const names = (pl) => OTHER.some((w) => hit(w, pl.primary_type)) || OTHER.some((w) => !COMMON.includes(w) && hit(w, pl.name));
-  if (!widened) check(types.every((pl) => match(pl) || !names(pl)), 'no negotiation with a place of another named cuisine', types.map((pl) => pl.primary_type).join(', '));
-  const rules = r.talk.passport.rules || [];
-  check(!rules.some((x) => /\bonly\b/i.test(x) && x.toLowerCase().includes(CUISINE.toLowerCase())), 'cuisine shows as a preference, never "only"', rules.join(' · '));
+  check(types.every(match), 'every negotiation states the picked cuisine in public data', types.map((pl) => pl.primary_type).join(', ') || 'none fit');
+  const lostMissing = r.talk.discovery.filter((d) => d.reasons.some((x) => x.startsWith("doesn't say it serves"))).length;
+  console.log(`info lost on an unstated cuisine: ${lostMissing} of ${r.talk.discovery.length}`);
   const winner = r.talk.decision.winner;
   for (const n of [4, 5, 6, 7]) { await goScene(n); await p.waitForTimeout(n === 5 ? 2500 : 1200); await p.screenshot({ path: `${OUT}/walk-live-${W}-s${n}.png`, fullPage: mob }); }
   await goScene(6); await p.waitForTimeout(1200);

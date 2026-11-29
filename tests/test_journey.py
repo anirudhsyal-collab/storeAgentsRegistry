@@ -55,19 +55,21 @@ def test_a_stopped_run_names_the_reason_without_internal_detail():
     assert "internal error" in main.journey_failure(KeyError("place_id"))
 
 
-def test_cuisines_the_person_picked_are_held_in_discovery():
+def test_a_cuisine_the_public_data_does_not_state_loses_the_diner():
     shops = [shop("Sushi Zen", 100, 300, ptype="Sushi Restaurant"), shop("Panini Bar", 100, 300, ptype="Sandwich Shop"),
-             shop("Udupi Corner", 100, 300, ptype="Restaurant")]
+             shop("Corner Kitchen", 100, 300, ptype="Restaurant")]
     pp, cur, _ = journey.build_passport({"loves": {"Food": ["Japanese"]}}, "A", BOX, shops, "X")
     rows, short = journey.discover(shops, pp, cur)
-    assert short == ["Sushi Zen", "Udupi Corner"]                   # a match ranks first; a plain "Restaurant" stays in
-    assert "not Japanese" in next(r for r in rows if r["id"] == "Panini Bar")["reasons"][0]  # its own type names another
-    steak = shop("Ox", 100, 300, ptype="Steak House")
-    assert journey.other_cuisine(steak["place"], ["italian"]) == "steak"     # whole words: "steak" is not "tea"
+    why = {r["id"]: r["reasons"] for r in rows}
+    assert short == ["Sushi Zen"]
+    assert "not Japanese" in why["Panini Bar"][0]                       # states another cuisine: a fair loss
+    assert "doesn't say it serves Japanese" in why["Corner Kitchen"][0]  # states none: lost on a missing fact
+    shops[2]["reviews"] = {"themes": ["Fresh sushi and ramen"]}
+    assert "Corner Kitchen" in journey.discover(shops, pp, cur)[1]       # its reviews say it: the agent confirms it
     pp, cur, _ = journey.build_passport({"loves": {"Food": ["South Indian", "Vegetarian"]}}, "A", BOX, shops, "X")
-    assert pp["cuisine_must"] == ["south indian"]                  # diets are must-haves of their own, not cuisines
+    assert pp["cuisine_must"] == ["south indian"]
     pp, cur, _ = journey.build_passport({}, "A", BOX, shops, "X")
-    assert len(journey.discover(shops, pp, cur)[1]) == 3            # nothing picked, nothing dropped for cuisine
+    assert len(journey.discover(shops, pp, cur)[1]) == 3
 
 
 def test_deal_breakers_are_the_persons_own():
@@ -76,20 +78,6 @@ def test_deal_breakers_are_the_persons_own():
     assert journey.clean_passport({"breakers": []})["breakers"] == []
     pp, _, _ = journey.build_passport(journey.clean_passport({"breakers": ["full prepayment"]}), "A", BOX, [shop("a", 1, 9)], "X")
     assert pp["breakers"] == ["full prepayment"]
-
-
-def test_no_place_of_the_cuisine_fits_so_the_agent_widens_and_says_so():
-    shops = [shop("Salad Bar", 100, 300, ptype="Restaurant"), shop("Chianti", ptype="Italian Restaurant")]  # Chianti lists no price
-    pp, cur, _ = journey.build_passport({"loves": {"Food": ["Italian"]}}, "A", BOX, shops, "X")
-    rows, short = journey.discover(shops, pp, cur)
-    assert short == ["Salad Bar"] and "Italian" in pp["cuisine_widened"] and "preference" in pp["cuisine"]
-    shops2 = shops + [shop("Dhaba", 100, 300, ptype="North Indian Restaurant")]
-    pp, cur, _ = journey.build_passport({"loves": {"Food": ["Italian"]}}, "A", BOX, shops2, "X")
-    assert set(journey.discover(shops2, pp, cur)[1]) == {"Salad Bar", "Dhaba"}   # widened: other cuisines come back in
-    assert journey.as_preference("Italian only", pp) == "Prefers Italian" and journey.as_preference("Within 1 km", pp) == "Within 1 km"
-    pp, cur, _ = journey.build_passport({"loves": {"Food": ["Italian"]}}, "A", BOX, [shop("Pasta Co", 100, 300, ptype="Italian Restaurant")] + shops, "X")
-    journey.discover([shop("Pasta Co", 100, 300, ptype="Italian Restaurant")] + shops, pp, cur)
-    assert "cuisine_widened" not in pp                               # a fitting Italian place: nothing widened
 
 
 def test_a_name_that_names_another_cuisine_is_dropped_too():

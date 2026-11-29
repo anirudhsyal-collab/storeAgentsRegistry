@@ -241,3 +241,9 @@
 7. A name that names another cuisine (e.g. "Backyard Burgers") is dropped too; common words like bar or cafe are ignored in names. Walker: 390 Italian Koramangala booked (widened, said so); 1440 Indian Indiranagar booked.
 8. Phone: wrapped chips read left-aligned; the focused offer card highlights as one card, not cell by cell.
 9. Third review: when widening, places dropped for cuisine come back in; rules read "Prefers Italian", never "Italian only"; Play hidden while setting up your own agent.
+
+## 2026-11-30 — Back to a strict agent: show businesses their missing value
+1. Anirudh: the point is what a business loses when its public data isn't structured, not a more forgiving agent.
+2. The agent confirms a cuisine only from the listing's type, its name or its reviews; if none states it, the place is dropped.
+3. That drop counts as "Lost on a missing fact · cuisine not stated"; a place naming another cuisine is a fair loss on fit.
+4. Widening and "Prefers" rules removed. A run where no one qualifies says all lost before a conversation, and why.

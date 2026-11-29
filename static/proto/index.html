@@ -409,9 +409,10 @@
     italian: ["italian", "pizza", "pasta", "trattoria", "osteria", "pizzeria"], japanese: ["japanese", "sushi", "ramen", "izakaya", "omakase", "yakitori", "udon", "tempura", "teppanyaki"] };
   const OTHER = ["indian", "italian", "japanese", "sushi", "ramen", "chinese", "thai", "korean", "mexican", "french", "american", "burger", "pizza", "seafood", "vietnamese", "indonesian", "malaysian", "mediterranean", "middle eastern", "lebanese", "turkish", "greek", "spanish", "german", "steak", "barbecue", "bakery", "dessert", "ice cream", "continental", "european", "asian", "fusion", "tibetan", "nepali", "bengali", "punjabi", "south indian", "north indian", "kerala", "andhra", "chettinad", "hyderabadi", "mughlai", "cantonese", "dim sum", "noodle", "hamburger", "sandwich", "brunch", "breakfast", "cafe", "coffee", "tea", "juice", "pub", "bar"];
   // mirrors journey.other_cuisine: only a place whose own type names a different cuisine is dropped
-  const CUIS = (s) => { const t = `${s.type || ""} ${s.name || ""}`.toLowerCase(); if ((P.cuisine_must || []).some((c) => (CW[c] || [c]).some((w) => t.includes(w)))) return true;
-    const ty = (s.type || "").toLowerCase(), nm = (s.name || "").toLowerCase(), hit = (w, x) => new RegExp(`\\b${w}s?\\b`).test(x);
-    return !OTHER.some((w) => hit(w, ty)) && !OTHER.some((w) => !NAME_COMMON.has(w) && hit(w, nm)); };
+  // mirrors journey.serves / other_cuisine: confirmed only by the listing's type, its name or what its reviews say
+  const CUIS = (s) => { const t = `${s.type || ""} ${s.name || ""} ${(s.review_themes || []).join(" ")}`.toLowerCase(); return (P.cuisine_must || []).some((c) => (CW[c] || [c]).some((w) => t.includes(w))); };
+  const OTHERC = (s) => { const ty = (s.type || "").toLowerCase(), nm = (s.name || "").toLowerCase(), hit = (w, x) => new RegExp(`\\b${w}s?\\b`).test(x);
+    return OTHER.some((w) => hit(w, ty)) || OTHER.some((w) => !NAME_COMMON.has(w) && hit(w, nm)); };
   const NAME_COMMON = new Set(["vegan", "vegetarian", "bar", "pub", "cafe", "coffee", "tea", "juice", "brunch", "breakfast", "fusion", "asian", "european", "continental", "american", "noodle"]);
   const coins = (local) => RATE ? Math.round(local / RATE) : Math.round(local);
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
@@ -549,8 +550,8 @@
   /* ---------- discovery checks: shared by discovery and the business lens ---------- */
   const GATES = [
     (P.cuisine_must || []).length && { k: "cuisine", q: `Does it show it serves ${P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(" or ")} food?`,
-      why: `You picked ${esc(P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(", "))} under what you love. A place whose Google type names another cuisine is dropped; places that name none stay in, ranked lower.${P.cuisine_widened ? ` <b>${esc(P.cuisine_widened)}</b>` : ""}`,
-      test: (s) => !!P.cuisine_widened || CUIS(s), fail: (s) => `${s.type === "Restaurant" ? s.name : s.type}, another cuisine`, kind: () => "fit" },
+      why: `You picked ${esc(P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(", "))} under what you love. Your agent reads each listing, name and review. <b>If none of them says it, the agent can't confirm it, and the place loses the diner.</b>`,
+      test: (s) => CUIS(s), fail: (s) => OTHERC(s) ? `${s.type}, another cuisine` : "cuisine not stated", kind: (s) => OTHERC(s) ? "fit" : "missing" },
     VEG && { k: "veg", q: "Does it say it serves vegetarian food?", why: `${LIVE || IS_OWNER ? "You're" : `${esc(OWNER)} is`} vegetarian, so this is a must-have. <b>Unconfirmed means no:</b> your agent won't guess on your behalf.`,
       test: (s) => s.vegetarian === true, fail: (s) => s.vegetarian === false ? "says no vegetarian food" : "vegetarian not stated", kind: (s) => s.vegetarian === false ? "fit" : "missing" },
     { k: "price", q: `Does it show a price within ${money(P.budget)} for two?`, why: `Your budget is ${money(P.budget)} for two. <b>No published price range means the budget can't be checked.</b>`,
@@ -1061,6 +1062,10 @@
   const fixFor = (x) => FIX[x] || (/table/i.test(x) ? FIX.table : /price|budget|limit|cost/i.test(x) ? FIX.price : "Give its agent clear terms and room to match the ask.");
   function lostBlock(b) {
     const rows = talked.filter((t) => t !== b);
+    if (!talked.length) return `<div class="lost"><div class="eyebrow" style="color:var(--red)">The real story · who lost, and why</div>
+      <h2 class="h2">All ${shops.length} restaurants <em>lost</em> before a conversation</h2>
+      <p class="quiet" style="max-width:62ch">${missing.length} of them lost only because their public data didn't state what the diner asked${(P.cuisine_must || []).length ? `, such as the cuisine` : ""}. An agent can't confirm what isn't written, so it never asked them. <b>That is the value each one is missing.</b></p>
+      <div class="cta"><button class="btn primary" data-go="7">See what each business is missing</button></div></div>`;
     return `<div class="lost"><div class="eyebrow" style="color:var(--red)">The real story · who lost, and why</div>
       <h2 class="h2">${rows.length} restaurants <em>lost</em> this booking</h2>
       <p class="sub">Each was asked the same things and each answered. Here is exactly what cost each one the table, in its own agent's words, and what would have won it.</p>
@@ -1091,9 +1096,9 @@
       ${split ? `<div class="chips">${split}</div>` : ""}<div class="chips">${list}</div>${fix ? `<div class="fix">${fix}</div>` : ""}</div></div>`;
     $("#bizPane").innerHTML = `<div class="biz"><div class="eyebrow">For businesses · what this one booking shows</div>
       <h2>Agents choose in seconds, from <em>facts</em>. A missing fact is a lost customer.</h2>
-      ${stage(missing.length, "lost here", "Lost on a missing fact", `Their Google listing doesn't say ${VEG ? "whether they serve vegetarian food, or " : ""}what dinner costs. The diner's agent can't confirm a must-have, so it moves on before any conversation.`,
-        tally(missing, (d) => d.first.k === "veg" ? "vegetarian not stated" : "no price range").map(([k, v]) => `<span class="chip warn">${v} · ${esc(k)}</span>`).join(""), names(missing),
-        "Fix: publish what agents check. Diet options, price range, reservations, hours.")}
+      ${stage(missing.length, "lost here", "Lost on a missing fact", `Their Google listing doesn't say ${(P.cuisine_must || []).length ? "what cuisine they serve, " : ""}${VEG ? "whether they serve vegetarian food, or " : ""}what dinner costs. The diner's agent can't confirm a must-have, so it moves on before any conversation.`,
+        tally(missing, (d) => d.first.k === "veg" ? "vegetarian not stated" : d.first.k === "cuisine" ? "cuisine not stated" : "no price range").map(([k, v]) => `<span class="chip warn">${v} · ${esc(k)}</span>`).join(""), names(missing),
+        "Fix: publish what agents check. Cuisine, diet options, price range, reservations, hours.")}
       ${stage(fit.length, "lost here", "Lost on fit", `The facts were clear and didn't match this diner. Fair losses: clear facts send the right customers and spare the wrong ones.`,
         tally(fit, (d) => ({ price: "over budget", veg: "no vegetarian food", rating: "rated below 4.0", dist: "too far", cuisine: "another cuisine" }[d.first.k] || "agent-ready score too low")).map(([k, v]) => `<span class="chip">${v} · ${esc(k)}</span>`).join(""), names(fit), "")}
       ${stage(lostTalk.length, "lost here", "Lost in the conversation, on their own terms", `They were shortlisted and their agents answered, but their terms broke the diner's rules: cash only, full prepayment, no table at the time asked.`,
