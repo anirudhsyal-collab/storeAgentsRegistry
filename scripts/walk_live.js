@@ -78,7 +78,7 @@ const check = (ok, what, seen) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}
     const card = await p.$$eval('#idc .lim b', (xs) => xs.map((x) => x.textContent.trim()));
     check(card.includes(ticket), 'agent card wallet matches the ticket', `${ticket} / ${card[0]}`);
   }
-  check(/lost this booking/.test(await p.textContent('#dealPane')), 'the losses lead the deal page');
+  check(/lost (this booking|before a conversation)/.test(await p.textContent('#dealPane')), 'the losses lead the deal page');
 
   // 6. another login never sees this run
   const other = await b.newContext(); const q = await other.newPage();

@@ -247,3 +247,4 @@
 2. The agent confirms a cuisine only from the listing's type, its name or its reviews; if none states it, the place is dropped.
 3. That drop counts as "Lost on a missing fact · cuisine not stated"; a place naming another cuisine is a fair loss on fit.
 4. Widening and "Prefers" rules removed. A run where no one qualifies says all lost before a conversation, and why.
+5. Walker, Italian in Koramangala: no place confirmed Italian in public data, so no talks; 5 of 30 lost only on an unstated cuisine, 25 named another cuisine.
