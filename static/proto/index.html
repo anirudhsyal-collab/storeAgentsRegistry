@@ -477,7 +477,7 @@
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
   const OWNER = cap(P.name), VIEWER = cap((me.name || "").split(" ")[0]) || OWNER;
   const IS_OWNER = VIEWER.toLowerCase() === OWNER.toLowerCase();
-  let WALKED = IS_OWNER || !!me.walked;
+  let WALKED = !!me.walked;  // everyone, the run's owner too, walks the full run once before changing their agent
   const markWalked = () => { if (WALKED) return; WALKED = true; fetch("/api/walked", { method: "POST" }).catch(() => {}); };
   const NAME = OWNER;
   const shops = scan.shops, byId = Object.fromEntries(shops.map((s) => [s.place.place_id, s]));
@@ -755,7 +755,8 @@
       <div class="stats c4"><div><b>${shops.length}</b><span>Read</span><small>listings, reviews, websites</small></div><div><b>${gated.length - passed.length}</b><span>Dropped</span><small>each with its reason</small></div>
         <div><b>${talked.length}</b><span>Negotiated</span><small>agent to agent</small></div><div><b>1</b><span>Booked</span><small>without asking ${IS_OWNER ? "you" : esc(OWNER)}</small></div></div>
       ${me.name ? `<button class="btn ghost signout-m" data-signout style="margin-top:26px">Sign out</button>` : ""}
-      <div class="cta">${IS_OWNER ? `<button class="btn ghost" data-go="1">Change your agent</button><span class="quiet">The run plays itself at reading pace. Pause, Back and Next any time.</span>`
+      <div class="cta">${IS_OWNER && WALKED ? `<button class="btn ghost" data-go="1">Change your agent</button><span class="quiet">The run plays itself at reading pace. Pause, Back and Next any time.</span>`
+        : IS_OWNER ? `<button class="btn ghost" disabled title="First complete the full prototype walk">Change your agent</button><span class="quiet">First complete the full prototype walk. Done once: we remember it for ${esc(VIEWER)}.</span>`
         : WALKED ? `<button class="btn primary" data-setup>Configure your own agent</button><span class="quiet">Tell it what you want to buy and how. Remembered for ${esc(VIEWER)}: no need to walk again.</span>`
         : `<button class="btn ghost" disabled title="First complete the full prototype walk">Configure your own agent</button><span class="quiet">First complete the full prototype walk. Done once: we remember it for ${esc(VIEWER)}.</span>`}</div></div>`; };
 

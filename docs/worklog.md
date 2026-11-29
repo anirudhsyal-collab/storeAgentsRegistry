@@ -297,3 +297,6 @@
 4. Steps arrive: the story lines rise in sequence, the pane lifts in, loss cards and rejection groups cascade, the booking lands with a green glow.
 5. Hero numbers count up on first view; a progress line under the header fills step by step. All motion is off under reduced motion.
 6. The wallet counts down from its balance (500 → 475), so every frame is a true figure.
+
+## 2026-11-30 — Walk first, for the owner too
+1. "Change your agent" shows for the owner but stays disabled with "First complete the full prototype walk" until the walk is done.
