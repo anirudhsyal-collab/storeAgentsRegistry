@@ -533,7 +533,7 @@ async def gate(request: Request, call_next):
         return await call_next(request)
     if session_name(request):
         return await call_next(request)
-    if request.method == "GET" and path == "/":
+    if request.method == "GET" and path in ("/", "/proto"):  # a page link signs in, then opens that page
         return FileResponse(STATIC_DIR / "login.html")
     return JSONResponse({"detail": "Sign in first."}, status_code=401)
 

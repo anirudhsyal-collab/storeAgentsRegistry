@@ -171,3 +171,7 @@
 16. Each live run is capped at $1, and starts only if $1 of the day's cap remains.
 17. Production live run in Shoreditch, London: GBP, booked in 108 s, 0 errors. Tests: 118 pass.
 18. Security review: a stopped live run now logs the error on the server and shows a plain reason, never raw exception text.
+
+## 2026-11-30 — Shareable /proto link
+1. A signed-out /proto link now shows the sign-in screen, then opens /proto; before, it showed "Sign in first."
+2. Walked a fresh browser through /proto?invite=… at 1440 and 390: lands on the prototype, passcode hidden, 0 errors.

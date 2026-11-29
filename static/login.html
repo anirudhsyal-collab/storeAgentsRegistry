@@ -61,7 +61,7 @@
         body: JSON.stringify({ name: f.name.value, passcode: f.passcode.value }) });
       const b = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "Sign-in failed. Try again.");
-      location.replace("/");
+      location.replace(location.pathname === "/proto" ? "/proto" : "/");
     } catch (x) { err.textContent = x.message; go.disabled = false; go.textContent = "Sign in"; }
   });
 </script>
