@@ -635,6 +635,21 @@ async def me(request: Request):
     return {"name": name, "gate": bool(os.getenv("DEMO_PASSCODE")), "walked": bool(name and store.get(walk_key(name)))}
 
 
+@app.post("/api/connect")
+async def connect(request: Request, body: dict):
+    """A business asks Singleinterface to fix what agents reject it for. Kept for the team; nothing is sent."""
+    name = session_name(request)
+    if not name:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    clip = lambda k, n: " ".join(str(body.get(k) or "").split())[:n]
+    lead = {"business": clip("business", 120), "person": clip("person", 80), "reach": clip("reach", 120),
+            "lacks": clip("lacks", 300), "area": clip("area", 80), "by": name, "at": now_iso()}
+    if not lead["business"] or not lead["reach"]:
+        raise HTTPException(status_code=400, detail="Add your business and an email or phone number.")
+    store.put("connect:" + now_iso() + ":" + secrets.token_hex(3), lead)
+    return {"ok": True}
+
+
 @app.post("/api/walked")
 async def walked(request: Request):
     """The guided run is done for this login: setting up an own agent opens, now and on every later sign-in."""

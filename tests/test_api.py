@@ -446,3 +446,15 @@ async def test_each_login_opens_only_its_own_live_run(app_env, monkeypatch):
         assert (await c.get("/api/journey/last")).json()["by"] == "Bibi"
         await c.post("/api/login", json={"name": "Tarun", "passcode": "open-sesame"})
         assert (await c.get("/api/journey/last")).json() == {}
+
+
+async def test_a_business_can_ask_us_to_fix_it(app_env, monkeypatch):
+    from main import store
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    async with client() as c:
+        assert (await c.post("/api/connect", json={"business": "Chianti", "reach": "a@b.c"})).status_code == 401
+        await c.post("/api/login", json={"name": "Bibi", "passcode": "open-sesame"})
+        assert (await c.post("/api/connect", json={"business": "Chianti"})).status_code == 400
+        r = await c.post("/api/connect", json={"business": "Chianti", "reach": "a@b.c", "lacks": "x" * 999})
+        assert r.json() == {"ok": True}

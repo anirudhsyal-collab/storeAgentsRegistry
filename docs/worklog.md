@@ -248,3 +248,9 @@
 3. That drop counts as "Lost on a missing fact · cuisine not stated"; a place naming another cuisine is a fair loss on fit.
 4. Widening and "Prefers" rules removed. A run where no one qualifies says all lost before a conversation, and why.
 5. Walker, Italian in Koramangala: no place confirmed Italian in public data, so no talks; 5 of 30 lost only on an unstated cuisine, 25 named another cuisine.
+
+## 2026-11-30 — Agent Protocol Optimization: the core theme
+1. Anirudh: "A narrative on Agent Protocol Optimization .. why your business will not work with agents" is the core theme; "What it lacks! and fix it..connect with us!"
+2. Sign-in, welcome and page title carry the theme; step 07 is "Why agents reject you": "Why my agent rejected 29 of 30".
+3. Missing facts lead as "What it lacks: a fact agents check".
+4. New "Fix it · connect with us": pick your business, see what it lacks, leave a name and email or phone; kept as connect:* in the store.

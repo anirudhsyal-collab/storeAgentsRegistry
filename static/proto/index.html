@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Market · your agent shops for you</title>
+<title>Agent Protocol Optimization · why your business will not work with agents</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,6 +26,10 @@
   .signout{background:none;border:1px solid var(--line-2);border-radius:99px;color:var(--ink-2);font:inherit;font-size:12px;padding:4px 11px;cursor:pointer}
   .signout:hover{border-color:var(--accent);color:var(--ink)}
   .buy{margin:18px 0 6px} .buy>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .buy .pick[disabled]{opacity:.4;cursor:not-allowed} .buy .quiet{margin-top:8px}
+  .connect{margin-top:34px;padding:26px;border:1px solid rgba(142,166,255,.35);border-radius:18px;background:rgba(142,166,255,.05)}
+  .cform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px} .cform label{display:flex;flex-direction:column;gap:6px}
+  .cform input,.cform select{background:rgba(255,255,255,.04);border:1px solid var(--line-2);border-radius:10px;color:var(--ink);padding:10px 12px;font:inherit;min-width:0}
+  @media (max-width:900px){.cform{grid-template-columns:1fr}}
   .who{font-size:12.5px;color:var(--ink-3);white-space:nowrap;display:flex;gap:10px;align-items:center}
   .tag{font:500 10px var(--mono);letter-spacing:.14em;color:var(--ink-3)}
   .stage{display:grid;grid-template-columns:minmax(340px,380px) minmax(0,1fr);min-height:0}
@@ -489,7 +493,7 @@
 
   /* ============ scenes ============ */
   const SCENES = [["Welcome", "welcomePane"], ["Your agent", "setupPane"], ["Where & what", "mapPane"], ["The scan", "mapPane"],
-    ["Discovery", "discPane"], ["The conversation", "talkPane"], ["The deal", "dealPane"], ["What it means", "bizPane"]];
+    ["Discovery", "discPane"], ["The conversation", "talkPane"], ["The deal", "dealPane"], ["Why agents reject you", "bizPane"]];
   let cur = 0, reached = 0; const played = new Set();
   function steps() {
     $("#steps").innerHTML = SCENES.slice(1).map(([t], i) => `<button class="st ${i + 1 < cur ? "done" : ""}" data-go="${i + 1}" aria-current="${i + 1 === cur}"><i>${i + 1 < cur ? "✓" : String(i + 1).padStart(2, "0")}</i>${t}</button>`).join("");
@@ -641,13 +645,13 @@
   const WALK = [["Your agent", `${OWNER}'s passport: who it buys for, and how`], ["Where & what", "The neighbourhood, and dinner for two"],
     ["The scan", `${shops.length} real restaurants found and read`], ["Discovery", "Each one checked; every drop shows its reason"],
     ["The conversation", `${talked.length} restaurant agents negotiate at once`], ["The deal", "What it booked, and why"],
-    ["What it means", `Why ${winner ? shops.length - 1 : shops.length} businesses lost, and the fix`]];
+    ["Why agents reject you", `Why ${winner ? shops.length - 1 : shops.length} businesses were rejected, and the missing fact`]];
   const walkState = (i) => WALKED || i + 1 <= reached ? ["ok", "Seen"] : i === reached ? ["info", reached ? "Up next" : "Starts here"] : ["plain", "To come"];
   SIDES[0] = () => side(`<div class="idc"><div class="row"><div class="av">${esc(NAME[0])}</div><div><div class="nm">${esc(NAME)}'s agent</div><div class="ps">${esc(P.persona)} · ready</div></div></div>
       <div class="lbl">Its brief · what it is told to do</div><div class="mandate">${esc(P.mandate)}</div>
       <div class="lbl">Its personality</div><div class="trait">${esc([P.style?.price, P.style?.pace, P.style?.new].filter(Boolean).join(" · "))}</div>
       <div class="lbl">Its tone with businesses</div><div class="trait">${esc(P.style?.talk || "")}</div></div>
-      ${story("Agent Market", "One agent that <em>shops</em> for you", `It knows what you like, finds real businesses, reads them, and negotiates with their agents. You approve only what needs you.`)}
+      ${story("Agent Protocol Optimization", "Why your business will not work with <em>agents</em>", `A personal agent shops for a real person, from public data alone. It won't guess: a business that doesn't state what the agent checks is rejected. Watch it shop, see why it rejects each business and what that business lacks, then fix it with us.`)}
       <div class="eyebrow" style="margin-top:26px">The guided run · ${WALK.length} steps, about two minutes</div>
       <div class="walk">${WALK.map(([t, d], i) => { const [k, w] = walkState(i);
         return `<button class="wk ${k === "info" ? "now" : ""}" data-go="${i + 1}"><span class="n">${String(i + 1).padStart(2, "0")}</span><span><span class="t">${t}</span><span class="d">${esc(d)}</span></span><span class="chip ${k}">${w}</span></button>`; }).join("")}</div>`);
@@ -1038,7 +1042,7 @@
   let choice = null;
   const allIn = (n) => Math.round(n * 1.1);
   SIDES[6] = () => side(`${idCard(false)}${story("06 · The deal", choice === "switch" ? `Switched to <em>${esc(short(alt.t.name))}</em>` : !winner ? `Nothing booked: <em>every</em> place broke a rule` : alt && !choice ? `Booked, with <em>one</em> question` : `Booked, <em>without</em> asking ${LIVE || IS_OWNER ? "you" : esc(OWNER)}`,
-      choice === "switch" ? `You approved the trade-off: a later table at the place rated higher.` : esc(dec.why), `<button class="btn primary" data-go="7">What it means for businesses</button>`)}`);
+      choice === "switch" ? `You approved the trade-off: a later table at the place rated higher.` : esc(dec.why), `<button class="btn primary" data-go="7">Why my agent rejected the rest</button>`)}`);
   PANES[6] = () => {
     const sw = choice === "switch" && alt, b = sw ? alt.t : winner, last = b?.last || {};
     const price = sw ? alt.x.price.n : last.price_for_two, spent = allIn(price);
@@ -1086,7 +1090,7 @@
   const reserve = passed.filter((d) => !tById[d.id]);
   const unfound = gated.filter((d) => !d.signals.local_rank);
   const tally = (arr, key) => Object.entries(arr.reduce((a, x) => { const k = key(x); a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
-  SIDES[7] = () => side(`${story("07 · What it means", `${winner ? shops.length - 1 : `All ${shops.length}`} of ${shops.length} <em>lost</em> the booking`.replace(/^All (\d+) of \1/, "All $1"),
+  SIDES[7] = () => side(`${story("07 · Agent Protocol Optimization", `Why my agent <em>rejected</em> ${winner ? `${shops.length - 1} of ${shops.length}` : `all ${shops.length}`}`,
       `<b>${missing.length}</b> lost on a missing fact, <b>${fit.length}</b> on fit, <b>${lostTalk.length}</b> on their own terms in the conversation${reserve.length ? `, and <b>${reserve.length}</b> fit but ${reserve.length === 1 ? "was" : "were"} never asked` : ""}. Most of it is fixable.`,
       `<button class="btn primary" data-setup>${IS_OWNER ? "Change your agent, scan somewhere new" : "Next: configure your own agent"}</button><button class="btn ghost" data-go="0">Back to the start</button>
        <p class="quiet" style="margin-top:12px">Tell it what you want to buy and how it should shop, pick any neighbourhood in the world, and send it on a fresh live scan. The businesses' agents build themselves from public data.</p>`)}`);
@@ -1094,9 +1098,9 @@
     const names = (arr) => arr.map((d) => `<button class="chip plain" data-shop="${d.id}">${esc(short(d.name))}</button>`).join("");
     const stage = (n, sub, h, p, split, list, fix) => `<div class="stg"><div class="big">${n}<small>${sub}</small></div><div><h3>${h}</h3><p>${p}</p>
       ${split ? `<div class="chips">${split}</div>` : ""}<div class="chips">${list}</div>${fix ? `<div class="fix">${fix}</div>` : ""}</div></div>`;
-    $("#bizPane").innerHTML = `<div class="biz"><div class="eyebrow">For businesses · what this one booking shows</div>
-      <h2>Agents choose in seconds, from <em>facts</em>. A missing fact is a lost customer.</h2>
-      ${stage(missing.length, "lost here", "Lost on a missing fact", `Their Google listing doesn't say ${(P.cuisine_must || []).length ? "what cuisine they serve, " : ""}${VEG ? "whether they serve vegetarian food, or " : ""}what dinner costs. The diner's agent can't confirm a must-have, so it moves on before any conversation.`,
+    $("#bizPane").innerHTML = `<div class="biz"><div class="eyebrow">Agent Protocol Optimization · why your business will not work with agents</div>
+      <h2>My agent won't work harder to find you. It reads your public data, and <em>rejects</em> what it can't confirm.</h2>
+      ${stage(missing.length, "rejected", "What it lacks: a fact agents check", `Their Google listing doesn't say ${(P.cuisine_must || []).length ? "what cuisine they serve, " : ""}${VEG ? "whether they serve vegetarian food, or " : ""}what dinner costs. The diner's agent can't confirm a must-have, so it moves on before any conversation.`,
         tally(missing, (d) => d.first.k === "veg" ? "vegetarian not stated" : d.first.k === "cuisine" ? "cuisine not stated" : "no price range").map(([k, v]) => `<span class="chip warn">${v} · ${esc(k)}</span>`).join(""), names(missing),
         "Fix: publish what agents check. Cuisine, diet options, price range, reservations, hours.")}
       ${stage(fit.length, "lost here", "Lost on fit", `The facts were clear and didn't match this diner. Fair losses: clear facts send the right customers and spare the wrong ones.`,
@@ -1106,7 +1110,23 @@
         "Fix: give your agent real terms and room to move. Card and wallet payments, flexible table times, what it may offer.")}
       ${reserve.length ? stage(reserve.length, "never asked", "Fit, but ranked too low to be asked", `It passed every check, but the diner's agent talks only to the top ${talked.length}. A higher agent-ready score or more reviews would have moved it up.`, "", names(reserve), "Fix: raise your agent-ready score: answer reviews, complete the listing, keep the website current.") : ""}
       ${winner ? stage(1, "booked", "Won the booking", `${esc(short(winner.name))} stated every fact on Google, confirmed table, menu, price and payment in its first reply, and held its price without losing the deal.`, "", `<button class="chip ok" data-shop="${winner.id}">${esc(short(winner.name))}</button>`, "This is what agent-ready looks like.") : ""}
-      <p class="quiet" style="margin-top:26px;max-width:72ch">Before any of this: ${unfound.length} of ${shops.length} aren't in the top 100 local search results for restaurants here, so an agent that starts from search may not find them at all. Tap any name for its full report.</p></div>`;
+      <p class="quiet" style="margin-top:26px;max-width:72ch">Before any of this: ${unfound.length} of ${shops.length} aren't in the top 100 local search results for restaurants here, so an agent that starts from search may not find them at all. Tap any name for its full report.</p>
+      <div class="connect" id="connect"><div class="eyebrow">Fix it · connect with us</div>
+        <h2 class="h2">Make your business one agents <em>choose</em></h2>
+        <p class="quiet" style="max-width:62ch">Singleinterface publishes the facts agents check, on Google and your website, and gives your business its own agent with your real terms. Tell us which business is yours.</p>
+        <div class="cform"><label><span class="mono">Your business</span><select id="cBiz">${[...gated].sort((a, b) => a.name.localeCompare(b.name)).map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}<option value="">Another business</option></select></label>
+          <label><span class="mono">Your name</span><input id="cName" maxlength="80" autocomplete="name"></label>
+          <label><span class="mono">Email or phone</span><input id="cReach" maxlength="120" autocomplete="email"></label></div>
+        <p class="quiet" id="cLacks" style="margin-top:10px"></p>
+        <div class="cta"><button class="btn primary" id="cSend">Connect with us</button></div><p class="quiet" id="cDone"></p></div></div>`;
+    const lacks = () => { const g = gById[$("#cBiz").value]; if (!g) return ""; return g.first ? `It lacks: ${g.first.fail(g.signals)}.` : tById[g.id] && g.id !== winner?.id ? `It lost in the conversation: ${lostOn(tById[g.id])[0] || "its terms"}.` : g.id === winner?.id ? "It won this booking. Keep it that way." : "It fit, but ranked too low to be asked."; };
+    const showLacks = () => { $("#cLacks").textContent = lacks(); }; showLacks();
+    $("#cBiz").addEventListener("change", showLacks);
+    $("#cSend").addEventListener("click", async () => { const b = $("#cBiz"), biz = b.value ? b.options[b.selectedIndex].text : "", reach = $("#cReach").value.trim();
+      if (!reach) { $("#cDone").textContent = "Add an email or phone number so we can reach you."; return; }
+      const r = await fetch("/api/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ business: biz || "Another business", person: $("#cName").value, reach, lacks: lacks(), area: scan.area }) }).catch(() => null);
+      if (r && r.ok) { $("#cSend").outerHTML = `<button class="btn done">✓ Sent</button>`; $("#cDone").textContent = "Thank you. The Singleinterface team will reach out about what your business lacks and how to fix it."; }
+      else $("#cDone").textContent = "That didn't go through. Try again in a moment."; });
   };
 
   const at = +location.hash.slice(1);
