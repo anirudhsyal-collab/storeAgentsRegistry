@@ -286,3 +286,6 @@
 3. Business agents price the whole party, and every page label says "for four" or "for two" to match.
 4. Fields renamed price_for_party / offer_for_party; older saved runs are read in the new words, so they still show "for two".
 5. The walker takes PARTY=4 and checks the readback and the passport.
+6. Live run, table for four (Koramangala, Indian): ALL PASSED; booked Aahaar Andhra at INR 386 for four, losses read "no table for four".
+7. Switch card walked with a live-shaped result: Approve, Undo and Keep each did their job at 1440 and 402; no errors.
+8. Safari's engine (WebKit 18) at iPhone size on production: all 7 steps open at the top, bar fixed, map sharp (zoom 15), Show more works, no errors.
