@@ -313,3 +313,9 @@
 2. Fix: no element in a hidden pane takes a tap.
 3. During the run the agent card shows the passport that run used; your edits show on Your agent and your next run.
 4. /test tester link opened past the sign-in gate.
+
+## 2026-11-30 — Activity log, Back, run passport, step bar
+1. Activity log under step 07, owner only (LOG_VIEWERS, fails closed): logins by device, agents, personas, shoppings; sign-ins logged from now, walks and live runs from earlier records.
+2. Browser Back moves one step back and Forward one step on; it no longer leaves the app.
+3. During the run, Your agent shows the run's passport, locked; configuring is after the run, via Change your agent (owner uses the same path).
+4. The step bar fits itself at any width: tag and brand shorten first, then step names; no step clipped from 920 to 2200.

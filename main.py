@@ -590,6 +590,7 @@ async def login(body: dict, request: Request):
         raise HTTPException(status_code=401, detail="That passcode doesn't match.")
     if not name:
         raise HTTPException(status_code=400, detail="Tell us your name.")
+    record(request, name, "login", via="passcode")
     res = JSONResponse({"name": name})
     res.set_cookie("a2a_session", make_cookie(name), max_age=7 * 86400, httponly=True, samesite="lax",
                    secure=request.url.scheme == "https" or bool(os.getenv("VERCEL")))
@@ -646,7 +647,92 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
         log.exception("google sign-in failed")
         return refuse("failed")
     res = RedirectResponse(nxt, status_code=303); res.delete_cookie("g_state")
+    record(request, name, "login", via="google")
     return set_session(res, request, name, email)
+
+
+# ---- activity log: who signed in, on what, and what they did; read only by the owner (LOG_VIEWERS) ----
+TEST_IDS = {"qa walker", "tester"}  # our own test logins stay out of the log
+ACT_KINDS = {"agent"}               # what a page may report itself; sign-ins and runs are recorded by the server
+
+
+def person_key(name: str) -> str:
+    return " ".join((name or "").lower().split())[:60]
+
+
+def device_of(request: Request) -> str:
+    ua = request.headers.get("user-agent", "")
+    return "mobile" if any(k in ua for k in ("Mobi", "iPhone", "Android", "iPad")) else "desktop"
+
+
+def record(request: Request, name: str, kind: str, **extra) -> None:
+    if not name or person_key(name) in TEST_IDS:
+        return
+    try:
+        store.put("act:" + now_iso() + ":" + secrets.token_hex(3),
+                  {"name": " ".join(name.split())[:60], "kind": kind, "device": device_of(request), "at": now_iso(), **extra})
+    except Exception:  # the log never breaks a sign-in or a run
+        log.exception("activity record failed")
+
+
+def log_viewer(request: Request) -> bool:
+    """Only the owner's verified Google login: on LOG_VIEWERS. Unset means nobody, never everybody."""
+    allowed = {e.strip().lower() for e in os.getenv("LOG_VIEWERS", "").split(",") if e.strip()}
+    return team_member(request) and session_email(request).lower() in allowed
+
+
+@app.post("/api/activity")
+async def activity_add(request: Request, body: dict):
+    name = session_name(request)
+    if not name:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    if body.get("kind") not in ACT_KINDS:
+        raise HTTPException(status_code=400, detail="Unknown activity.")
+    record(request, name, "agent", persona=" ".join(str(body.get("persona") or "").split())[:30])
+    return {"ok": True}
+
+
+@app.get("/api/activity")
+async def activity_log(request: Request):
+    if not log_viewer(request):
+        raise HTTPException(status_code=403, detail="Only the owner sees the activity log.")
+    people: dict = {}
+    def who(name: str) -> dict:
+        k = person_key(name)
+        if k in people and people[k]["name"].islower() and not name.islower():  # show the name as they wrote it
+            people[k]["name"] = " ".join(name.split())
+        return people.setdefault(k, {"name": " ".join(name.split()), "logins": 0, "mobile": 0, "desktop": 0, "agents": 0,
+                                     "personas": set(), "shops": {}, "walked": None, "last_run": None, "last": "", "events": []})
+    for _, e in store.list_prefix("act:", limit=5000):
+        if person_key(e.get("name", "")) in TEST_IDS:
+            continue
+        p = who(e["name"]); p["last"] = max(p["last"], e.get("at", "")); p["events"].append(e)
+        if e["kind"] == "login":
+            p["logins"] += 1; p[e.get("device", "desktop")] += 1
+        elif e["kind"] == "agent":
+            p["agents"] += 1; p["personas"].add(e.get("persona") or "")
+        elif e["kind"] == "shop":
+            cat = e.get("category") or "restaurant"; p["shops"][cat] = p["shops"].get(cat, 0) + 1
+    for k, v in store.list_prefix("walked:", limit=1000):  # history kept before the log began
+        n = k.split(":", 1)[1]
+        if n in TEST_IDS:
+            continue
+        p = who(people.get(n, {}).get("name") or n.title()); p["walked"] = v.get("at"); p["last"] = max(p["last"], v.get("at") or "")
+    for k, v in store.list_prefix("journey:last:", limit=300):
+        n = k.split(":", 2)[2]
+        if n in TEST_IDS:
+            continue
+        p = who(people.get(n, {}).get("name") or n.title())
+        p["last_run"] = {"at": v.get("at"), "area": (v.get("scan") or {}).get("area")}; p["last"] = max(p["last"], v.get("at") or "")
+        if not p["shops"].get("restaurant"):
+            p["shops"]["restaurant"] = 1
+    out = []
+    for p in people.values():
+        p["personas"] = len({x for x in p["personas"] if x}); p["types"] = len(p["shops"]); p["shoppings"] = p.pop("shops")
+        p["events"] = sorted(p["events"], key=lambda e: e.get("at", ""), reverse=True)[:12]
+        out.append(p)
+    out.sort(key=lambda p: p["last"], reverse=True)
+    return {"people": out, "since": min((e["at"] for p in out for e in p["events"]), default=None)}
 
 
 def walk_key(name: str) -> str:
@@ -656,8 +742,11 @@ def walk_key(name: str) -> str:
 @app.get("/api/me")
 async def me(request: Request):
     name = session_name(request)
+    email = session_email(request)
+    if email and name and not store.get("who:" + person_key(name)):  # a Google login's address, kept once, to name the log's owner
+        store.put("who:" + person_key(name), {"email": email, "at": now_iso()})
     return {"name": name, "gate": bool(os.getenv("DEMO_PASSCODE")), "walked": bool(name and store.get(walk_key(name))),
-            "team": team_member(request)}
+            "team": team_member(request), "log": log_viewer(request)}
 
 
 @app.get("/leads")
@@ -915,6 +1004,7 @@ async def journey_stream(request: Request, body: dict):
     owner_key = last_key(session_name(request) or "")
     if not store.try_lock("journey", SCAN_TTL_S):
         raise HTTPException(status_code=409, detail="Another live run is going. Try again in about two minutes.")
+    record(request, session_name(request) or "", "shop", category="restaurant", area=area)
 
     async def gen():
         meter = SpendMeter()

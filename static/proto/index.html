@@ -97,6 +97,10 @@
   .walk{margin-top:22px;border-top:1px solid var(--line)}
   .walk .wk{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;color:inherit;font:inherit}
   .walk .wk:hover .t{color:var(--accent)}
+  .logbtn .n{color:var(--accent)} .actp{padding:14px 0;border-bottom:1px solid var(--line);animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+  .acth{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%;font-size:15px} .acth:hover b{color:var(--accent)}
+  .actp .chips{margin-top:8px} .actd{margin-top:10px;border-left:1px solid var(--line-2);padding-left:12px}
+  .acte{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0} .acte .quiet{font-size:12px;white-space:nowrap}
   .walk .n{font:500 11px var(--mono);color:var(--ink-3);padding-top:2px}
   .walk .t{font-size:14px;color:var(--ink)} .walk .d{display:block;font-size:12px;color:var(--ink-3);margin-top:2px;line-height:1.4}
   .walk .wk.now .n{color:var(--accent)}
@@ -414,8 +418,10 @@
     .stage:not([data-scene="0"]) .side{padding-bottom:28px}  /* room for the player only where the page ends */
   }
   .signout-m{display:none} .st .sh{display:none}
-  @media (min-width:901px) and (max-width:1480px){ .who .tag{display:none} .brand .long{display:none} .brand .short{display:inline} }
-  @media (min-width:901px) and (max-width:1180px){ .steps .st .lg{display:none} .steps .st .sh{display:inline} }
+  /* the bar fits itself (fitBar): first the tag goes and the brand shortens, then the steps take their short names */
+  @media (min-width:901px){ .fit1 .who .tag{display:none} .fit1 .brand .long{display:none} .fit1 .brand .short{display:inline}
+    .fit2 .steps .st .lg{display:none} .fit2 .steps .st .sh{display:inline} .steps{justify-content:safe center} }
+
   /* long words fold on a phone: first lines, then Show more */
   .clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden} .lostrow q.clamp{-webkit-line-clamp:3}
   .showmore{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:40px;color:var(--accent);font-size:14px}
@@ -559,7 +565,14 @@
     ["Discovery", "discPane"], ["The conversation", "talkPane"], ["The deal", "dealPane"], ["Why agents reject you", "bizPane"]];
   let cur = 0, reached = 0; const played = new Set();
   const SHORT = ["Your agent", "Where", "Scan", "Discovery", "Talks", "Deal", "Rejected"];  // phone names, one word where it can be
+  function fitBar() {  // every step whole and visible at any width: shed the tag and brand first, then shorten the names
+    const h = document.documentElement, s = $("#steps"); h.classList.remove("fit1", "fit2");
+    if (innerWidth <= 900) return;
+    for (const c of ["fit1", "fit2"]) { if (s.scrollWidth <= s.clientWidth + 1) break; h.classList.add(c); }
+  }
+  addEventListener("resize", () => { clearTimeout(fitBar.t); fitBar.t = setTimeout(fitBar, 80); });
   function steps() {
+    requestAnimationFrame(fitBar);
     $("#steps").innerHTML = SCENES.slice(1).map(([t], i) => `<button class="st ${i + 1 < cur ? "done" : ""}" data-go="${i + 1}" aria-current="${i + 1 === cur}"><i>${i + 1 < cur ? "✓" : String(i + 1).padStart(2, "0")}</i><span class="lg">${t}</span><span class="sh">${SHORT[i]}</span></button>`).join("");
   }
   const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -576,8 +589,12 @@
         node.textContent = m[1] + (comma ? v.toLocaleString() : v) + m[3]; if (k < 1) requestAnimationFrame(tick); };
       requestAnimationFrame(tick); });
   }
+  let popping = false;
+  addEventListener("popstate", () => { const n = Math.max(0, Math.min(SCENES.length - 1, +location.hash.slice(1) || 0)); if (n === cur) return;
+    if (auto) stop(); popping = true; try { go(n); } finally { popping = false; } });
   function go(n) {
     if (n < 0 || n >= SCENES.length) return Promise.resolve();
+    if (!popping && location.hash !== `#${n}`) history[auto || (!n && !location.hash) ? "replaceState" : "pushState"](null, "", location.pathname + location.search + `#${n}`);
     cur = n; $(".stage").dataset.scene = n; reached = Math.max(reached, n); steps(); closeDrawer(); showPlayer(); seenScenes.add(n);
     if (n === SCENES.length - 1 && SCENES.every((_, i) => i === 0 || seenScenes.has(i))) markWalked();
     if (n !== 2) boxLbl.remove();
@@ -605,9 +622,9 @@
   const hint = (html) => { let h = $("#hint"); if (!h) { document.body.insertAdjacentHTML("beforeend", `<div class="hint" id="hint" role="status"></div>`); h = $("#hint"); }
     h.innerHTML = html; h.classList.add("on"); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove("on"), 3800); };
   // during the guided run (or before a viewer has finished it) the agent's settings are an example, not a form
-  const locked = () => auto || !WALKED;
+  const locked = () => auto || !WALKED || !mine;
   const lockedHint = () => hint(auto ? `The run keeps playing. <b>You can change the agent after the guided run</b>, or press Pause first.`
-    : `<b>Complete the walk first.</b> Watch the run once, start to finish.`);
+    : !WALKED ? `<b>Complete the walk first.</b> Watch the run once, start to finish.` : `This is the passport the run used. <b>Change your agent</b> to make your own.`);
   const jump = (n) => auto ? play(n) : go(n);
   const seenScenes = new Set();
   function showPlayer() { const last = cur === SCENES.length - 1;  // the last scene's one action is "Back to the start"
@@ -637,6 +654,26 @@
       ${lede ? `<p class="lede">${lede}</p>` : ""}${cta ? `<div class="cta">${cta}</div>` : ""}</div>`;
 
   /* ---------- drawer ---------- */
+  const actLine = (p) => [["total logins", p.logins], ["mobile logins", p.mobile], ["desktop logins", p.desktop], ["agents made", p.agents],
+    ["personas made", p.personas], ["shopping types", p.types]].map(([k, v]) => `<span class="chip ${v ? "info" : "plain"}">${k} ${v}</span>`).join("")
+    + `<span class="chip ${p.types ? "ok" : "plain"}">shoppings { ${Object.entries(p.shoppings).map(([c, n]) => `${esc(c)} : count ${n}`).join(", ") || "none"} }</span>`;
+  const when = (iso) => iso ? new Date(iso).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+  const DID = { login: (e) => `Signed in with ${e.via === "google" ? "Google" : "the passcode"}`, agent: (e) => `Made an agent${e.persona ? ` · ${esc(e.persona)}` : ""}`,
+    shop: (e) => `Shopped: ${esc(e.category || "restaurant")}${e.area ? ` in ${esc(e.area)}` : ""}` };
+  async function openLog() {
+    openDrawer(`Activity log`, `<p class="quiet"><span class="dots"><i></i><i></i><i></i></span> Reading the log…</p>`);
+    const r = await fetch("/api/activity"); if (!r.ok) { $("#dBody").innerHTML = `<p class="quiet">The log is only on the owner's login.</p>`; return; }
+    const { people, since } = await r.json();
+    $("#dBody").innerHTML = `<p class="quiet" style="margin:0 0 14px">${people.length} ${people.length === 1 ? "person" : "people"}, latest first. Sign-ins are logged from ${since ? when(since) : "now"}; finished walks and live runs come from earlier records. Test logins are left out.</p>
+      ${people.map((p, i) => `<div class="actp" style="--i:${i}"><button class="acth" data-act="${i}"><b>${esc(p.name)}</b><span class="quiet">${when(p.last)}</span></button>
+        <div class="chips">${actLine(p)}</div>
+        <div class="actd" hidden>${p.events.map((e) => `<div class="acte"><span>${(DID[e.kind] || (() => esc(e.kind)))(e)}</span><span class="quiet">${e.device || ""} · ${when(e.at)}</span></div>`).join("")}
+          ${p.walked ? `<div class="acte"><span>Finished the walk</span><span class="quiet">${when(p.walked)}</span></div>` : ""}
+          ${p.last_run ? `<div class="acte"><span>Latest live run${p.last_run.area ? ` · ${esc(p.last_run.area)}` : ""}</span><span class="quiet">${when(p.last_run.at)}</span></div>` : ""}
+          ${!p.events.length && !p.walked && !p.last_run ? `<p class="quiet">Nothing yet.</p>` : ""}</div></div>`).join("") || `<p class="quiet">No one yet.</p>`}`;
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-log]")) return openLog();
+    const h = e.target.closest("[data-act]"); if (h) { const d = h.parentElement.querySelector(".actd"); d.hidden = !d.hidden; h.classList.toggle("open", !d.hidden); } });
   function openDrawer(title, html) { $("#dTitle").innerHTML = title; $("#dBody").innerHTML = html; $("#dBody").scrollTop = 0; $("#drawer").classList.add("on"); }
   function closeDrawer() { $("#drawer").classList.remove("on"); }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeDrawer();
@@ -751,7 +788,8 @@
       ${story("Agent Protocol Optimization", "Why your business will not work with <em>agents</em>", `My agent shops from public data. What it can't confirm, it rejects.`)}
       <div class="eyebrow" style="margin-top:26px">The guided run · ${WALK.length} steps, about two minutes</div>
       <div class="walk">${WALK.map(([t, d], i) => { const [k, w] = walkState(i);
-        return `<button class="wk ${k === "info" ? "now" : ""}" data-go="${i + 1}"><span class="n">${String(i + 1).padStart(2, "0")}</span><span><span class="t">${t}</span><span class="d">${esc(d)}</span></span><span class="chip ${k}">${w}</span></button>`; }).join("")}</div>`);
+        return `<button class="wk ${k === "info" ? "now" : ""}" data-go="${i + 1}"><span class="n">${String(i + 1).padStart(2, "0")}</span><span><span class="t">${t}</span><span class="d">${esc(d)}</span></span><span class="chip ${k}">${w}</span></button>`; }).join("")}
+        ${me.log ? `<button class="wk logbtn" data-log><span class="n"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2.5h10v11H3z M5.5 5.5h5 M5.5 8h5 M5.5 10.5h3"/></svg></span><span><span class="t">Activity log</span><span class="d">Who signed in, on what, and what they did</span></span><span class="chip info">Only you</span></button>` : ""}</div>`);
   PANES[0] = () => { $("#welcomePane").innerHTML = `<div class="hello"><div class="eyebrow">${IS_OWNER ? "Welcome back" : `Welcome, ${esc(VIEWER)}`}</div>
       ${IS_OWNER ? "" : `<div class="pre">${WALKED ? "You've watched the run. Watch it again, or" : "Before you set up your own agent,"}</div>`}
       <h1 class="h-hero">${IS_OWNER ? `${esc(OWNER)}, your agent booked <em>dinner</em>` : WALKED ? `configure your <em>own</em> agent` : `watch ${esc(OWNER)}'s agent <em>book</em> dinner`}</h1>
@@ -762,7 +800,7 @@
       <div class="stats c4"><div><b>${shops.length}</b><span>Read</span><small>listings, reviews, websites</small></div><div><b>${gated.length - passed.length}</b><span>Dropped</span><small>each with its reason</small></div>
         <div><b>${talked.length}</b><span>Negotiated</span><small>agent to agent</small></div><div><b>1</b><span>Booked</span><small>without asking ${IS_OWNER ? "you" : esc(OWNER)}</small></div></div>
       ${me.name ? `<button class="btn ghost signout-m" data-signout style="margin-top:26px">Sign out</button>` : ""}
-      <div class="cta">${IS_OWNER && WALKED ? `<button class="btn ghost" data-go="1">Change your agent</button><span class="quiet">The run plays itself at reading pace. Pause, Back and Next any time.</span>`
+      <div class="cta">${IS_OWNER && WALKED ? `<button class="btn ghost" data-setup>Change your agent</button><span class="quiet">The run plays itself at reading pace. Pause, Back and Next any time.</span>`
         : IS_OWNER ? `<button class="btn ghost" disabled title="First complete the full prototype walk">Change your agent</button><span class="quiet">First complete the full prototype walk. Done once: we remember it for ${esc(VIEWER)}.</span>`
         : WALKED ? `<button class="btn primary" data-setup>Configure your own agent</button><span class="quiet">Tell it what you want to buy and how. Remembered for ${esc(VIEWER)}: no need to walk again.</span>`
         : `<button class="btn ghost" disabled title="First complete the full prototype walk">Configure your own agent</button><span class="quiet">First complete the full prototype walk. Done once: we remember it for ${esc(VIEWER)}.</span>`}</div></div>`; };
@@ -797,7 +835,10 @@
     const m = mandate();
     const gate = !auto && !WALKED ? `<div class="askc walkfirst"><div class="mono" style="color:var(--amber)">Complete the walk first</div>
         <p class="q">Watch the run once, start to finish. Then <b>${IS_OWNER ? "you can change your agent" : "you can set up your own agent"}</b>; we remember it for ${esc(VIEWER)}.</p>
-        <div class="cta" style="margin-top:14px"><button class="btn primary" data-play>Play the run</button></div></div>` : "";
+        <div class="cta" style="margin-top:14px"><button class="btn primary" data-play>Play the run</button></div></div>`
+      : !auto && !mine ? `<div class="askc walkfirst" style="border-color:var(--line-2);background:transparent"><div class="mono" style="color:var(--accent)">The passport this run used</div>
+        <p class="q">This step shows how the agent was set up for the run. To make your own, start fresh.</p>
+        <div class="cta" style="margin-top:14px"><button class="btn primary" data-setup>Change your agent</button></div></div>` : "";
     $("#setupPane").classList.toggle("resting", !!gate);
     $("#setupPane").innerHTML = `<div class="setup">${gate}<div class="eyebrow"${gate ? ' style="margin-top:22px"' : ""}>Set up your agent · ${Math.min(sstep + 1, SETUP.length)} of ${SETUP.length}</div>
       <div class="ring">${SETUP.map((_, i) => `<i class="${i < sstep ? "done" : i === sstep ? "on" : ""}"></i>`).join("")}</div>${done}
@@ -823,7 +864,8 @@
     else if (b.dataset.contact) ME.contact = b.dataset.contact;
     else if (b.dataset.breaker) { const x = b.dataset.breaker; ME.breakers = ME.breakers.includes(x) ? ME.breakers.filter((y) => y !== x) : [...ME.breakers, x]; }
     else if (b.id === "addCoins") ME.wallet += 500;
-    else if (b.id === "snext") { if (auto) return; sstep++; personaNote = null; }  // while playing, the run advances itself
+    else if (b.id === "snext") { if (auto) return; sstep++; personaNote = null;
+      if (sstep === SETUP.length) fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "agent", persona: ME.persona }) }).catch(() => {}); }  // while playing, the run advances itself
     else if (b.dataset.edit) sstep = +b.dataset.edit;
     else return;
     keep(); PANES[1](); if (b.id === "snext" || b.dataset.edit) SIDES[1](); else refreshId();

@@ -514,3 +514,34 @@ async def test_the_tester_link_signs_in_fresh_without_a_form(app_env, monkeypatc
     monkeypatch.setenv("TEST_KEY", "short")                                   # a weak key is no key
     async with client() as c:
         assert (await c.get("/test?key=short")).status_code == 404
+
+
+async def test_the_activity_log_counts_each_person_and_shows_only_to_the_owner(app_env, monkeypatch):
+    import main as m
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    monkeypatch.setenv("LOG_VIEWERS", "boss@singleinterface.com")
+    phone = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148"}
+    async with client() as c:
+        await c.post("/api/login", json={"name": "Bibi Rao", "passcode": "open-sesame"}, headers=phone)
+        await c.post("/api/login", json={"name": "bibi rao", "passcode": "open-sesame"})
+        assert (await c.post("/api/activity", json={"kind": "agent", "persona": "Student"})).status_code == 200
+        assert (await c.post("/api/activity", json={"kind": "agent", "persona": "Founder"})).status_code == 200
+        assert (await c.post("/api/activity", json={"kind": "hack"})).status_code == 400
+        assert (await c.get("/api/activity")).status_code == 403                     # a guest never sees the log
+        await c.post("/api/login", json={"name": "QA Walker", "passcode": "open-sesame"})  # our test ids stay out
+    m.store.put("journey:last:bibi rao", {"by": "Bibi", "at": "2026-11-29T10:00:00+00:00", "scan": {"area": "Indiranagar"}, "talk": {}})
+    async with client() as c:
+        c.cookies.set("a2a_session", m.make_cookie("Boss", email="boss@singleinterface.com"))
+        people = (await c.get("/api/activity")).json()["people"]
+    assert [p["name"] for p in people] == ["Bibi Rao"]
+    b = people[0]
+    assert (b["logins"], b["mobile"], b["desktop"]) == (2, 1, 1)
+    assert (b["agents"], b["personas"], b["types"], b["shoppings"]) == (2, 2, 1, {"restaurant": 1})
+    async with client() as c:                                                        # a team login not on the list: no
+        c.cookies.set("a2a_session", m.make_cookie("Other", email="other@singleinterface.com"))
+        assert (await c.get("/api/activity")).status_code == 403
+    monkeypatch.delenv("LOG_VIEWERS")                                                # unset: nobody, never everybody
+    async with client() as c:
+        c.cookies.set("a2a_session", m.make_cookie("Boss", email="boss@singleinterface.com"))
+        assert (await c.get("/api/activity")).status_code == 403
