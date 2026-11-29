@@ -472,8 +472,9 @@
       <div class="lbl">Its tone with businesses</div><div class="trait">${esc(ME.style.talk)}</div>
       <div class="lbl">Its rules · it never breaks these</div><div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div>
       ${full ? `<div class="lbl">What it knows you love</div><div class="chips">${Object.values(ME.loves).flat().map((l) => `<span class="chip info">${esc(l)}</span>`).join("")}</div>` : ""}
-      <div class="lim"><span>Wallet</span><b>${ME.wallet.toLocaleString()} SI coins</b></div>
-      <div class="lim"><span>Pays alone up to</span><b>${ME.limit} SI coins</b></div>
+      ${(() => { const paid = cur >= 6 && winner?.last?.price_for_two ? coins(Math.round(winner.last.price_for_two * 1.1)) : 0;
+        return `<div class="lim"><span>${paid ? "Wallet after booking" : "Wallet"}</span><b>${(ME.wallet - paid).toLocaleString()} SI coins</b></div>`; })()}
+      <div class="lim"><span>Pays alone up to</span><b>${ME.limit} SI coins${RATE && CUR !== "USD" ? ` · about ${money(Math.round(ME.limit * RATE))}` : ""}</b></div>
       ${full ? `<div class="lim"><span>Reaches you on</span><b>${esc(ME.contact)}</b></div>` : ""}</div>`; };
   document.addEventListener("click", (e) => { const r = e.target.closest(".idc.compact .row"); if (r && innerWidth < 900) r.parentElement.classList.toggle("open"); });
   const refreshId = () => { const el = $("#idc"); if (!el) return; el.outerHTML = idCard(cur === 1); $("#idc").classList.add("flash"); };
@@ -1014,6 +1015,7 @@
       $(`#ns-${i}`).textContent = verdict(t).slice(0, 30); $(`#ns-${i}`).style.color = won ? "var(--green)" : "var(--red)"; drawRow(t); follow();
     };
     await Promise.all(talked.map(one));
+    if (run === talkRun) focus(focusId);  // a revisit lands with every thread, tab and ledger complete
   };
 
   /* ============ 6 the deal: one booking, one real question, every loss in its own words ============ */
@@ -1093,7 +1095,7 @@
   };
 
   const at = +location.hash.slice(1);
-  if (at > 0 && at < SCENES.length) { played.add(3); sstep = SETUP.length; go(at); } else go(0);
+  if (at > 0 && at < SCENES.length) { played.add(3); sstep = SETUP.length; LIVE ? play(at) : go(at); } else go(0);  // a fresh live result plays on
 })();
 </script>
 </body>
