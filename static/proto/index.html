@@ -390,6 +390,8 @@
     .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:20px!important;background:rgba(7,9,15,.86)!important;color:var(--ink)!important;border-color:var(--line)!important}
     .drawer .x{min-width:44px;min-height:44px;font-size:24px}
     .stage[data-scene="2"] #mapPane{height:56vh}
+    .stage[data-scene="3"] .leaflet-control-zoom{display:none}  /* the scan plays itself; the feed owns the bottom */
+    .stage:not([data-scene="0"]) .side{padding-bottom:28px}  /* room for the player only where the page ends */
   }
   .signout-m{display:none} .st .sh{display:none}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -532,6 +534,7 @@
     if (n === SCENES.length - 1 && SCENES.every((_, i) => i === 0 || seenScenes.has(i))) markWalked();
     if (n !== 2) boxLbl.remove();
     $$(".pane").forEach((p) => p.classList.toggle("on", p.id === SCENES[n][1]));
+    if (SCENES[n][1] === "mapPane") map.invalidateSize();  // measure the map the moment it shows, before anything lands on it
     $("#feed").classList.toggle("on", n === 3); $("#drawBtn").style.display = n === 2 ? "" : "none";
     SIDES[n](); const done = Promise.resolve(n === 1 && auto ? setupAuto() : PANES[n]?.());
     if (SCENES[n][1] === "mapPane") setTimeout(() => map.invalidateSize(), 60);
@@ -757,7 +760,7 @@
   $("#setupPane").addEventListener("input", (e) => { if (e.target.id !== "lim") return; if (locked()) { e.target.value = ME.limit; return lockedHint(); } ME.limit = +e.target.value; $("#limN").textContent = ME.limit; keep(); refreshId(); });
 
   /* ============ map: where and what, then the live scan ============ */
-  const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([12, 100], 3);
+  const map = L.map("map", { zoomControl: false, attributionControl: true, maxZoom: 17 }).setView([12, 100], 3);
   L.control.zoom({ position: "bottomright" }).addTo(map);
   const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
   // the base map is tinted into the page's navy in CSS (.tl-base); labels stay crisp on their own layer
@@ -846,7 +849,7 @@
         <div class="ex"><span class="n">04</span><span>Give it the business's terms<small>Tables, deposits, payment and price stance are simulated until the business sets its own</small></span><span class="chip sim">simulated</span></div></div>
       <div style="margin-top:22px">${idCard(false)}</div>
       <div class="cta" id="scanCta">${played.has(3) && !liveOn ? `<button class="btn primary" data-go="4">Send my agent to discover</button>` : ""}</div>`);
-  const fitScan = (bb) => map.fitBounds(bb, innerWidth < 900 ? { paddingTopLeft: [20, 20], paddingBottomRight: [20, $("#mapPane").clientHeight * .38 + 20] } : { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] });
+  const fitScan = (bb) => { map.invalidateSize(); map.fitBounds(bb, { maxZoom: 16, ...(innerWidth < 900 ? { paddingTopLeft: [20, 20], paddingBottomRight: [20, $("#mapPane").clientHeight * .38 + 20] } : { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] }) }); };
   const lcounts = (f, r, w, l) => `<div class="counts"><div><b>${f}</b><span>Found</span></div><div><b>${r}</b><span>Reviews read</span></div><div><b>${w}</b><span>Websites</span></div><div><b>${l}</b><span>Top 100 locally</span></div></div>`;
   const stageL = (t) => `<div class="now"><span class="dots"><i></i><i></i><i></i></span><span>${t}</span></div>`;
   const feedToggle = (n) => `<button class="btn ghost sm feedT" id="feedT">Show all ${n}</button>`;

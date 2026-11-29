@@ -269,3 +269,5 @@
 6. Where & what on the phone: every control 44 px or more (chips, search, slider thumb, map zoom, drawer close).
 7. Day and time sit on their own rows; the slider has a real thumb.
 8. Root fix: the map measured itself while hidden and zoomed past its tiles; it now measures first and lands on the box.
+9. Root fix: the map measures itself the moment any step shows it, and never zooms past sharp tiles (lands at 15 on phone, 16 on laptop).
+10. Scan on the phone: zoom buttons hidden over the live feed; gap under the agent card trimmed.
