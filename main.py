@@ -839,7 +839,9 @@ async def journey_stream(request: Request, body: dict):
         raise HTTPException(status_code=400, detail="Draw a box of a few streets, up to about 6 km across.")
     area = " ".join(str(body.get("area") or "").split())[:80] or "the area you drew"
     given = journey.clean_passport(body.get("passport"))
-    name = ((session_name(request) or "you").split() or ["you"])[0].capitalize()
+    first = ((session_name(request) or "you").split() or ["you"])[0]
+    name = first[:1].upper() + first[1:]
+    owner_key = last_key(session_name(request) or "")
     if not store.try_lock("journey", SCAN_TTL_S):
         raise HTTPException(status_code=409, detail="Another live run is going. Try again in about two minutes.")
 
@@ -848,7 +850,7 @@ async def journey_stream(request: Request, body: dict):
         try:
             async for ev in journey.run(box, area, given, name, meter):
                 if ev["type"] == "result":
-                    store.put("journey:last", {"scan": ev["scan"], "talk": ev["talk"], "by": name, "at": now_iso()})
+                    store.put(owner_key, {"scan": ev["scan"], "talk": ev["talk"], "by": name, "at": now_iso()})
                 yield sse_event(ev["type"], ev)
         except SpendCapReached as exc:
             yield sse_event("error", {"type": "error", "message": f"{exc} Your agent stopped; nothing was paid."})
@@ -876,9 +878,14 @@ def journey_failure(exc: Exception) -> str:
     return f"Your agent stopped because {why}. Nothing was paid. Try again in a minute."
 
 
+def last_key(name: str) -> str:
+    """Each login's own latest live run: one viewer never opens another's."""
+    return "journey:last:" + " ".join(name.lower().split())[:60]
+
+
 @app.get("/api/journey/last")
-async def journey_last():
-    return store.get("journey:last") or {}
+async def journey_last(request: Request):
+    return store.get(last_key(session_name(request) or "")) or {}
 
 
 # ---------------------------------------------------------------- runs

@@ -218,3 +218,12 @@
 4. The offers table turns into cards whenever its column is narrow; it fits at 1440, 1280 and 390.
 5. Tests 130 pass; local walks 0 errors at 1440 and 390.
 6. Button reads "Configure your own agent" (personal shopping) on the first page and the last scene; first visit: "First complete the full prototype walk". Business agents keep building themselves.
+
+## 2026-11-30 — Fixes from the independent UX review (web and phone)
+1. Live results are kept per login, because the latest run was shared and one viewer could open another's.
+2. The viewer's cuisines now drop places that don't show them; deal-breakers are the viewer's own (set in Money and reach).
+3. The "switch the booking?" question shows only on the viewer's own live run, for a higher-rated place that fits how they shop.
+4. "What should it buy?": Dinner out today; Groceries, Gadgets, Movie tickets, Travel shown as being built.
+5. Phone: welcome hero and Play come first; the player shows 2/7; chips wrap.
+6. The live tag no longer squeezes the step tabs; names keep their case; setup steps play at reading pace; a new viewer's agent starts with no tastes.
+7. Saved run's rule now reads "Vegetarian, Indian first", matching what its agent did. Tests 133 pass.

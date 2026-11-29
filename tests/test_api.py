@@ -434,3 +434,15 @@ async def test_the_guided_run_is_remembered_for_the_login(app_env, monkeypatch):
         assert (await c.get("/api/me")).json()["walked"] is True
         await c.post("/api/login", json={"name": "Tarun", "passcode": "open-sesame"})
         assert (await c.get("/api/me")).json()["walked"] is False
+
+
+async def test_each_login_opens_only_its_own_live_run(app_env, monkeypatch):
+    from main import store
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    store.put("journey:last:bibi", {"by": "Bibi", "scan": {"area": "Bandra"}})
+    async with client() as c:
+        await c.post("/api/login", json={"name": "Bibi", "passcode": "open-sesame"})
+        assert (await c.get("/api/journey/last")).json()["by"] == "Bibi"
+        await c.post("/api/login", json={"name": "Tarun", "passcode": "open-sesame"})
+        assert (await c.get("/api/journey/last")).json() == {}

@@ -71,6 +71,17 @@ LOVES_OK = {"Food": {"Indian", "South Indian", "Vegetarian", "Vegan", "Italian",
             "Gadgets": {"Apple", "Android", "Audio", "Cameras", "Wearables"},
             "Travel": {"City breaks", "Beaches", "Mountains"}, "Fitness": {"Running", "Yoga", "Gym"}}
 DAYS_OK, TIMES_OK = {"Tonight", "Friday", "Saturday"}, {"7 pm", "8 pm", "9 pm"}
+BREAKERS_OK = ["cash only", "full prepayment"]
+# words that show a place serves a cuisine, read from its Google type and name
+CUISINE_WORDS = {"indian": ["indian", "dosa", "biryani", "tandoor", "udupi", "chettinad", "punjabi", "thali"],
+                 "south indian": ["south indian", "dosa", "idli", "udupi", "chettinad", "kerala", "andhra"],
+                 "italian": ["italian", "pizza", "pasta", "trattoria", "osteria", "pizzeria"],
+                 "japanese": ["japanese", "sushi", "ramen", "izakaya", "omakase", "yakitori", "udon", "tempura", "teppanyaki"]}
+
+
+def serves(place: dict, cuisines: list) -> bool:
+    text = f"{place.get('primary_type') or ''} {place.get('name') or ''}".lower()
+    return any(w in text for c in cuisines for w in CUISINE_WORDS.get(c, [c]))
 
 
 def clean_passport(raw) -> dict:
@@ -86,6 +97,7 @@ def clean_passport(raw) -> dict:
             "style": {k: pick(style.get(k), ok, sorted(ok)[0]) for k, ok in STYLE_OK.items()},
             "loves": {d: [x for x in loves[d] if isinstance(x, str) and x in ok][:7]
                       for d, ok in LOVES_OK.items() if isinstance(loves.get(d), list) and any(x in ok for x in loves[d] if isinstance(x, str))},
+            "breakers": [b for b in BREAKERS_OK if b in raw["breakers"]] if isinstance(raw.get("breakers"), list) else list(BREAKERS_OK),
             "day": pick(raw.get("day"), DAYS_OK, "Friday"), "time": pick(raw.get("time"), TIMES_OK, "8 pm"),
             "budget_coins": num(raw.get("budget_coins"), 10, 400, 68), "limit_coins": num(raw.get("limit_coins"), 5, 300, 38)}
 
@@ -119,7 +131,8 @@ def build_passport(given: dict, name: str, box, shops: list, area: str) -> tuple
         "cuisine": ", ".join(c for c in food if c.lower() not in NOT_CUISINE) or "any",
         "budget": budget, "auto_approve": auto,
         "must": (["vegetarian menu"] if veg else []) + [f"table for 2 at {at} {day}"],
-        "breakers": ["cash only", "full prepayment"],
+        "breakers": list(given["breakers"]) if isinstance(given.get("breakers"), list) else list(BREAKERS_OK),
+        "cuisine_must": [c.lower() for c in food if c.lower() not in NOT_CUISINE],
         "min_rating": 4.0, "min_agent_score": 45, "radius_km": radius, "home": centre,
         "budget_coins": round(budget_coins), "limit_coins": round(limit_coins),
     }
@@ -155,7 +168,7 @@ def discover(shops: list, pp: dict, cur: str):
         veg = p["attributes"].get("serves_vegetarian")
         ptype = (p.get("primary_type") or "").lower()
         signals = {
-            "type": p.get("primary_type") or "not stated", "rating": p["rating"], "reviews": p["review_count"],
+            "type": p.get("primary_type") or "not stated", "name": p["name"], "rating": p["rating"], "reviews": p["review_count"],
             "review_themes": (rev.get("themes") or [])[:3], "owner_replies": rev.get("owner_reply_rate"),
             "vegetarian": veg, "price_for_two": cost, "price_level": p.get("price_level"), "distance_km": round(d, 2),
             "local_rank": s["local_rank"], "website": s["website"]["found"], "agent_score": sc["total"],
@@ -166,6 +179,8 @@ def discover(shops: list, pp: dict, cur: str):
             out.append("doesn't say whether it serves vegetarian food; your agent can't confirm a must-have")
         elif veg_needed and veg is False:
             out.append("states it does not serve vegetarian food")
+        if pp.get("cuisine_must") and not serves(p, pp["cuisine_must"]):
+            out.append(f"doesn't show it serves {' or '.join(c.title() for c in pp['cuisine_must'])} food")
         if cost is None:
             out.append("publishes no price range, so your budget can't be checked")
         elif cost > pp["budget"]:

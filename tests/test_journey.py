@@ -31,7 +31,7 @@ def test_passport_money_follows_the_place_scanned():
 
 def test_vegetarian_is_checked_only_when_the_passport_asks():
     shops = [shop("unstated", 100, 300, veg=None)]
-    for food, dropped in ((["Vegetarian"], True), (["Italian"], False)):
+    for food, dropped in ((["Vegetarian"], True), (["Indian"], False)):
         pp, cur, _ = journey.build_passport({"loves": {"Food": food}}, "A", BOX, shops, "X")
         rows, _ = journey.discover(shops, pp, cur)
         assert (not rows[0]["passed"]) == dropped
@@ -53,3 +53,23 @@ def test_a_stopped_run_names_the_reason_without_internal_detail():
     msg = main.journey_failure(ReadTimeout("https://api.example/v1?key=SECRET"))
     assert "took too long" in msg and "SECRET" not in msg and "http" not in msg
     assert "internal error" in main.journey_failure(KeyError("place_id"))
+
+
+def test_cuisines_the_person_picked_are_held_in_discovery():
+    shops = [shop("Sushi Zen", 100, 300, ptype="Sushi Restaurant"), shop("Panini Bar", 100, 300, ptype="Sandwich Shop"),
+             shop("Udupi Corner", 100, 300, ptype="Restaurant")]
+    pp, cur, _ = journey.build_passport({"loves": {"Food": ["Japanese"]}}, "A", BOX, shops, "X")
+    rows, short = journey.discover(shops, pp, cur)
+    assert short == ["Sushi Zen"] and "Japanese" in next(r for r in rows if r["id"] == "Panini Bar")["reasons"][0]
+    pp, cur, _ = journey.build_passport({"loves": {"Food": ["South Indian", "Vegetarian"]}}, "A", BOX, shops, "X")
+    assert pp["cuisine_must"] == ["south indian"]                  # diets are must-haves of their own, not cuisines
+    pp, cur, _ = journey.build_passport({}, "A", BOX, shops, "X")
+    assert len(journey.discover(shops, pp, cur)[1]) == 3            # nothing picked, nothing dropped for cuisine
+
+
+def test_deal_breakers_are_the_persons_own():
+    assert journey.clean_passport({})["breakers"] == ["cash only", "full prepayment"]
+    assert journey.clean_passport({"breakers": ["cash only", "<x>"]})["breakers"] == ["cash only"]
+    assert journey.clean_passport({"breakers": []})["breakers"] == []
+    pp, _, _ = journey.build_passport(journey.clean_passport({"breakers": ["full prepayment"]}), "A", BOX, [shop("a", 1, 9)], "X")
+    assert pp["breakers"] == ["full prepayment"]
