@@ -406,7 +406,10 @@
   const VEG = (P.must || []).some((m) => /vegetarian/i.test(m));
   const CW = { indian: ["indian", "dosa", "biryani", "tandoor", "udupi", "chettinad", "punjabi", "thali"], "south indian": ["south indian", "dosa", "idli", "udupi", "chettinad", "kerala", "andhra"],
     italian: ["italian", "pizza", "pasta", "trattoria", "osteria", "pizzeria"], japanese: ["japanese", "sushi", "ramen", "izakaya", "omakase", "yakitori", "udon", "tempura", "teppanyaki"] };
-  const CUIS = (s) => { const t = `${s.type || ""} ${s.name || ""}`.toLowerCase(); return (P.cuisine_must || []).some((c) => (CW[c] || [c]).some((w) => t.includes(w))); };
+  const OTHER = ["indian", "italian", "japanese", "sushi", "ramen", "chinese", "thai", "korean", "mexican", "french", "american", "burger", "pizza", "seafood", "vietnamese", "indonesian", "malaysian", "mediterranean", "middle eastern", "lebanese", "turkish", "greek", "spanish", "german", "steak", "barbecue", "bakery", "dessert", "ice cream", "continental", "european", "asian", "fusion", "tibetan", "nepali", "bengali", "punjabi", "south indian", "north indian", "kerala", "andhra", "chettinad", "hyderabadi", "mughlai", "cantonese", "dim sum", "noodle", "hamburger", "sandwich", "brunch", "breakfast", "cafe", "coffee", "tea", "juice", "pub", "bar"];
+  // mirrors journey.other_cuisine: only a place whose own type names a different cuisine is dropped
+  const CUIS = (s) => { const t = `${s.type || ""} ${s.name || ""}`.toLowerCase(); if ((P.cuisine_must || []).some((c) => (CW[c] || [c]).some((w) => t.includes(w)))) return true;
+    const ty = (s.type || "").toLowerCase(); return !OTHER.some((w) => new RegExp(`\\b${w}\\b`).test(ty)); };
   const coins = (local) => RATE ? Math.round(local / RATE) : Math.round(local);
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
   const OWNER = cap(P.name), VIEWER = cap((me.name || "").split(" ")[0]) || OWNER;
@@ -457,12 +460,13 @@
   const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), ...(kept?.plan || {}) };
   const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN })); } catch {} };
   let mine = false;  // true once the person starts setting up their own agent after the guided run
-  const edited = () => { if (mine) return true; const { wallet, ...rest } = ME; return JSON.stringify(rest) !== JSON.stringify(saved); };
+  const edited = () => { if (mine) return true; const { wallet, breakers, ...rest } = ME;
+    return JSON.stringify(rest) !== JSON.stringify(saved) || JSON.stringify(breakers) !== JSON.stringify(P.breakers || ["cash only", "full prepayment"]); };
   const mandate = () => {
-    if (!edited()) return { text: P.mandate, rules: P.rules, by: "Written by your agent from your passport" };
-    const food = (ME.loves.Food || []).slice(0, 3).join(", ");
+    if (!edited()) return { text: P.mandate, rules: P.rules, by: IS_OWNER ? "Written by your agent from your passport" : `Written by ${OWNER}'s agent from ${OWNER}'s passport` };
+    const food = (ME.loves.Food || []).join(", ");
     return { text: `You buy for ${VIEWER}, ${/^[AEIOU]/.test(ME.persona) ? "an" : "a"} ${ME.persona}: ${OBJ[ME.objective].toLowerCase()}. ${ME.style.price}, ${ME.style.pace.toLowerCase()}, ${ME.style.talk.toLowerCase()}${food ? `; food: ${food}` : ""}.`,
-      rules: [ME.objective, ME.style.price, ME.style.talk, `Pays alone up to ${ME.limit} SI coins`], by: mine ? "Drafted from your passport · used on your next live scan" : `Drafted from your changes · this run used ${OWNER}'s passport` };
+      rules: [...new Set([ME.objective, ME.style.price, ME.style.talk])].concat(`Pays alone up to ${ME.limit} SI coins`), by: mine ? "Drafted from your passport · used on your next live scan" : `Drafted from your changes · this run used ${OWNER}'s passport` };
   };
   const idCard = (full) => { const m = mandate(), nm = edited() ? VIEWER : OWNER;
     return `<div class="idc ${full ? "" : "compact"}" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
@@ -488,7 +492,8 @@
   }
   function go(n) {
     if (n < 0 || n >= SCENES.length) return Promise.resolve();
-    cur = n; $(".stage").dataset.scene = n; reached = Math.max(reached, n); steps(); closeDrawer(); showPlayer(); if (n === SCENES.length - 1) markWalked();
+    cur = n; $(".stage").dataset.scene = n; reached = Math.max(reached, n); steps(); closeDrawer(); showPlayer(); seenScenes.add(n);
+    if (n === SCENES.length - 1 && SCENES.every((_, i) => i === 0 || seenScenes.has(i))) markWalked();
     if (n !== 2) boxLbl.remove();
     $$(".pane").forEach((p) => p.classList.toggle("on", p.id === SCENES[n][1]));
     $("#feed").classList.toggle("on", n === 3); $("#drawBtn").style.display = n === 2 ? "" : "none";
@@ -514,6 +519,7 @@
   const lockedHint = () => hint(auto ? `The run keeps playing. <b>You can change the agent after the guided run</b>, or press Pause first.`
     : `This is ${esc(OWNER)}'s agent, shown as an example. <b>You can set up and change your own once the guided run is done.</b>`);
   const jump = (n) => auto ? play(n) : go(n);
+  const seenScenes = new Set();
   function showPlayer() { const last = cur === SCENES.length - 1;  // the last scene's one action is "Back to the start"
     $("#player").classList.toggle("on", cur > 0); $("#pPlay").textContent = auto ? "Pause" : "Play";
     $("#pNext").hidden = last; $("#pPlay").hidden = last && !auto;
@@ -540,8 +546,8 @@
   /* ---------- discovery checks: shared by discovery and the business lens ---------- */
   const GATES = [
     (P.cuisine_must || []).length && { k: "cuisine", q: `Does it show it serves ${P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(" or ")} food?`,
-      why: `You picked ${esc(P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(", "))} under what you love, so places that don't show it are dropped.`,
-      test: (s) => CUIS(s), fail: () => "cuisine not shown", kind: () => "fit" },
+      why: `You picked ${esc(P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(", "))} under what you love. A place whose Google type names another cuisine is dropped; places that name none stay in, ranked lower.`,
+      test: (s) => CUIS(s), fail: (s) => `${s.type}, another cuisine`, kind: () => "fit" },
     VEG && { k: "veg", q: "Does it say it serves vegetarian food?", why: `${LIVE || IS_OWNER ? "You're" : `${esc(OWNER)} is`} vegetarian, so this is a must-have. <b>Unconfirmed means no:</b> your agent won't guess on your behalf.`,
       test: (s) => s.vegetarian === true, fail: (s) => s.vegetarian === false ? "says no vegetarian food" : "vegetarian not stated", kind: (s) => s.vegetarian === false ? "fit" : "missing" },
     { k: "price", q: `Does it show a price within ${money(P.budget)} for two?`, why: `Your budget is ${money(P.budget)} for two. <b>No published price range means the budget can't be checked.</b>`,
@@ -927,6 +933,7 @@
   SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Your agent asks each restaurant's agent the same things: a table at ${esc(TIME)}${VEG ? ", vegetarian" : ""}, the price for two, deposit and payment. Then it pushes on price, politely and firmly, the way you shop. Each restaurant's agent answers in its own personality.`,
       `<button class="btn primary" data-go="6">See the deal</button>`)}`);
   PANES[5] = async () => {
+    if (!talked.length) { $("#talkPane").innerHTML = `<div class="deal"><h2 class="h2">No restaurant <em>fit</em>, so no conversations</h2><p class="quiet">Every place was dropped at Discovery. Each one's reason is there.</p></div>`; return; }
     const run = ++talkRun, W = 820, H = 640, cx = W / 2, cy = 300, R = 215;
     const pos = talked.map((t, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / talked.length; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
     const state = Object.fromEntries(talked.map((t) => [t.id, { n: 0, done: false }]));
@@ -1085,7 +1092,7 @@
         tally(missing, (d) => d.first.k === "veg" ? "vegetarian not stated" : "no price range").map(([k, v]) => `<span class="chip warn">${v} · ${esc(k)}</span>`).join(""), names(missing),
         "Fix: publish what agents check. Diet options, price range, reservations, hours.")}
       ${stage(fit.length, "lost here", "Lost on fit", `The facts were clear and didn't match this diner. Fair losses: clear facts send the right customers and spare the wrong ones.`,
-        tally(fit, (d) => ({ price: "over budget", veg: "no vegetarian food", rating: "rated below 4.0", dist: "too far" }[d.first.k] || "agent-ready score too low")).map(([k, v]) => `<span class="chip">${v} · ${esc(k)}</span>`).join(""), names(fit), "")}
+        tally(fit, (d) => ({ price: "over budget", veg: "no vegetarian food", rating: "rated below 4.0", dist: "too far", cuisine: "another cuisine" }[d.first.k] || "agent-ready score too low")).map(([k, v]) => `<span class="chip">${v} · ${esc(k)}</span>`).join(""), names(fit), "")}
       ${stage(lostTalk.length, "lost here", "Lost in the conversation, on their own terms", `They were shortlisted and their agents answered, but their terms broke the diner's rules: cash only, full prepayment, no table at the time asked.`,
         tally(lostTalk, (t) => lostOn(t)[0] || otherWhy(t)?.lost_because || "a better match won").map(([k, v]) => `<span class="chip bad">${v} · ${esc(k)}</span>`).join(""), lostTalk.map((t) => `<button class="chip plain" data-shop="${t.id}">${esc(short(t.name))}</button>`).join(""),
         "Fix: give your agent real terms and room to move. Card and wallet payments, flexible table times, what it may offer.")}

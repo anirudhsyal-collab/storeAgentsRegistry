@@ -79,9 +79,27 @@ CUISINE_WORDS = {"indian": ["indian", "dosa", "biryani", "tandoor", "udupi", "ch
                  "japanese": ["japanese", "sushi", "ramen", "izakaya", "omakase", "yakitori", "udon", "tempura", "teppanyaki"]}
 
 
-def serves(place: dict, cuisines: list) -> bool:
-    text = f"{place.get('primary_type') or ''} {place.get('name') or ''}".lower()
+# cuisines a Google type can name; a place whose type names one of these, and not the picked one, is another cuisine
+OTHER_CUISINES = ["indian", "italian", "japanese", "sushi", "ramen", "chinese", "thai", "korean", "mexican", "french", "american",
+                  "burger", "pizza", "seafood", "vietnamese", "indonesian", "malaysian", "mediterranean", "middle eastern",
+                  "lebanese", "turkish", "greek", "spanish", "german", "steak", "barbecue", "bakery", "dessert", "ice cream",
+                  "continental", "european", "asian", "fusion", "tibetan", "nepali", "bengali", "punjabi", "south indian",
+                  "north indian", "kerala", "andhra", "chettinad", "hyderabadi", "mughlai", "cantonese", "dim sum", "noodle",
+                  "hamburger", "sandwich", "brunch", "breakfast", "vegan", "vegetarian", "cafe", "coffee", "tea", "juice", "pub", "bar"]
+
+
+def serves(place: dict, cuisines: list, themes=()) -> bool:
+    """Shows the picked cuisine in its Google type, name or what its reviews say."""
+    text = f"{place.get('primary_type') or ''} {place.get('name') or ''} {' '.join(themes)}".lower()
     return any(w in text for c in cuisines for w in CUISINE_WORDS.get(c, [c]))
+
+
+def other_cuisine(place: dict, cuisines: list):
+    """The different cuisine a place's own Google type names, if any; a plain 'Restaurant' names none."""
+    if serves(place, cuisines):
+        return None
+    ptype = (place.get("primary_type") or "").lower()
+    return next((w for w in OTHER_CUISINES if re.search(rf"\b{w}\b", ptype) and w not in ("vegan", "vegetarian")), None)
 
 
 def clean_passport(raw) -> dict:
@@ -179,8 +197,9 @@ def discover(shops: list, pp: dict, cur: str):
             out.append("doesn't say whether it serves vegetarian food; your agent can't confirm a must-have")
         elif veg_needed and veg is False:
             out.append("states it does not serve vegetarian food")
-        if pp.get("cuisine_must") and not serves(p, pp["cuisine_must"]):
-            out.append(f"doesn't show it serves {' or '.join(c.title() for c in pp['cuisine_must'])} food")
+        other = other_cuisine(p, pp["cuisine_must"]) if pp.get("cuisine_must") else None
+        if other:
+            out.append(f"is a {p.get('primary_type')}, not {' or '.join(c.title() for c in pp['cuisine_must'])}")
         if cost is None:
             out.append("publishes no price range, so your budget can't be checked")
         elif cost > pp["budget"]:
@@ -195,7 +214,7 @@ def discover(shops: list, pp: dict, cur: str):
             "agent_ready": round(0.35 * (sc["total"] or 0)),
             "rating": round(25 * max(0, ((p["rating"] or 0) - 3.5) / 1.5)),
             "price_fit": round(20 * max(0, 1 - (cost or pp["budget"]) / pp["budget"]) + (5 if cost else 0)),
-            "cuisine": 10 if any(c.split()[-1] in ptype for c in cuisines) else 0,
+            "cuisine": 20 if pp.get("cuisine_must") and serves(p, pp["cuisine_must"], rev.get("themes") or []) else 10 if any(c.split()[-1] in ptype for c in cuisines) else 0,
             "distance": round(10 * max(0, 1 - d / pp["radius_km"])),
         }
         rows.append({"id": p["place_id"], "name": p["name"], "signals": signals, "passed": not out, "reasons": out,

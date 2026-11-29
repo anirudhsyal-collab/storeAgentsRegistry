@@ -230,3 +230,10 @@
 8. When nothing fits, the deal reads "Nothing booked: every place broke a rule" and What it means counts all as lost (live run proved it: Japanese only, none fit).
 9. Minors: agent card shows wallet after booking and the limit in local money; revisiting the conversation shows every thread complete; a fresh live result plays on.
 10. Simulated terms friendlier: about half of restaurants now pass table, payment and deposit (was about a third), so a live run usually books; two live runs before this booked nothing. Cuisine names capitalised.
+
+## 2026-11-30 — Second review fixes, and a standing live-run walker
+1. Cuisine drops a place only when its own Google type names a different cuisine; places that name none stay, ranked lower, because the review's Italian run in Koramangala dropped all 30.
+2. What it means labels cuisine drops "another cuisine"; an empty shortlist says "No restaurant fit, so no conversations".
+3. A first-time viewer's card stays Anirudh's until they change something; the brief keeps every food; rules don't repeat.
+4. The walk unlocks setup only when every scene was seen, not by jumping to 07.
+5. scripts/walk_live.js: signs in as the test login "QA Walker", configures, runs one live run, checks every scene and run privacy.

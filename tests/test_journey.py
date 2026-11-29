@@ -60,7 +60,10 @@ def test_cuisines_the_person_picked_are_held_in_discovery():
              shop("Udupi Corner", 100, 300, ptype="Restaurant")]
     pp, cur, _ = journey.build_passport({"loves": {"Food": ["Japanese"]}}, "A", BOX, shops, "X")
     rows, short = journey.discover(shops, pp, cur)
-    assert short == ["Sushi Zen"] and "Japanese" in next(r for r in rows if r["id"] == "Panini Bar")["reasons"][0]
+    assert short == ["Sushi Zen", "Udupi Corner"]                   # a match ranks first; a plain "Restaurant" stays in
+    assert "not Japanese" in next(r for r in rows if r["id"] == "Panini Bar")["reasons"][0]  # its own type names another
+    steak = shop("Ox", 100, 300, ptype="Steak House")
+    assert journey.other_cuisine(steak["place"], ["italian"]) == "steak"     # whole words: "steak" is not "tea"
     pp, cur, _ = journey.build_passport({"loves": {"Food": ["South Indian", "Vegetarian"]}}, "A", BOX, shops, "X")
     assert pp["cuisine_must"] == ["south indian"]                  # diets are must-haves of their own, not cuisines
     pp, cur, _ = journey.build_passport({}, "A", BOX, shops, "X")
