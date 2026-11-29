@@ -296,3 +296,4 @@
 3. Each chapter has its own light: blue for the scan, amber for discovery, violet for the talks, green for the deal, red for the rejections; it shifts over 1.4 s.
 4. Steps arrive: the story lines rise in sequence, the pane lifts in, loss cards and rejection groups cascade, the booking lands with a green glow.
 5. Hero numbers count up on first view; a progress line under the header fills step by step. All motion is off under reduced motion.
+6. The wallet counts down from its balance (500 → 475), so every frame is a true figure.

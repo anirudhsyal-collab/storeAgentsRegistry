@@ -563,8 +563,9 @@
       const node = [...el.childNodes].find((x) => x.nodeType === 3 && /\d/.test(x.textContent)); if (!node) return;
       const m = node.textContent.match(/^(\D*)([\d,]+)([\s\S]*)$/); if (!m) return;
       const to = +m[2].replace(/,/g, ""); if (!to) return;
+      const from = +(el.dataset.from || 0);  // a wallet counts down from what it held; everything else counts up from 0
       const t0 = performance.now(), d = 1100, comma = m[2].includes(",");
-      const tick = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3), v = Math.round(to * e);
+      const tick = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3), v = Math.round(from + (to - from) * e);
         node.textContent = m[1] + (comma ? v.toLocaleString() : v) + m[3]; if (k < 1) requestAnimationFrame(tick); };
       requestAnimationFrame(tick); });
   }
@@ -1144,7 +1145,7 @@
         <div class="body"><div><div style="font-size:19px">${esc(b.name)}</div><div class="persona">${esc(ag(b.id).persona)}</div><div class="price">${money(price)}</div>
           <div class="quiet" style="margin-top:6px">${FORP} · ${esc(sw ? alt.x.table.v : last.table_time || "")} · deposit ${esc((sw ? alt.x.deposit.v : last.deposit) || "none")} · paid by SI wallet · plus 10% service, ${money(spent)} all-in</div>
           <div class="chips">${sw ? `<span class="chip warn">table at ${esc(alt.x.table.v)}</span>${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">card and wallet</span>` : `${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for ${PARTY} at ${esc(TIME)}</span><span class="chip ok">not cash-only</span><span class="chip ok">no full prepayment</span>`}</div></div>
-          <div class="wal"><span>Wallet after</span><b>${(ME.wallet - coins(spent)).toLocaleString()} SI coins</b><span>${coins(spent)} coins paid${RATE && CUR !== "USD" ? `, about ${money(spent)}` : ""} · demo money</span></div></div></div>` : ""}
+          <div class="wal"><span>Wallet after</span><b data-from="${ME.wallet}">${(ME.wallet - coins(spent)).toLocaleString()} SI coins</b><span>${coins(spent)} coins paid${RATE && CUR !== "USD" ? `, about ${money(spent)}` : ""} · demo money</span></div></div></div>` : ""}
       ${lostBlock(b)}
       ${alt && winner ? `<div class="askc ${choice ? "settled" : ""}"><div class="mono" style="color:${choice ? "var(--ink-3)" : "var(--amber)"}">${choice ? "You answered" : "Your agent asks you"}</div>
         <p class="q">${esc(short(alt.t.name))} is rated ${byId[alt.t.id].place.rating}★ against ${byId[winner.id].place.rating}★. But it only has <b>${esc(alt.x.table.v)}</b>, not ${esc(TIME)}, and costs <b>${money(allIn(alt.x.price.n))} all-in</b>${allIn(alt.x.price.n) > P.auto_approve ? `, over your ${money(P.auto_approve)} limit` : ""}. Switch the booking?</p>
