@@ -525,7 +525,7 @@
   const seenScenes = new Set();
   function showPlayer() { const last = cur === SCENES.length - 1;  // the last scene's one action is "Back to the start"
     $("#player").classList.toggle("on", cur > 0); $("#pPlay").textContent = auto ? "Pause" : "Play";
-    $("#pNext").hidden = last; $("#pPlay").hidden = last && !auto;
+    $("#pNext").hidden = last; $("#pPlay").hidden = (last && !auto) || (mine && !LIVE && !auto);  // setting up your own agent: Play would replay someone else's run
     $("#pStep").textContent = innerWidth < 900 ? `${cur}/${SCENES.length - 1}` : `${cur} of ${SCENES.length - 1} · ${SCENES[cur][0]}`; $("#pBar").style.width = (cur / (SCENES.length - 1) * 100) + "%"; }
   $("#pPlay").onclick = () => auto ? stop() : play(cur >= SCENES.length - 1 ? 1 : cur);
   $("#pBack").onclick = () => jump(cur - 1 < 1 ? 1 : cur - 1);
@@ -550,7 +550,7 @@
   const GATES = [
     (P.cuisine_must || []).length && { k: "cuisine", q: `Does it show it serves ${P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(" or ")} food?`,
       why: `You picked ${esc(P.cuisine_must.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(", "))} under what you love. A place whose Google type names another cuisine is dropped; places that name none stay in, ranked lower.${P.cuisine_widened ? ` <b>${esc(P.cuisine_widened)}</b>` : ""}`,
-      test: (s) => CUIS(s), fail: (s) => `${s.type === "Restaurant" ? s.name : s.type}, another cuisine`, kind: () => "fit" },
+      test: (s) => !!P.cuisine_widened || CUIS(s), fail: (s) => `${s.type === "Restaurant" ? s.name : s.type}, another cuisine`, kind: () => "fit" },
     VEG && { k: "veg", q: "Does it say it serves vegetarian food?", why: `${LIVE || IS_OWNER ? "You're" : `${esc(OWNER)} is`} vegetarian, so this is a must-have. <b>Unconfirmed means no:</b> your agent won't guess on your behalf.`,
       test: (s) => s.vegetarian === true, fail: (s) => s.vegetarian === false ? "says no vegetarian food" : "vegetarian not stated", kind: (s) => s.vegetarian === false ? "fit" : "missing" },
     { k: "price", q: `Does it show a price within ${money(P.budget)} for two?`, why: `Your budget is ${money(P.budget)} for two. <b>No published price range means the budget can't be checked.</b>`,

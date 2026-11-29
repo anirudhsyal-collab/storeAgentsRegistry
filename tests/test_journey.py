@@ -83,6 +83,10 @@ def test_no_place_of_the_cuisine_fits_so_the_agent_widens_and_says_so():
     pp, cur, _ = journey.build_passport({"loves": {"Food": ["Italian"]}}, "A", BOX, shops, "X")
     rows, short = journey.discover(shops, pp, cur)
     assert short == ["Salad Bar"] and "Italian" in pp["cuisine_widened"] and "preference" in pp["cuisine"]
+    shops2 = shops + [shop("Dhaba", 100, 300, ptype="North Indian Restaurant")]
+    pp, cur, _ = journey.build_passport({"loves": {"Food": ["Italian"]}}, "A", BOX, shops2, "X")
+    assert set(journey.discover(shops2, pp, cur)[1]) == {"Salad Bar", "Dhaba"}   # widened: other cuisines come back in
+    assert journey.as_preference("Italian only", pp) == "Prefers Italian" and journey.as_preference("Within 1 km", pp) == "Within 1 km"
     pp, cur, _ = journey.build_passport({"loves": {"Food": ["Italian"]}}, "A", BOX, [shop("Pasta Co", 100, 300, ptype="Italian Restaurant")] + shops, "X")
     journey.discover([shop("Pasta Co", 100, 300, ptype="Italian Restaurant")] + shops, pp, cur)
     assert "cuisine_widened" not in pp                               # a fitting Italian place: nothing widened

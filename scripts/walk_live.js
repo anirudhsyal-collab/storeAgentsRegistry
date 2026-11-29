@@ -71,7 +71,9 @@ const check = (ok, what, seen) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}
   const COMMON = ['vegan', 'vegetarian', 'bar', 'pub', 'cafe', 'coffee', 'tea', 'juice', 'brunch', 'breakfast', 'fusion', 'asian', 'european', 'continental', 'american', 'noodle'];
   const hit = (w, x) => new RegExp(`\\b${w}s?\\b`).test((x || '').toLowerCase());
   const names = (pl) => OTHER.some((w) => hit(w, pl.primary_type)) || OTHER.some((w) => !COMMON.includes(w) && hit(w, pl.name));
-  check(types.every((pl) => match(pl) || !names(pl)), 'no negotiation with a place of another named cuisine', types.map((pl) => pl.primary_type).join(', '));
+  if (!widened) check(types.every((pl) => match(pl) || !names(pl)), 'no negotiation with a place of another named cuisine', types.map((pl) => pl.primary_type).join(', '));
+  const rules = r.talk.passport.rules || [];
+  check(!rules.some((x) => /\bonly\b/i.test(x) && x.toLowerCase().includes(CUISINE.toLowerCase())), 'cuisine shows as a preference, never "only"', rules.join(' · '));
   const winner = r.talk.decision.winner;
   for (const n of [4, 5, 6, 7]) { await goScene(n); await p.waitForTimeout(n === 5 ? 2500 : 1200); await p.screenshot({ path: `${OUT}/walk-live-${W}-s${n}.png`, fullPage: mob }); }
   await goScene(6); await p.waitForTimeout(1200);

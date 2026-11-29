@@ -167,11 +167,19 @@ def build_passport(given: dict, name: str, box, shops: list, area: str) -> tuple
 async def write_mandate(pp: dict, meter: SpendMeter) -> None:
     m = await ask_json("Distil this person's agent passport into the standing mandate their one personal shopping agent works to. "
                        f"mandate: one sentence, second person ('You buy for {pp['name']}...'), under 30 words, from their objective, "
-                       "persona and style. Name the person; never use he, she, his or her. in_short: three to four rules of 2-5 words "
+                       "persona and style. Cuisine is a preference ('prefers Italian'), never 'only'. Name the person; never use he, she, his or her. in_short: three to four rules of 2-5 words "
                        "each that the agent will hold to.",
                        json.dumps({k: v for k, v in pp.items() if k not in ("home", "want", "must", "breakers")}),
                        MANDATE, model=BUYER_MODEL, meter=meter, cap=RUN_CAP_USD, max_tokens=400)
-    pp["mandate"], pp["rules"] = no_pronoun(m["mandate"], pp["name"]), [no_pronoun(r, pp["name"]) for r in m["in_short"]]
+    pp["mandate"], pp["rules"] = no_pronoun(m["mandate"], pp["name"]), [as_preference(no_pronoun(r, pp["name"]), pp) for r in m["in_short"]]
+
+
+def as_preference(rule: str, pp: dict) -> str:
+    """Held in code: cuisine is a preference, so a rule never says 'Italian only'."""
+    picked = pp.get("cuisine_must") or []
+    if picked and re.search(r"\bonly\b|\bmust\b|\bnever\b", rule, re.I) and any(c in rule.lower() for c in picked):
+        return "Prefers " + " or ".join(c.title() for c in picked)
+    return rule
 
 
 def no_pronoun(text: str, name: str) -> str:
@@ -226,14 +234,16 @@ def discover(shops: list, pp: dict, cur: str):
         }
         rows.append({"id": p["place_id"], "name": p["name"], "signals": signals, "passed": not out, "reasons": out,
                      "parts": parts, "fit": sum(parts.values())})
-    rows.sort(key=lambda r: (not r["passed"], -r["fit"]))
-    short = [r["id"] for r in rows if r["passed"]][:SHORTLIST]
-    if pp.get("cuisine_must") and short and not any(r["passed"] and r["parts"]["cuisine"] >= 20 for r in rows):
-        # no place of the picked cuisine fits here: say so, and shop the best other fits instead of asking them for it
+    if pp.get("cuisine_must") and not any(r["passed"] and r["parts"]["cuisine"] >= 20 for r in rows):
+        # no place of the picked cuisine fits here: cuisine stops dropping anyone, and the run says so
         want = " or ".join(c.title() for c in pp["cuisine_must"])
-        pp["cuisine_widened"] = f"No {want} place here passed every check, so your agent widened to the best other fits."
+        for r in rows:
+            r["reasons"] = [x for x in r["reasons"] if not x.startswith("is a ")]
+            r["passed"] = not r["reasons"]
+        pp["cuisine_widened"] = f"No {want} place here passed every check, so your agent widened to every cuisine."
         pp["cuisine"] = f"any (no {want} place here fits; this is a preference, not a must-have)"
-    return rows, short
+    rows.sort(key=lambda r: (not r["passed"], -r["fit"]))
+    return rows, [r["id"] for r in rows if r["passed"]][:SHORTLIST]
 
 
 # ---------------------------------------------------------------- shop agents
