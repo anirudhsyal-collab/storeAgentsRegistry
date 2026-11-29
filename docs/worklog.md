@@ -259,3 +259,10 @@
 7. Root fix: gated pages are sent no-store, because Chrome was reusing the cached sign-in page after signing in.
 8. Deleted our 4 QA Walker test entries from production; the list starts at 0.
 9. Security review: team access now needs SESSION_SECRET, since without it a guest could forge the email claim from the passcode.
+
+## 2026-11-30 — Phone navigation (iPhone 17, 402 px)
+1. Each step opened mid-page (up to 1,800 px down) because the phone kept the old scroll; now it opens at the top.
+2. The step bar was 896 px wide in a 176 px slot; now seven tap circles plus the current step's short name, fixed at the top.
+3. Brand reads APO on the phone and takes you to the start; Sign out moved to the welcome screen.
+4. Loss cards fold to three with "See all 5 that lost"; space kept so the player never covers the last line.
+5. Root fix: the phone header rule matched the loss cards' own .top row; now scoped to header.top.

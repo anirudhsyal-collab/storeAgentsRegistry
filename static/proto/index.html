@@ -16,7 +16,8 @@
   button{font:inherit}
   .app{display:grid;grid-template-rows:60px 1fr;grid-template-columns:minmax(0,1fr);height:100vh}
   .top{display:flex;align-items:center;gap:20px;padding:0 22px;border-bottom:1px solid var(--line);background:rgba(7,9,15,.86);backdrop-filter:blur(10px);position:relative;z-index:20}
-  .brand{font:500 12px var(--mono);letter-spacing:.2em;color:var(--accent);white-space:nowrap}
+  .brand{all:unset;cursor:pointer;font:500 12px var(--mono);letter-spacing:.2em;color:var(--accent);white-space:nowrap} .brand .short{display:none}
+  .more{display:none}
   .steps{display:flex;gap:2px;align-items:center;flex:1;min-width:0;justify-content:center;overflow-x:auto;scrollbar-width:none}
   .st{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;color:var(--ink-3);font-size:13px;white-space:nowrap}
   .st:hover{color:var(--ink-2)}
@@ -351,7 +352,7 @@
     .steps{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
     .nl{width:104px} .nl i{display:none} .nl b{font-size:11.5px} .player span{padding:0 8px 0 2px}
     .stage[data-scene="0"] .side{order:2} .chips{flex-wrap:wrap} .chip{max-width:100%;white-space:normal;text-align:left;justify-content:flex-start}
-    .app{height:auto;min-height:100vh} .stage{grid-template-columns:minmax(0,1fr)} .top{padding:0 12px;gap:10px} .who .tag,#who{display:none}
+    .app{height:auto;min-height:100vh} .stage{grid-template-columns:minmax(0,1fr)} header.top{padding:0 12px;gap:10px} .who .tag,#who{display:none}
     .idc.compact:not(.open)>:not(.row){display:none} .idc.compact .row{cursor:pointer}
     .idc.compact .row::after{content:"Show";margin-left:auto;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
     .idc.compact.open .row::after{content:"Hide"}
@@ -365,13 +366,28 @@
     .stg{grid-template-columns:1fr;gap:8px} .lastrun{grid-template-columns:1fr} .ticket .body{grid-template-columns:1fr} .wal{text-align:left}
     .lr{grid-template-columns:1fr} .lr .chips{justify-content:flex-start} .hello .stats.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
+  @media (max-width:900px){
+    /* phone: one fixed bar; every step is one tap; the current one is named */
+    header.top{position:sticky;top:0;height:56px;padding:0 10px;gap:6px}
+    .brand .long{display:none} .brand .short{display:inline;padding:10px 6px}
+    .steps{justify-content:space-between;-webkit-mask-image:none;mask-image:none;gap:0;overflow:visible}
+    .st{padding:0;min-width:38px;height:44px;justify-content:center;font-size:0;gap:0}
+    .st i{width:28px;height:28px;font-size:11px;flex-shrink:0} .steps .st .lg{display:none} .steps .st .sh{display:inline}
+    .st[aria-current="true"]{font-size:12.5px;gap:6px;padding:0 10px 0 6px;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+    .who{display:none}
+    .player{bottom:max(14px, env(safe-area-inset-bottom))} .pane, .side{padding-bottom:96px}
+    .chip, .btn{min-height:40px} .player button{padding:12px 16px}
+    .lost:not(.all) .lostrow.x{display:none} .more{display:inline-flex;margin-top:14px}
+    .signout-m{display:inline-flex!important}
+  }
+  .signout-m{display:none} .st .sh{display:none}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand">AGENT MARKET</div>
+    <button class="brand" data-go="0" aria-label="Back to the start"><span class="long">AGENT PROTOCOL OPTIMIZATION</span><span class="short">APO</span></button>
     <nav class="steps" id="steps"></nav>
     <div class="who"><span class="tag">PROTOTYPE · REAL DATA</span><span id="who"></span><button class="signout" id="signout">Sign out</button></div>
   </header>
@@ -435,7 +451,7 @@
   const ag = (id) => AG[id] || { persona: "The quiet listing", traits: [], voice: "", price_stance: "", pace: "" };
   $("#who").textContent = me.name ? cap(me.name) : "";
   if (!me.name) $("#signout").remove();
-  else $("#signout").addEventListener("click", async () => { $("#signout").textContent = "Signing out…"; await fetch("/api/logout", { method: "POST" }).catch(() => {}); location.replace("/"); });
+  else document.addEventListener("click", async (e) => { const b = e.target.closest("#signout, [data-signout]"); if (!b) return; b.textContent = "Signing out…"; await fetch("/api/logout", { method: "POST" }).catch(() => {}); location.replace("/"); });
   if (LIVE) { const tg = $(".who .tag"); tg.innerHTML = `Live · <a href="/proto">see the saved run</a>`; tg.title = `Your live run in ${scan.area}`; }
 
   /* ============ your agent: one state, drawn everywhere ============ */
@@ -495,8 +511,9 @@
   const SCENES = [["Welcome", "welcomePane"], ["Your agent", "setupPane"], ["Where & what", "mapPane"], ["The scan", "mapPane"],
     ["Discovery", "discPane"], ["The conversation", "talkPane"], ["The deal", "dealPane"], ["Why agents reject you", "bizPane"]];
   let cur = 0, reached = 0; const played = new Set();
+  const SHORT = ["Your agent", "Where", "Scan", "Discovery", "Talks", "Deal", "Rejected"];  // phone names, one word where it can be
   function steps() {
-    $("#steps").innerHTML = SCENES.slice(1).map(([t], i) => `<button class="st ${i + 1 < cur ? "done" : ""}" data-go="${i + 1}" aria-current="${i + 1 === cur}"><i>${i + 1 < cur ? "✓" : String(i + 1).padStart(2, "0")}</i>${t}</button>`).join("");
+    $("#steps").innerHTML = SCENES.slice(1).map(([t], i) => `<button class="st ${i + 1 < cur ? "done" : ""}" data-go="${i + 1}" aria-current="${i + 1 === cur}"><i>${i + 1 < cur ? "✓" : String(i + 1).padStart(2, "0")}</i><span class="lg">${t}</span><span class="sh">${SHORT[i]}</span></button>`).join("");
   }
   function go(n) {
     if (n < 0 || n >= SCENES.length) return Promise.resolve();
@@ -507,7 +524,7 @@
     $("#feed").classList.toggle("on", n === 3); $("#drawBtn").style.display = n === 2 ? "" : "none";
     SIDES[n](); const done = Promise.resolve(n === 1 && auto ? setupAuto() : PANES[n]?.());
     if (SCENES[n][1] === "mapPane") setTimeout(() => map.invalidateSize(), 60);
-    $(".side").scrollTop = 0; return done;
+    $(".side").scrollTop = 0; if (matchMedia("(max-width:900px)").matches) window.scrollTo(0, 0); return done;
   }
   /* the run plays itself at reading pace; any manual step keeps playing from there */
   let auto = false, ptok = 0;
@@ -664,6 +681,7 @@
         <button class="btn ${WALKED && !IS_OWNER ? "ghost" : "primary"} big" data-play>${WALKED && !IS_OWNER ? "Watch it again" : "Play the run"}</button></div>
       <div class="stats c4"><div><b>${shops.length}</b><span>Read</span><small>listings, reviews, websites</small></div><div><b>${gated.length - passed.length}</b><span>Dropped</span><small>each with its reason</small></div>
         <div><b>${talked.length}</b><span>Negotiated</span><small>agent to agent</small></div><div><b>1</b><span>Booked</span><small>without asking ${IS_OWNER ? "you" : esc(OWNER)}</small></div></div>
+      ${me.name ? `<button class="btn ghost signout-m" data-signout style="margin-top:26px">Sign out</button>` : ""}
       <div class="cta">${IS_OWNER ? `<button class="btn ghost" data-go="1">Change your agent</button><span class="quiet">The run plays itself at reading pace. Pause, Back and Next any time.</span>`
         : WALKED ? `<button class="btn primary" data-setup>Configure your own agent</button><span class="quiet">Tell it what you want to buy and how. Remembered for ${esc(VIEWER)}: no need to walk again.</span>`
         : `<button class="btn ghost" disabled title="First complete the full prototype walk">Configure your own agent</button><span class="quiet">First complete the full prototype walk. Done once: we remember it for ${esc(VIEWER)}.</span>`}</div></div>`; };
@@ -1073,14 +1091,16 @@
     return `<div class="lost"><div class="eyebrow" style="color:var(--red)">The real story · who lost, and why</div>
       <h2 class="h2">${rows.length} restaurants <em>lost</em> this booking</h2>
       <p class="sub">Each was asked the same things and each answered. Here is exactly what cost each one the table, in its own agent's words, and what would have won it.</p>
-      ${rows.map((t) => { const on = lostOn(t), o = otherWhy(t), why = on.length ? on : [o?.lost_because || "not picked"];
+      ${rows.map((t, ri) => { const on = lostOn(t), o = otherWhy(t), why = on.length ? on : [o?.lost_because || "not picked"];
         const re = on[0] === "cash only" ? /cash/i : on[0] === "full prepayment" ? /prepay/i : on[0] ? new RegExp(`${HOUR}:\\d\\d|no table|don't have|can't do ${HOUR}|fully booked`, "i") : null;
         const q = re ? (t.log.filter((l) => l.from === "shop").find((l) => re.test(l.text)) || {}).text : null;
-        return `<div class="lostrow"><div class="top"><div class="nm"><b data-shop="${t.id}">${esc(t.name)}</b><span class="pp">${esc(ag(t.id).persona)}</span></div>
+        return `<div class="lostrow${ri > 2 ? " x" : ""}"><div class="top"><div class="nm"><b data-shop="${t.id}">${esc(t.name)}</b><span class="pp">${esc(ag(t.id).persona)}</span></div>
             <div class="chips"><span class="on">Lost on</span>${why.map((x) => `<span class="chip bad">${esc(x)}</span>`).join("")}</div></div>
           ${q ? `<q>${esc(q)}</q>` : o ? `<q>${esc(o.why_not)}</q>` : ""}
-          <div class="fix"><span>Would have won it</span>${esc(fixFor(why[0]))}</div></div>`; }).join("")}</div>`;
+          <div class="fix"><span>Would have won it</span>${esc(fixFor(why[0]))}</div></div>`; }).join("")}
+      ${rows.length > 3 ? `<button class="btn ghost more" data-more>See all ${rows.length} that lost</button>` : ""}</div>`;
   }
+  document.addEventListener("click", (e) => { const m = e.target.closest("[data-more]"); if (m) { m.parentElement.classList.add("all"); m.remove(); } });
   $("#dealPane").addEventListener("click", (e) => { const c = e.target.closest("[data-choice]"); if (!c) return;
     choice = c.dataset.choice === "undo" ? null : c.dataset.choice; closeDrawer(); PANES[6](); SIDES[6](); });
 
