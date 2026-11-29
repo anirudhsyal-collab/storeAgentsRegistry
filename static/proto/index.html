@@ -252,6 +252,7 @@
     .matrix td:nth-child(2)::before{content:"Table"} .matrix td:nth-child(3)::before{content:"Vegetarian"} .matrix td:nth-child(4)::before{content:"For two"}
     .matrix td:nth-child(5)::before{content:"Deposit"} .matrix td:nth-child(6)::before{content:"Payment"} .matrix td:last-child{grid-column:1/-1}
     .matrix td:last-child:empty{display:none}
+    .matrix tr.focus td{background:none} .matrix tr.focus{background:rgba(142,166,255,.07);border-radius:10px}
   }
   .mk{display:inline-flex;align-items:center;gap:5px} .mk::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-2);flex:none}
   .mk.y::before{background:var(--green)} .mk.n::before{background:var(--red)} .mk.n{color:var(--ink)}
@@ -345,7 +346,7 @@
     .feed{height:38%} .feed.tall{height:80%} .feedT{display:inline-flex;margin-top:10px}
     .steps{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
     .nl{width:104px} .nl i{display:none} .nl b{font-size:11.5px} .player span{padding:0 8px 0 2px}
-    .stage[data-scene="0"] .side{order:2} .chips{flex-wrap:wrap} .chip{max-width:100%;white-space:normal}
+    .stage[data-scene="0"] .side{order:2} .chips{flex-wrap:wrap} .chip{max-width:100%;white-space:normal;text-align:left;justify-content:flex-start}
     .app{height:auto;min-height:100vh} .stage{grid-template-columns:minmax(0,1fr)} .top{padding:0 12px;gap:10px} .who .tag,#who{display:none}
     .idc.compact:not(.open)>:not(.row){display:none} .idc.compact .row{cursor:pointer}
     .idc.compact .row::after{content:"Show";margin-left:auto;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}

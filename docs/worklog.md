@@ -239,3 +239,4 @@
 5. scripts/walk_live.js: signs in as the test login "QA Walker", configures, runs one live run, checks every scene and run privacy.
 6. When no place of the picked cuisine fits, the run says so and widens to the best other fits, because the walker run asked salad shops for Italian and booked nothing.
 7. A name that names another cuisine (e.g. "Backyard Burgers") is dropped too; common words like bar or cafe are ignored in names. Walker: 390 Italian Koramangala booked (widened, said so); 1440 Indian Indiranagar booked.
+8. Phone: wrapped chips read left-aligned; the focused offer card highlights as one card, not cell by cell.
