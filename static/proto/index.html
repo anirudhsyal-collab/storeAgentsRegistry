@@ -544,7 +544,7 @@
     return { text: `You buy for ${VIEWER}, ${/^[AEIOU]/.test(ME.persona) ? "an" : "a"} ${ME.persona}: ${OBJ[ME.objective].toLowerCase()}. ${ME.style.price}, ${ME.style.pace.toLowerCase()}, ${ME.style.talk.toLowerCase()}${food ? `; food: ${food}` : ""}.`,
       rules: [...new Set([ME.objective, ME.style.price, ME.style.talk])].concat(`Pays alone up to ${ME.limit} SI coins`), by: mine ? "Drafted from your passport · used on your next live scan" : `Drafted from your changes · this run used ${OWNER}'s passport` };
   };
-  const idCard = (full) => { const ofRun = !full && !mine, A = ofRun ? { persona: P.persona, style: { ...saved.style }, loves: P.loves || {}, limit: saved.limit, contact: P.contact } : ME;
+  const idCard = (full) => { const ofRun = !full && !(mine && cur <= 2), A = ofRun ? { persona: P.persona, style: { ...saved.style }, loves: P.loves || {}, limit: saved.limit, contact: P.contact } : ME;
     const m = ofRun ? { text: P.mandate, rules: P.rules, by: `The passport this run used` } : mandate(), nm = ofRun ? OWNER : edited() ? VIEWER : OWNER;
     return `<div class="idc ${full ? "" : "compact"}" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
       <div class="ps">Persona type: ${esc(A.persona)}</div></div></div>
@@ -805,8 +805,9 @@
   /* ============ 1 your agent: guided, one step at a time ============ */
   const SETUP = ["Who you are", "What you love", "How you shop", "What it's for", "Money and reach"];
   let sstep = 0, personaNote = null;
-  SIDES[1] = () => side(`${idCard(true)}${story(IS_OWNER || mine ? "01 · Your agent" : `01 · ${esc(OWNER)}'s agent`, IS_OWNER || mine ? `Make it <em>yours</em>` : `${esc(OWNER)}'s <em>passport</em>`,
-      IS_OWNER || mine ? `Its passport. It shops only inside these lines.` : `How ${esc(OWNER)} set it up. Change anything.`,
+  SIDES[1] = () => side(`${idCard(true)}${story(IS_OWNER || mine ? "01 · Your agent" : `01 · ${esc(OWNER)}'s agent`,
+      mine ? `Make it <em>yours</em>` : IS_OWNER ? `The agent that <em>ran</em>` : `${esc(OWNER)}'s <em>passport</em>`,
+      mine ? `Its passport. It shops only inside these lines.` : `Fixed for this run. It shopped only inside these lines.`,
       sstep >= SETUP.length ? `<button class="btn primary" data-go="2">Next: where and what</button>` : "")}`);
   const summary = (i) => [ME.persona, Object.values(ME.loves).flat().join(", ") || "nothing yet", Object.values(ME.style).join(" · "), ME.objective, `${ME.wallet} SI coins · up to ${ME.limit} alone · never ${ME.breakers.join(" or ") || "nothing"} · ${ME.contact}`][i];
   PANES[1] = () => {
