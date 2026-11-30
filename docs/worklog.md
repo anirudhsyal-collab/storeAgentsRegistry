@@ -394,3 +394,4 @@
 3. Flight result: "How your agent asked a real flight agent", same numbered turns and raw toggles as the hotel panel.
 4. Hotel and flight panels share one turn and one speaker piece.
 5. Walked locally at 1440 and 402: 5 turns, 8 raw toggles, no errors, no sideways scroll. 121 tests pass.
+6. Proved on production at 1440: live Gurgaon to Sydney run, 5 turns, 8 raw toggles, no errors (~30 s).
