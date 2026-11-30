@@ -38,7 +38,7 @@ async def pin(url: str) -> tuple:
     for ip in ips:
         if not ipaddress.ip_address(ip.split("%")[0]).is_global:
             raise UnsafeUrlError("non-public address")
-    ip = ips[0]
+    ip = next((x for x in ips if ":" not in x), ips[0])   # IPv4 first: the hosted functions have no IPv6 route out
     host = f"[{ip}]" if ":" in ip else ip
     return (u._replace(netloc=host + (f":{u.port}" if u.port else "")).geturl(),
             {"Host": u.hostname}, {"sni_hostname": u.hostname})

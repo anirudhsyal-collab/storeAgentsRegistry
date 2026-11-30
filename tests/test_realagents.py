@@ -89,3 +89,14 @@ def test_raw_messages_shown_are_tidied_not_reworded():
 def test_a_long_raw_answer_is_cut_and_says_so():
     t = ra._tidy({"text": "x" * 2000})
     assert t["text"].startswith("x" * 700) and t["text"].endswith("(1300 more characters)")
+
+
+def test_pin_prefers_an_ipv4_address(monkeypatch):
+    monkeypatch.undo()
+    import asyncio
+    async def ok(url):
+        return None
+    monkeypatch.setattr(ra, "assert_public_url", ok)
+    monkeypatch.setattr(ra, "_resolve_ips", lambda h: ["2606:4700:3030::ac43:cbce", "104.21.14.157"])
+    target, headers, ext = asyncio.run(ra.pin("https://dishdirectory.com/a2a"))
+    assert target == "https://104.21.14.157/a2a" and headers["Host"] == "dishdirectory.com"
