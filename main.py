@@ -507,8 +507,13 @@ def agent_key() -> str:
     return hmac.new(_secret(), b"agents", hashlib.sha256).hexdigest() if os.getenv("DEMO_PASSCODE") else ""
 
 
+def tester_mark() -> str:
+    """Tied to the current TEST_KEY: replacing the key ends every tester session made with the old one."""
+    return hmac.new(_secret(), b"tester|" + os.getenv("TEST_KEY", "").encode(), hashlib.sha256).hexdigest()[:24]
+
+
 def make_cookie(name: str, days: int = 7, email: str = "", tester: bool = False) -> str:
-    data = {"n": name, "e": int(time.time()) + days * 86400, **({"m": email} if email else {}), **({"t": 1} if tester else {})}
+    data = {"n": name, "e": int(time.time()) + days * 86400, **({"m": email} if email else {}), **({"t": tester_mark()} if tester else {})}
     body = base64.urlsafe_b64encode(json.dumps(data).encode()).decode()
     sig = hmac.new(_secret(), body.encode(), hashlib.sha256).hexdigest()
     return f"{body}.{sig}"
@@ -678,7 +683,8 @@ def record(request: Request, name: str, kind: str, **extra) -> None:
 def log_viewer(request: Request) -> bool:
     """Only the owner's verified Google login: on LOG_VIEWERS. Unset means nobody, never everybody."""
     allowed = {e.strip().lower() for e in os.getenv("LOG_VIEWERS", "").split(",") if e.strip()}
-    if (session_data(request) or {}).get("t") and len(os.getenv("TEST_KEY", "")) >= 24 and os.getenv("SESSION_SECRET"):
+    mark = str((session_data(request) or {}).get("t") or "")
+    if mark and len(os.getenv("TEST_KEY", "")) >= 24 and os.getenv("SESSION_SECRET") and hmac.compare_digest(mark, tester_mark()):
         return True  # the standing test login (signed in only by the secret tester link) checks everything the owner sees
     return team_member(request) and session_email(request).lower() in allowed
 

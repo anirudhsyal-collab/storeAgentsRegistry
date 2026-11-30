@@ -329,3 +329,5 @@
 
 ## 2026-11-30 — The test login checks everything
 1. The tester link's session carries a signed tester mark; with it the activity log opens, so every owner-only screen is walkable without his sign-in. Typing the name Tester grants nothing.
+2. Review the run has its own colour (green tint, play mark) so it is not missed beside Create your agent.
+3. Tester sessions carry a mark tied to the current TEST_KEY: replacing the key ends them at once.

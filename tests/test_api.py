@@ -509,6 +509,9 @@ async def test_the_tester_link_signs_in_fresh_without_a_form(app_env, monkeypatc
         me = (await c.get("/api/me")).json()
         assert me["name"] == "Tester" and me["walked"] is False
         assert me["log"] is True and (await c.get("/api/activity")).status_code == 200   # the test login checks the owner's log too
+        monkeypatch.setenv("TEST_KEY", "n" * 32)                                      # a replaced key ends the old tester session
+        assert (await c.get("/api/activity")).status_code == 403
+        monkeypatch.setenv("TEST_KEY", "k" * 32)
         assert (await c.post("/api/walked")).json() == {"walked": True}
         await c.get("/test?key=" + "k" * 32)                                  # every visit is a first visit
         assert (await c.get("/api/me")).json()["walked"] is False

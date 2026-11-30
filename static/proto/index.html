@@ -97,6 +97,8 @@
   .walk{margin-top:22px;border-top:1px solid var(--line)}
   .walk .wk{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;color:inherit;font:inherit}
   .walk .wk:hover .t{color:var(--accent)}
+  .btn.review{color:var(--green);border:1px solid rgba(82,201,143,.55);background:rgba(82,201,143,.10);box-shadow:0 0 24px -8px rgba(82,201,143,.55)}
+  .btn.review:hover{background:rgba(82,201,143,.18);border-color:var(--green)}
   .logbtn .n{color:var(--accent)} .actp{padding:14px 0;border-bottom:1px solid var(--line);animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
   .acth{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%;font-size:15px} .acth:hover b{color:var(--accent)}
   .actp .chips{margin-top:8px} .actd{margin-top:10px;border-left:1px solid var(--line-2);padding-left:12px}
@@ -795,7 +797,7 @@
       <p class="lede" style="max-width:58ch">It scanned ${shops.length} real restaurants in ${esc(scan.area)}, dropped ${gated.length - passed.length} with a reason for each, negotiated with ${talked.length} restaurant agents at once and booked ${winner ? esc(short(winner.name)) : "none"}.</p>
       <div class="lastrun"><div><div class="mono">Last run · ${esc(P.want)}</div><h3>${winner ? `${esc(short(winner.name))} · ${money(winner.last?.price_for_party)} ${FORP}` : "No booking"}</h3>
         <div class="quiet" style="margin-top:6px">How it chose, step by step: about two minutes.</div></div>
-        <button class="btn ${WALKED ? "ghost" : "primary"} big" data-play>${WALKED ? "Review the run" : "Play the run"}</button></div>
+        <button class="btn ${WALKED ? "review" : "primary"} big" data-play>${WALKED ? `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z" fill="currentColor"/></svg>Review the run` : "Play the run"}</button></div>
       <div class="stats c4"><div><b>${shops.length}</b><span>Read</span><small>listings, reviews, websites</small></div><div><b>${gated.length - passed.length}</b><span>Dropped</span><small>each with its reason</small></div>
         <div><b>${talked.length}</b><span>Negotiated</span><small>agent to agent</small></div><div><b>1</b><span>Booked</span><small>without asking ${IS_OWNER ? "you" : esc(OWNER)}</small></div></div>
       ${me.name ? `<button class="btn ghost signout-m" data-signout style="margin-top:26px">Sign out</button>` : ""}
