@@ -131,6 +131,16 @@
   .realband .ans div{color:var(--ink)} .realband .chips{margin-top:10px}
   .rchk{display:grid;grid-template-columns:1fr auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:13px} .rchk small{display:block;color:var(--ink-3);font-size:11.5px;word-break:break-all}
   @media (max-width:900px){.realband .rb{grid-template-columns:1fr}}
+  .htalk{margin:30px 0 8px;animation:rise .55s var(--ease) both} .htalk .lede{color:var(--ink-2);font-size:14px;margin:6px 0 14px;max-width:640px}
+  .htalk .turn{display:grid;grid-template-columns:28px 1fr;gap:12px;position:relative;padding-bottom:14px}
+  .htalk .turn:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;border-left:1px solid var(--line-2)}
+  .htalk .no{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font:500 11px var(--mono);color:var(--ink-3)}
+  .htalk .bub{padding:10px 14px;border-radius:12px;background:var(--bg-2);font-size:13.5px;color:var(--ink);margin-bottom:8px;max-width:680px}
+  .htalk .bub i{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:var(--ink-3);margin-bottom:4px}
+  .htalk .bub.them{border-left:2px solid var(--green)} .htalk .bub .q{color:var(--ink-2)}
+  .htalk .opts div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid var(--line)} .htalk .opts div:last-child{border:0}
+  .htalk details{max-width:680px;margin:-2px 0 6px} .htalk summary{cursor:pointer;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding:4px 0}
+  .htalk pre{margin:6px 0 0;padding:12px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);font:11.5px/1.5 var(--mono);color:var(--ink-2);overflow:auto;max-height:280px;white-space:pre-wrap;word-break:break-word}
   .atwork{margin-top:30px} .atwork .h2{font-weight:300;font-size:clamp(24px,2.2vw,30px);margin:10px 0 4px} .atwork .h2 em{font-family:var(--serif);font-style:italic;color:var(--accent)}
   .awr{display:grid;grid-template-columns:150px minmax(110px,190px) 1fr;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:14px;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i) * 60ms)}
   .awr .k{color:var(--ink-3);font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase} .awr b{font-weight:500;color:var(--ink)}
@@ -1054,6 +1064,34 @@
           <p class="quiet" style="margin:10px 0 0">It can't book. No airline lets an outside agent book yet: that gap is the point.</p>`
           : `<b>No real agent answered</b>${esc(t?.why || "The live check didn't complete.")} Nothing here is made up: when it answers, its real words show.`}</div></div>`;
   }
+  /* ---------- watch two agents talk: a live, free conversation with a real hotel agent, on its test property ---------- */
+  let HOTEL = null, hotelAsked = false;
+  function hotelGet() { if (hotelAsked) return; hotelAsked = true;
+    fetch("/api/real-agents/hotel").then((r) => r.ok ? r.json() : { ok: false, why: "the check didn't run" }).catch(() => ({ ok: false, why: "the connection dropped" })).then((d) => { HOTEL = d; hotelTalk(); }); }
+  const hmoney = (n, c) => `${c === "EUR" ? "€" : (c || "") + " "}${Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  const rawBox = (label, obj) => `<details><summary>${label}</summary><pre>${esc(JSON.stringify(obj, null, 1))}</pre></details>`;
+  function hotelTalk() {
+    const host = $("#talkPane"); if (!host || cur !== 5) return;
+    let el = $("#hotelTalk"); if (!el) { el = document.createElement("div"); el.id = "hotelTalk"; el.className = "htalk"; host.appendChild(el); }
+    const d = HOTEL, head = `<div class="eyebrow">Watch two agents talk · live</div><h2 class="h2">How agents <em>actually</em> talk</h2>`;
+    if (!d) { el.innerHTML = `${head}${stageL("Your agent is finding a real hotel agent and starting a conversation…")}`; return; }
+    if (!d.ok) { el.innerHTML = `${head}<p class="lede">The hotel agent didn't answer just now: ${esc(d.why || "no reply")}. Nothing here is made up; its real words show when it answers.</p>`; return; }
+    const T = d.turns, o = d.options || [], top = o[0], h = d.hotel || {};
+    const say = (who, body) => `<div class="bub ${who === "you" ? "" : "them"}"><i>${who === "you" ? "Your agent" : "iQuota Hotels' agent"}</i>${body}</div>`;
+    const turn = (n, html) => `<div class="turn" style="--i:${n}"><div class="no">${n}</div><div>${html}</div></div>`;
+    const rows = [];
+    rows.push(turn(0, `${say("you", `<span class="q">Reads its public card at</span> ${esc(d.card_url.replace("https://", ""))}`)}
+      ${say("them", `<b style="font-weight:400">${esc(d.card.name)}</b>. Skills: ${d.card.skills.map(esc).join(", ")}. Talks at ${esc((d.card.endpoint || "").replace("https://", ""))}. No login.`)}`));
+    if (T[0]) rows.push(turn(1, `${say("you", `<span class="q">Asks for rooms:</span> 2 adults, ${esc(d.checkin)} to ${esc(d.checkout)}, at its test hotel`)}${rawBox("Show the message your agent sent", T[0].raw_sent)}
+      ${say("them", `“${esc(T[0].text)}”<div class="opts" style="margin-top:8px">${esc(h.name || "")}${h.stars ? ` · ${h.stars}★` : ""} · ${esc(h.city || "")}${o.map((x) => `<div><span>${esc(x.room)} · ${esc(x.board)}${/-\d+%/.test(x.rate_plan || "") ? ` · ${esc(x.rate_plan.match(/-\d+%/)[0])} early booking` : ""}</span><b style="font-weight:400">${hmoney(x.total_price, x.currency)}</b></div>`).join("")}</div>`)}${rawBox("Show its reply", T[0].raw_got)}`));
+    if (T[1] && top) rows.push(turn(2, `${say("you", `<span class="q">Asks it to confirm the cheapest:</span> ${esc(top.room)}, ${hmoney(top.total_price, top.currency)}`)}${rawBox("Show the message your agent sent", T[1].raw_sent)}
+      ${say("them", `“${esc(T[1].text)}” ${hmoney(top.total_price, top.currency)}, taxes included, paid at the hotel. ${top.refundable ? `Free cancellation until ${esc(top.free_cancellation_until)}.` : "Non-refundable."}`)}${rawBox("Show its reply", T[1].raw_got)}`));
+    if (T[2]) rows.push(turn(3, `${say("you", `<span class="q">Asks it to book, without your confirmation</span>`)}${rawBox("Show the message your agent sent", T[2].raw_sent)}
+      ${say("them", `“${esc(T[2].text)}”<div class="chips"><span class="chip ${T[2].booked ? "bad" : "ok"}">${T[2].booked ? "booked" : "refused: needs your yes"}</span></div>`)}${rawBox("Show its reply", T[2].raw_got)}`));
+    el.innerHTML = `${head}<p class="lede">A real hotel agent, found in a public directory. Your agent talks to it now, live, on its test hotel: no stay is booked and no email is sent. Its card, then ${T.length} messages each way, in ${(d.ms / 1000).toFixed(1)} s.</p>${rows.join("")}
+      <div class="chips" style="margin-top:4px"><span class="chip ok">real conversation</span><span class="chip info">no login</span><span class="chip info">test hotel</span><span class="chip warn">no negotiating: fixed price levels</span></div>
+      <p class="quiet" style="margin-top:10px">What it shows: agents find each other through a public card, talk in plain web messages, and the seller holds its own rules. It would not book until a person said yes.</p>`;
+  }
   const fitScan = (bb) => { map.invalidateSize(); map.fitBounds(bb, { maxZoom: 16, ...(innerWidth < 900 ? { paddingTopLeft: [20, 20], paddingBottomRight: [20, $("#mapPane").clientHeight * .38 + 20] } : { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] }) }); };
   const lcounts = (f, r, w, l) => `<div class="counts"><div><b>${f}</b><span>Found</span></div><div><b>${r}</b><span>Reviews read</span></div><div><b>${w}</b><span>Websites</span></div><div><b>${l}</b><span>Top 100 locally</span></div></div>`;
   /* ---------- flights: real reads from a live public agent (FlightLogic), simulated airline offers, your settings in code ---------- */
@@ -1326,7 +1364,7 @@
   let talkRun = 0, focusId = talked[0]?.id, speed = 1;
   SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Same questions to every agent. Each answers in its own voice.`,
       `<button class="btn primary" data-go="6">See the deal</button>`)}`);
-  PANES[5] = async () => { realGet(); setTimeout(realBand, 0); return talkPane(); };
+  PANES[5] = async () => { realGet(); hotelGet(); setTimeout(() => { realBand(); hotelTalk(); }, 0); return talkPane(); };
   const talkPane = async () => {
     if (!talked.length) { $("#talkPane").innerHTML = `<div class="deal"><h2 class="h2">No restaurant <em>fit</em>, so no conversations</h2><p class="quiet">Every place was dropped at Discovery. Each one's reason is there.</p></div>`; return; }
     const run = ++talkRun, W = 820, H = 690, cx = W / 2, cy = 335, R = 215;

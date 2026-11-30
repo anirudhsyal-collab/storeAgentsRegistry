@@ -376,3 +376,11 @@
 9. Security review: last flight run keyed by type, email:<verified> or name:<login>; no login keeps and returns nothing. 118 pass.
 10. Prod run stopped: route question hit 400 tokens. Raised to 1500 (talks 800, decision 2000, as dinner); a failed route question falls back to the five best-rated, labelled. 119 pass.
 11. Proved on production at 1440: Gurgaon to Sydney, real FlightLogic reads, Japan Airlines picked, asked first (over limit), ~20 s.
+
+## 2026-11-30 — Watch two agents talk (iQuota Hotels, live)
+
+1. `realagents.talk_hotel`: reads iQuota's card, then search, confirm the cheapest, try to book without a yes.
+2. Test property only: no stay booked, no email sent; the agent refuses to book without the traveller's yes.
+3. Route `/api/real-agents/hotel`, free (no model), answer kept 10 minutes.
+4. Step 5 panel "How agents actually talk": numbered turns, each with its raw message behind "Show".
+5. Walked locally at 1440 and 402: 4 turns, 6 raw toggles, no errors, no sideways scroll. 120 tests pass.

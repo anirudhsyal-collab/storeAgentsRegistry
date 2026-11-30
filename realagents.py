@@ -149,3 +149,75 @@ async def talk_public(http: httpx.AsyncClient, lat: float, lon: float) -> dict:
     return {"ok": ans.get("ok", False), "card": a["card"], "agent": card, "asked": ask,
             "airports": nearest_airports(ans.get("answer")) if ans.get("ok") else [], "error": ans.get("error"),
             "ms": round((time.time() - t0) * 1000)}
+
+
+# ---------------------------------------------------------------- a full conversation with a live seller agent
+
+HOTEL_CARD = "https://iquota.io/.well-known/agent-card.json"
+TEST_GUEST = {"guest_name": "Test Guest", "guest_email": "test@example.com"}   # the demo property sends no email and books no stay
+
+
+def _rpc(i: int, payload: dict) -> dict:
+    """The A2A envelope: one JSON-RPC message/send, the request as JSON text, as the card's own examples show."""
+    return {"jsonrpc": "2.0", "id": str(i), "method": "message/send",
+            "params": {"message": {"role": "user", "kind": "message", "messageId": f"am-{int(time.time() * 1000)}-{i}",
+                                   "parts": [{"kind": "text", "text": json.dumps(payload)}]}}}
+
+
+def _short_key(v):
+    return (v[:10] + "…") if isinstance(v, str) and len(v) > 14 else v
+
+
+def _tidy(x, depth=0):
+    """A readable copy of a raw message: one-time codes shortened, long lists cut, nothing reworded."""
+    if isinstance(x, dict):
+        return {k: (_short_key(v) if k in ("rate_key", "messageId") else _tidy(v, depth + 1)) for k, v in x.items()
+                if k not in ("photos", "image", "demo_note")}
+    if isinstance(x, list):
+        return [_tidy(v, depth + 1) for v in x[:3]] + ([f"… {len(x) - 3} more"] if len(x) > 3 else [])
+    return x
+
+
+async def exchange(http: httpx.AsyncClient, endpoint: str, i: int, payload: dict) -> dict:
+    sent = _rpc(i, payload)
+    raw = await _fetch(http, "POST", endpoint, json=sent, timeout=15.0)
+    body = json.loads(raw) if raw else {}
+    res = body.get("result") or {}
+    parts = res.get("parts") or ((res.get("status") or {}).get("message") or {}).get("parts") or [
+        p for a in res.get("artifacts") or [] for p in a.get("parts") or []]
+    text = " ".join(str(p.get("text"))[:600] for p in parts if isinstance(p.get("text"), str))
+    data = next((p.get("data") for p in parts if isinstance(p.get("data"), dict)), {})
+    return {"payload": payload, "text": text or str((body.get("error") or {}).get("message") or ""), "data": data,
+            "raw_sent": _tidy(sent), "raw_got": _tidy(body)}
+
+
+def _when(days: int) -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + days * 86400))
+
+
+async def talk_hotel(http: httpx.AsyncClient) -> dict:
+    """Your agent and a real hotel agent: find it, search, confirm a rate, try to book without your yes. Test property only."""
+    t0 = time.time()
+    try:
+        raw_card = await _get_json(http, HOTEL_CARD) or {}
+        card = read_card(raw_card)
+        if not card or not card["endpoint"]:
+            return {"ok": False, "why": "its card did not load"}
+        end, turns = card["endpoint"], []
+        ask = {"skill": "search_hotels", "destination": "demo", "checkin": _when(90), "checkout": _when(92), "adults": 2}
+        turns.append(await exchange(http, end, 1, ask))
+        hotels = turns[0]["data"].get("results") or []
+        opts = sorted((o for h in hotels[:1] for o in h.get("options") or []), key=lambda o: o.get("total_price") or 1e9)
+        if opts:
+            turns.append(await exchange(http, end, 2, {"skill": "check_rate", "rate_key": opts[0]["rate_key"]}))
+            turns.append(await exchange(http, end, 3, {"skill": "book_hotel", "rate_key": opts[0]["rate_key"], **TEST_GUEST}))
+    except (UnsafeUrlError, httpx.HTTPError, OSError, ValueError, asyncio.TimeoutError) as exc:
+        return {"ok": False, "why": f"it did not answer ({type(exc).__name__})"}
+    h = hotels[0] if hotels else {}
+    return {"ok": bool(turns and turns[0]["text"]), "ms": round((time.time() - t0) * 1000),
+            "card_url": HOTEL_CARD, "card": {**card, "pays": "at the property"} ,
+            "hotel": {k: h.get(k) for k in ("name", "stars", "city", "country", "demo")},
+            "options": [{k: o.get(k) for k in ("room", "board", "rate_plan", "total_price", "currency", "refundable", "free_cancellation_until", "rooms_left")} for o in opts[:5]],
+            "turns": [{k: t[k] for k in ("payload", "text", "raw_sent", "raw_got")} | {"booked": t["data"].get("booked"),
+                       "confirmation_required": t["data"].get("confirmation_required")} for t in turns],
+            "checkin": ask["checkin"], "checkout": ask["checkout"]}

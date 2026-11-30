@@ -920,6 +920,20 @@ async def real_agents(request: Request, run: str = "demo"):
     return out
 
 
+@app.get("/api/real-agents/hotel")
+async def real_hotel_talk(request: Request):
+    """Free, no model: a full live conversation with a real hotel agent, on its test property. Kept 10 minutes."""
+    kept = store.get("realagents:hotel")
+    if kept and time.time() - kept.get("t", 0) < 600:
+        return kept
+    async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (agent conversation)"}) as http:
+        talk = await realagents.talk_hotel(http)
+    out = {"t": time.time(), "at": now_iso(), **talk}
+    if talk.get("ok"):
+        store.put("realagents:hotel", out)
+    return out
+
+
 # ---------------------------------------------------------------- runs
 
 

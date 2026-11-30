@@ -77,3 +77,10 @@ def test_an_oversized_answer_is_cut_off_not_read_whole():
         async with client({"https://huge.example/.well-known/agent-card.json": lambda r: httpx.Response(200, content=big)}) as h:
             return await ra.check_site(h, "https://huge.example")
     assert asyncio.run(go())["found"] is False
+
+
+def test_raw_messages_shown_are_tidied_not_reworded():
+    raw = {"result": {"parts": [{"kind": "data", "data": {"results": [{"options": [{"rate_key": "x" * 40, "room": "DBL"}] * 5}]}}]}}
+    t = ra._tidy(raw)
+    opts = t["result"]["parts"][0]["data"]["results"][0]["options"]
+    assert opts[0]["rate_key"].endswith("…") and opts[0]["room"] == "DBL" and opts[-1] == "… 2 more"
