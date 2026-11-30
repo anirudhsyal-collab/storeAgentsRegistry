@@ -38,3 +38,22 @@ def test_products_need_stock_and_budget():
 def test_real_orders_are_off_unless_the_owner_turns_them_on(monkeypatch):
     monkeypatch.delenv("REAL_ORDERS", raising=False)
     assert rs.real_orders_on() is False
+
+
+def test_a_real_hotel_is_never_asked_to_book_during_a_search(monkeypatch):
+    import asyncio
+    sent = []
+
+    async def card(http, a):
+        return {"endpoint": "https://iquota.io/a2a", "name": "iQuota", "skills": []}
+
+    async def exchange(http, end, i, payload, as_data=False):
+        sent.append(payload["skill"])
+        if payload["skill"] == "search_hotels":
+            return {"data": {"results": [{"name": "Real Hotel", "demo": False, "options": [ROOMS[1]]}]}, "text": "1", "raw_sent": {}, "raw_got": {}}
+        return {"data": {}, "text": "ok", "raw_sent": {}, "raw_got": {}}
+    monkeypatch.setattr(rs, "_card", card)
+    monkeypatch.setattr(rs.ra, "exchange", exchange)
+    import journey
+    asyncio.run(rs._hotels(None, rs.clean_ask("hotels", {"destination": "Sevilla"}), journey.clean_passport({})))
+    assert "book_hotel" not in sent and "check_rate" in sent

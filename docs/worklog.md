@@ -420,3 +420,4 @@
 4. A2A Market left out: it refused every message format its own card lists.
 5. "Hear them talk" on every conversation: the browser reads it aloud, your agent in one voice, theirs in another; live flight chats too.
 6. Walked locally at 1440 and 402: 3 categories ran live, test booking IQ-7UZYH9G confirmed, read-aloud queued 4–8 lines, no errors. 130 tests pass.
+7. Security review fix: a search never asks a real hotel to book; the "refused without your yes" demo runs on the test hotel only (guard test). 131 pass.

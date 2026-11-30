@@ -141,8 +141,9 @@ async def _hotels(http, ask, pp) -> dict:
     d = t["data"] or {}
     turns.append(_turn(t, f"Is the {best.get('room')} ({best.get('board')}) still there, and on what terms?",
                        f"{t['text'] or 'Answered.'} {best.get('cancellation_policy') or ''}".strip(), price_changed=bool(d.get("price_changed"))))
-    t = await ra.exchange(http, end, 3, {"skill": "book_hotel", "rate_key": best["rate_key"], **TEST_GUEST})
-    turns.append(_turn(t, "Book it, before you've said yes.", t["text"] or "No answer.", refused=not (t["data"] or {}).get("booked")))
+    if best.get("demo"):   # the refusal is shown on the test hotel only: a real hotel is never asked to book without your yes
+        t = await ra.exchange(http, end, 3, {"skill": "book_hotel", "rate_key": best["rate_key"], **TEST_GUEST})
+        turns.append(_turn(t, "Book it, before you've said yes.", t["text"] or "No answer.", refused=not (t["data"] or {}).get("booked")))
     res["pick"] = {"name": f"{best.get('hotel')}{' (TEST)' if best.get('demo') and 'TEST' not in str(best.get('hotel')) else ''}",
                    "line": f"{best.get('room')} · {best.get('board')} · {ask['nights']} night{'s' if ask['nights'] > 1 else ''}",
                    "price": _num(best.get("total_price")), "currency": _txt(best.get("currency"), 3),
