@@ -109,7 +109,7 @@ async def send(http: httpx.AsyncClient, endpoint: str, data: dict) -> dict:
     raw = await _fetch(http, "POST", endpoint, json=rpc, timeout=12.0)
     body = json.loads(raw) if raw else {}
     if body.get("error"):
-        return {"ok": False, "error": str(body["error"].get("message") or "error")[:200]}
+        return {"ok": False, "error": str(body["error"].get("message") or "error")[:200], "raw_sent": _tidy(rpc), "raw_got": _tidy(body)}
     res = body.get("result") or {}
     parts = [p for a in res.get("artifacts") or [] for p in a.get("parts") or []] or ((res.get("status") or {}).get("message") or {}).get("parts") or []
     out = []
@@ -121,7 +121,8 @@ async def send(http: httpx.AsyncClient, endpoint: str, data: dict) -> dict:
                 out.append(json.loads(p["text"]))
             except ValueError:
                 out.append(p["text"][:600])
-    return {"ok": True, "state": (res.get("status") or {}).get("state"), "answer": out[0] if len(out) == 1 else out}
+    return {"ok": True, "state": (res.get("status") or {}).get("state"), "answer": out[0] if len(out) == 1 else out,
+            "raw_sent": _tidy(rpc), "raw_got": _tidy(body)}
 
 
 def nearest_airports(answer) -> list:
@@ -175,6 +176,8 @@ def _tidy(x, depth=0):
                 if k not in ("photos", "image", "demo_note")}
     if isinstance(x, list):
         return [_tidy(v, depth + 1) for v in x[:3]] + ([f"… {len(x) - 3} more"] if len(x) > 3 else [])
+    if isinstance(x, str) and len(x) > 700:
+        return x[:700] + f"… ({len(x) - 700} more characters)"
     return x
 
 

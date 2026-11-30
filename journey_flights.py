@@ -88,8 +88,21 @@ async def real_reads(http: httpx.AsyncClient, trip: dict) -> dict:
                 near.append({"kind": f["properties"].get("kind"), "title": f["properties"].get("title")})
         except Exception:
             continue
+    top = sorted(table, key=lambda r: -rating(r))[:3]
+    n_dis = len(_first_dict(dis.get("answer")).get("features") or [])
+    def near3(ans):
+        return "; ".join(f"{r.get('iata')} {r.get('name')}" + (f", {round(r['distanceMi'] * 1.609)} km" if isinstance(r.get("distanceMi"), (int, float)) else "")
+                         for r in (_first_dict(ans.get("answer")).get("results") or [])[:3] if isinstance(r, dict))
+    turns = [{"ask": f"Which airports are nearest {trip['from']['name'].split(',')[0]}?", "said": near3(a) or "None found.", "pick": f"Your agent takes {src['iata']}, {src['name']}."},
+             {"ask": f"Which airports are nearest {trip['to']['name'].split(',')[0]}?", "said": near3(b) or "None found.", "pick": f"Your agent takes {dst['iata']}, {dst['name']}."},
+             {"ask": "How do the airlines rate?", "said": f"{len(table)} airlines rated on safety, service, punctuality and value. Top: "
+                     + ", ".join(f"{r['name']} {r.get('overall')}" for r in top) + "."},
+             {"ask": "Any travel disruptions open now?", "said": f"{n_dis} open worldwide; {len(near)} within 800 km of {src['iata']} or {dst['iata']}."}]
+    for t, r in zip(turns, (a, b, scores, dis)):
+        t["raw_sent"], t["raw_got"] = r.get("raw_sent"), r.get("raw_got")
     return {"agent": card["name"], "endpoint": end, "ms": round((time.time() - t0) * 1000), "from": src, "to": dst,
-            "airlines": table, "disruptions": near[:5],
+            "airlines": table, "disruptions": near[:5], "turns": turns,
+            "card_url": realagents.PUBLIC_AGENTS[0]["card"], "skills": card["skills"],
             "asked": ["find_nearest_airports (from)", "find_nearest_airports (to)", "get_airline_scores", "get_travel_disruptions"]}
 
 

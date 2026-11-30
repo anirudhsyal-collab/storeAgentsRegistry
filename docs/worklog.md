@@ -386,3 +386,11 @@
 5. Walked locally at 1440 and 402: 4 turns, 6 raw toggles, no errors, no sideways scroll. 120 tests pass.
 6. Security review: hotel stars coerced to a number, currency escaped; server keeps only numeric prices and 3-letter currencies.
 7. Proved on production at 1440 and 402: 4 turns, raw messages open, 1.0 s, no errors.
+
+## 2026-11-30 — FlightLogic conversation panel in Flights
+
+1. `realagents.send` keeps each raw message, tidied; long strings cut with a "more characters" note.
+2. `journey_flights.real_reads` adds 4 turns: ask, FlightLogic's answer in plain words, which airport your agent took.
+3. Flight result: "How your agent asked a real flight agent", same numbered turns and raw toggles as the hotel panel.
+4. Hotel and flight panels share one turn and one speaker piece.
+5. Walked locally at 1440 and 402: 5 turns, 8 raw toggles, no errors, no sideways scroll. 121 tests pass.

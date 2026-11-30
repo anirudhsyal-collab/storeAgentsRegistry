@@ -84,3 +84,8 @@ def test_raw_messages_shown_are_tidied_not_reworded():
     t = ra._tidy(raw)
     opts = t["result"]["parts"][0]["data"]["results"][0]["options"]
     assert opts[0]["rate_key"].endswith("…") and opts[0]["room"] == "DBL" and opts[-1] == "… 2 more"
+
+
+def test_a_long_raw_answer_is_cut_and_says_so():
+    t = ra._tidy({"text": "x" * 2000})
+    assert t["text"].startswith("x" * 700) and t["text"].endswith("(1300 more characters)")
