@@ -1,4 +1,3 @@
-import asyncio
 import json
 
 import httpx
@@ -15,15 +14,7 @@ from store import RegistryStore
 def app_env(monkeypatch, tmp_path):
     monkeypatch.setattr(mandates, "KEY_PATH", tmp_path / "k.key")
     monkeypatch.setattr(main, "store", RegistryStore(str(tmp_path / "t.db")))
-    monkeypatch.setattr(main, "RUNS", {})
     monkeypatch.delenv("DEMO_PASSCODE", raising=False)
-    class SlowClose(httpx.AsyncClient):
-        async def aclose(self):  # a real connection pool can take a moment to close
-            await asyncio.sleep(0.05)
-            await super().aclose()
-
-    monkeypatch.setattr(main, "make_http",
-                        lambda: SlowClose(transport=httpx.ASGITransport(app=main.app), base_url="http://test"))
     return main
 
 
@@ -40,100 +31,7 @@ def sse(text):
     return out
 
 
-async def test_second_run_409(app_env):
-    app_env.RUNS["r1"] = {"id": "r1", "status": "running", "events": []}
-    async with client() as c:
-        r = await c.post("/api/run/stream")
-    assert r.status_code == 409 and r.json()["detail"]["running"] == "r1"
-
-
-async def test_replay_marks_events(app_env):
-    app_env.store.save_run("r9", "done", "2026-11-28T10:00:00Z",
-                           {"id": "r9", "events": [{"type": "step", "text": "a"}, {"type": "decision", "guard": "none"}]})
-    async with client() as c:
-        r = await c.get("/api/run/r9/events")
-    evs = r.json()["events"]
-    assert len(evs) == 2 and all(e["replay"] is True for e in evs)
-    async with client() as c:
-        last = (await c.get("/api/runs/last")).json()
-    assert last["id"] == "r9"
-
-
-async def test_resolve_counter_continues_thread(app_env, monkeypatch):
-    m = MerchantKnowledgeBase(slug="s1", name="Store 1", zone="Z", address="A", start_price=74000,
-                              price_state="estimated", sim={"stock_units": 2, "room_pct": 4, "floor_price": 71040,
-                                                            "state": "simulated"}, stock_units=2)
-    app_env.store.save_merchant(m)
-    real = agents.run_merchant_agent_turn
-
-    async def seller(merchant, text, data, meter=None, **kw):
-        if data.get("ap2MandateType") == "PaymentMandate":
-            return await real(merchant, text, data, meter)
-        return {"reply_text": "Done at 71,500.", "has_it": True, "units": 1, "quote_inr": 71500, "ready_by": "today",
-                "terms": ["sealed box"], "final": True, "decline_reason": None, "price_state": "estimated",
-                "task_state": "completed", "spend_usd": 0.0001}
-    monkeypatch.setattr(app_env, "run_merchant_agent_turn", seller)
-
-    run = {"id": "r2", "status": "waiting", "events": [{"type": "escalation"}], "base_url": "http://test",
-           "context_id": "ctx", "config": app_env.BuyerConfig().model_dump(),
-           "winner": {"slug": "s1", "name": "Store 1", "best_quote": 74000, "ready_by": "today", "terms": []}}
-    app_env.store.save_run("r2", "waiting", "2026-11-28T10:00:00Z", run)
-    async with client() as c:
-        r = await c.post("/api/run/r2/resolve", json={"action": "counter", "counter_inr": 72000})
-    evs = sse(r.text)
-    types = [e["type"] for e in evs]
-    assert "turn" in types and types.count("mandate") == 3
-    receipt = next(e for e in evs if e["type"] == "receipt")
-    assert receipt["confirmed"] is True and receipt["amount_inr"] == 71500 and receipt["human_approved"] is True
-    assert app_env.store.get_run("r2")["status"] == "done"
-    assert evs[-1]["type"] == "status" and evs[-1]["status"] == "done"  # the page learns the run ended
-
-
-async def test_counter_refused_waits_again(app_env, monkeypatch):
-    m = MerchantKnowledgeBase(slug="s1", name="Store 1", zone="Z", address="A", start_price=74000,
-                              price_state="estimated", sim={"stock_units": 2, "room_pct": 4, "floor_price": 71040,
-                                                            "state": "simulated"}, stock_units=2)
-    app_env.store.save_merchant(m)
-
-    async def seller(merchant, text, data, meter=None, **kw):
-        return {"reply_text": "Best I can do is 73,000.", "has_it": True, "units": 1, "quote_inr": 73000,
-                "ready_by": "today", "terms": [], "final": True, "decline_reason": None, "task_state": "completed"}
-    monkeypatch.setattr(app_env, "run_merchant_agent_turn", seller)
-    run = {"id": "r3", "status": "waiting", "events": [], "base_url": "http://test", "context_id": "ctx",
-           "config": app_env.BuyerConfig().model_dump(),
-           "winner": {"slug": "s1", "name": "Store 1", "best_quote": 74000}}
-    app_env.store.save_run("r3", "waiting", "2026-11-28T10:00:00Z", run)
-    async with client() as c:
-        r = await c.post("/api/run/r3/resolve", json={"action": "counter", "counter_inr": 70000})
-    assert sse(r.text)[-2]["type"] == "escalation"
-    assert app_env.store.get_run("r3")["status"] == "waiting"
-
-
 # ---- final review fixes
-
-async def test_orphaned_running_run_is_closed_after_restart(app_env, monkeypatch):
-    monkeypatch.setattr(app_env, "STALE_S", -1)  # no heartbeat counts as fresh: nobody is driving it
-    app_env.store.save_run("r7", "running", "2026-11-28T10:00:00Z", {"id": "r7", "status": "running", "events": []})
-    async with client() as c:
-        live = await asyncio.wait_for(c.get("/api/run/r7/live?since=0"), 3)
-        last = (await c.get("/api/runs/last")).json()
-    assert sse(live.text)[-1]["status"] == "error"
-    assert last["status"] == "error"
-
-
-async def test_scan_refused_while_run_waits_and_run_refused_while_scanning(app_env):
-    app_env.RUNS["r1"] = {"id": "r1", "status": "waiting", "events": []}
-    async with client() as c:
-        r = await c.post("/api/scan/stream", json={"box": [28.48, 77.07, 28.51, 77.11]})
-    assert r.status_code == 409
-    app_env.RUNS.clear()
-    assert app_env.store.try_lock("scan", 300)
-    try:
-        async with client() as c:
-            r = await c.post("/api/run/stream")
-        assert r.status_code == 409
-    finally:
-        app_env.store.unlock("scan")
 
 
 async def test_registry_never_shows_floor_price(app_env):
@@ -162,61 +60,28 @@ async def test_daily_cap_refuses_new_paid_work(app_env):
     app_env.store.add_spend(app_env.today(), 10.0)
     app_env.store.save_merchant(MerchantKnowledgeBase(slug="s1", name="S", zone="Z", address="A", place_id="p"))
     async with client() as c:
-        run = await c.post("/api/run/stream")
-        scan = await c.post("/api/scan/stream", json={"box": [28.48, 77.07, 28.51, 77.11]})
-    assert run.status_code == 429 and scan.status_code == 429
+        run = await c.post("/api/journey/stream", json={"box": [1.27, 103.84, 1.29, 103.86], "area": "Tanjong Pagar"})
+    assert run.status_code == 429
     assert "$10" in run.json()["detail"]
-
-
-async def test_run_driven_by_another_instance_blocks_a_second_run(app_env):
-    app_env.store.save_run("rx", "running", "2026-11-28T10:00:00Z", {"id": "rx", "status": "running", "events": []})
-    app_env.store.save_merchant(MerchantKnowledgeBase(slug="s1", name="S", zone="Z", address="A", place_id="p"))
-    async with client() as c:
-        r = await c.post("/api/run/stream")
-    assert r.status_code == 409 and r.json()["detail"]["running"] == "rx"
-
-
-async def test_reattach_follows_a_run_driven_elsewhere(app_env, monkeypatch):
-    monkeypatch.setattr(app_env, "POLL_S", 0.05)
-    st = app_env.store
-    st.save_run("ry", "running", "2026-11-28T10:00:00Z",
-                {"id": "ry", "status": "running", "events": [{"type": "step", "text": "a", "seq": 0}]})
-
-    async def finish_elsewhere():
-        await asyncio.sleep(0.3)
-        st.save_run("ry", "done", "2026-11-28T10:00:00Z", {"id": "ry", "status": "done", "events": [
-            {"type": "step", "text": "a", "seq": 0}, {"type": "step", "text": "b", "seq": 1},
-            {"type": "status", "status": "done", "seq": 2}]})
-    other = asyncio.create_task(finish_elsewhere())
-    async with client() as c:
-        r = await asyncio.wait_for(c.get("/api/run/ry/live?since=0"), 5)
-    await other
-    assert [e["type"] for e in sse(r.text)] == ["step", "step", "status"]
 
 
 async def test_gate_requires_sign_in(app_env, monkeypatch):
     monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
     monkeypatch.setenv("SESSION_SECRET", "s" * 32)
     async with client() as c:
-        assert (await c.get("/api/agent")).status_code == 401
+        assert (await c.get("/api/journey/last")).status_code == 401
         assert (await c.post("/agents/s1/a2a", json={})).status_code == 401
         assert (await c.get("/health")).status_code == 200
         assert (await c.get("/agents/s1/.well-known/agent-card.json")).status_code == 404  # public, just unknown
         assert (await c.post("/api/login", json={"name": "Anirudh", "passcode": "nope"})).status_code == 401
         ok = await c.post("/api/login", json={"name": "Anirudh", "passcode": "open-sesame"})
         assert ok.status_code == 200 and ok.json()["name"] == "Anirudh"
-        assert (await c.get("/api/agent")).status_code == 200      # the cookie now rides along
+        assert (await c.get("/api/journey/last")).status_code == 200      # the cookie now rides along
         me = (await c.get("/api/me")).json()
         assert me["name"] == "Anirudh"
     async with client() as c:  # our own buyer reaching our own sellers carries the agent key, not a cookie
         r = await c.post("/agents/s1/a2a", json={}, headers={"X-Agent-Key": app_env.agent_key()})
         assert r.status_code != 401
-
-
-async def test_zero_budget_is_refused(app_env):
-    async with client() as c:
-        r = await c.put("/api/agent", json={"budget_inr": 0})
-    assert r.status_code == 422
 
 
 # ---- security review of the pushed commit
@@ -238,16 +103,14 @@ async def test_no_cross_site_access(app_env):
     assert "access-control-allow-origin" not in r.headers
 
 
-async def test_daily_cap_covers_parse_and_seller_turns(app_env):
+async def test_daily_cap_covers_seller_turns(app_env):
     app_env.store.add_spend(app_env.today(), 10.0)
     app_env.store.save_merchant(MerchantKnowledgeBase(slug="s1", name="S", zone="Z", address="A", place_id="p",
                                                       start_price=70000, sim={"stock_units": 2, "floor_price": 68000}))
     rpc = {"jsonrpc": "2.0", "id": "1", "method": "SendMessage",
            "params": {"message": {"messageId": "m", "role": "ROLE_USER", "parts": [{"text": "price?"}]}}}
     async with client() as c:
-        parse = await c.post("/api/agent/parse", json={"sentence": "Pixel 9 under 80k"})
         seller = await c.post("/agents/s1/a2a", json=rpc)
-    assert parse.status_code == 429
     assert "error" in seller.json() and "spend limit" in seller.json()["error"]["message"]
 
 
@@ -359,22 +222,6 @@ def test_hosted_secret_must_look_machine_made():
     assert not main.secret_is_strong("short-Secret-1")
 
 
-async def test_replay_carries_the_runs_own_passport(app_env):
-    app_env.store.save_run("r8", "done", "2026-11-28T10:00:00Z",
-                           {"id": "r8", "config": {"product": "Galaxy S24 128GB", "cap_inr": 72500}, "events": []})
-    async with client() as c:
-        r = (await c.get("/api/run/r8/events")).json()
-    assert r["config"]["product"] == "Galaxy S24 128GB" and r["created_at"] == "2026-11-28T10:00:00Z"
-
-
-def test_every_event_carries_its_time(app_env):
-    import asyncio, time
-    run = {"id": "r7", "status": "running", "created_at": "2026-11-28T10:00:00Z", "events": [], "_changed": asyncio.Event()}
-    before = time.time()
-    app_env.emit(run, {"type": "step", "text": "a"})
-    assert before - 1 <= run["events"][0]["t"] <= time.time() + 1
-
-
 async def test_seller_hears_the_runs_price(app_env, monkeypatch):
     app_env.store.save_merchant(MerchantKnowledgeBase(slug="s2", name="S", zone="Z", address="A", place_id="p",
                                                       start_price=74999, sim={}))
@@ -390,35 +237,6 @@ async def test_seller_hears_the_runs_price(app_env, monkeypatch):
     async with client() as c:
         await c.post("/agents/s2/a2a", json=rpc)
     assert seen["run_price"]["list_price_inr"] == 69900
-
-
-async def test_sheet_previews_then_applies_then_undoes(app_env):
-    for pid, name in (("p1", "Croma"), ("p2", "Unicorn")):
-        app_env.store.save_merchant(MerchantKnowledgeBase(slug=pid, name=name, zone="Z", address="A", place_id=pid,
-                                                          start_price=69900, sim={}))
-    async with client() as c:
-        t = await c.get("/api/sheet/template.xlsx")
-        assert t.status_code == 200 and t.content[:2] == b"PK"
-        body = "shop_id,shop_name,address,product,price_inr,lowest_price_inr,units_in_stock\np1,Croma,A,,68000,66000,3\n"
-        pre = (await c.post("/api/sheet/preview", content=body, headers={"x-filename": "s.csv"})).json()
-        assert pre["shops"] == 1 and (await c.get("/api/sheet")).json()["shops"] == 0   # a preview saves nothing
-        done = (await c.post("/api/sheet/apply", content=body, headers={"x-filename": "s.csv"})).json()
-        assert done["shops"] == 1 and app_env.store.get("sheet")["rows"]["p1"]["price_inr"] == 68000
-        assert (await c.post("/api/sheet/undo")).json()["shops"] == 0
-        bad = await c.post("/api/sheet/preview", content=b"a,b\n1,2\n", headers={"x-filename": "s.csv"})
-        assert bad.status_code == 400 and "shop_id" in bad.json()["detail"]
-
-
-async def test_a_busy_run_names_who_started_it_so_others_can_watch(app_env):
-    app_env.store.save_run("rz", "running", "2026-11-28T10:00:00Z",
-                           {"id": "rz", "status": "running", "by": "Anirudh", "events": []})
-    app_env.store.save_merchant(MerchantKnowledgeBase(slug="s1", name="S", zone="Z", address="A", place_id="p"))
-    async with client() as c:
-        r = await c.post("/api/run/stream")
-        last = (await c.get("/api/runs/last")).json()
-    assert r.status_code == 409 and r.json()["detail"] == {"running": "rz", "by": "Anirudh"}
-    assert last["id"] == "rz" and last["by"] == "Anirudh"
-
 
 
 async def test_the_guided_run_is_remembered_for_the_login(app_env, monkeypatch):

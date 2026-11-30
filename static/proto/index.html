@@ -99,6 +99,7 @@
   .walk .wk:hover .t{color:var(--accent)}
   .btn.review{color:var(--green);border:1px solid rgba(82,201,143,.55);background:rgba(82,201,143,.10);box-shadow:0 0 24px -8px rgba(82,201,143,.55)}
   .btn.review:hover{background:rgba(82,201,143,.18);border-color:var(--green)}
+  .nextup{margin-top:16px;animation:rise .5s var(--ease) .2s both}
   .logbtn .n{color:var(--accent)} .actp{padding:14px 0;border-bottom:1px solid var(--line);animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
   .acth{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%;font-size:15px} .acth:hover b{color:var(--accent)}
   .actp .chips{margin-top:8px} .actd{margin-top:10px;border-left:1px solid var(--line-2);padding-left:12px}
@@ -371,6 +372,11 @@
   .where{margin-top:18px} .where .mono{display:block;margin:14px 0 8px}
   .where input#placeQ{all:unset;box-sizing:border-box;width:100%;border:1px solid var(--line-2);border-radius:12px;padding:11px 14px;font-size:14.5px;color:var(--ink);background:var(--bg-2)}
   .where input#placeQ:focus{border-color:var(--accent)}
+  .placebox{position:relative} .sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;background:var(--bg-2);border:1px solid var(--line-2);border-radius:12px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+  .sugg button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 14px;cursor:pointer;font-size:14px;color:var(--ink);border-bottom:1px solid var(--line)}
+  .sugg button small{display:block;font-size:12px;color:var(--ink-3);margin-top:2px} .sugg button:hover,.sugg button:focus{background:var(--blue-tint)}
+  .sugg p{margin:0;padding:10px 14px;font-size:13px;color:var(--ink-3)}
+  .soonp{display:inline-flex;gap:6px;align-items:center} .soonp i{font:500 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;font-style:normal;padding:2px 6px;border-radius:99px;background:var(--amber-tint);color:var(--amber)}
   .livebad{color:var(--red)}
   .tag a{color:var(--accent);text-decoration:none;margin-left:8px}
   @media (max-width:900px){
@@ -557,7 +563,7 @@
       ${full ? `<div class="lbl">What it knows you love</div><div class="chips">${Object.values(A.loves).flat().map((l) => `<span class="chip info">${esc(l)}</span>`).join("")}</div>` : ""}
       ${(() => { const paid = cur >= 6 && winner?.last?.price_for_party ? coins(Math.round(winner.last.price_for_party * 1.1)) : 0;
         return `<div class="lim"><span>${paid ? "Wallet after booking" : "Wallet"}</span><b>${(ME.wallet - paid).toLocaleString()} SI coins</b></div>`; })()}
-      <div class="lim"><span>Pays alone up to</span><b>${A.limit} SI coins${RATE && CUR !== "USD" ? ` · about ${money(Math.round(A.limit * RATE))}` : ""}</b></div>
+      <div class="lim"><span>Pays alone up to</span><b>${A.limit} SI coins${RATE && CUR !== "USD" && (ofRun || !PLAN.cc || PLAN.cc === "SG") ? ` · about ${money(Math.round(A.limit * RATE))}` : ""}</b></div>
       ${full ? `<div class="lim"><span>Reaches you on</span><b>${esc(A.contact)}</b></div>` : ""}</div>`; };
   document.addEventListener("click", (e) => { const r = e.target.closest(".idc.compact .row"); if (r && innerWidth < 900) r.parentElement.classList.toggle("open"); });
   const refreshId = () => { const el = $("#idc"); if (!el) return; el.outerHTML = idCard(cur === 1); $("#idc").classList.add("flash"); };
@@ -810,7 +816,7 @@
   SIDES[1] = () => side(`${idCard(true)}${story(IS_OWNER || mine ? "01 · Your agent" : `01 · ${esc(OWNER)}'s agent`,
       mine ? `Make it <em>yours</em>` : IS_OWNER ? `The agent that <em>ran</em>` : `${esc(OWNER)}'s <em>passport</em>`,
       mine ? `Its passport. It shops only inside these lines.` : `Fixed for this run. It shopped only inside these lines.`,
-      sstep >= SETUP.length ? `<button class="btn primary" data-go="2">Next: where and what</button>` : "")}`);
+      "")}`);
   const summary = (i) => [ME.persona, Object.values(ME.loves).flat().join(", ") || "nothing yet", Object.values(ME.style).join(" · "), ME.objective, `${ME.wallet} SI coins · up to ${ME.limit} alone · never ${ME.breakers.join(" or ") || "nothing"} · ${ME.contact}`][i];
   PANES[1] = () => {
     const body = [
@@ -845,7 +851,8 @@
       ${sstep < SETUP.length ? `<div class="stepc" style="margin-top:${done ? 18 : 0}px"><div class="mono">${String(sstep + 1).padStart(2, "0")} · ${SETUP[sstep]}</div>${body[sstep]()}
         <div class="cta"><button class="btn primary" id="snext">${sstep === SETUP.length - 1 ? "Finish my agent" : `Next: ${SETUP[sstep + 1].toLowerCase()}`}</button></div></div>`
       : `<div class="ready"><div class="mono" style="color:var(--green)">Your agent is ready</div><p style="font-size:20px;line-height:1.5;margin:10px 0 0;font-weight:300">${esc(m.text)}</p>
-        <div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div><p class="quiet" style="margin-top:12px">${esc(m.by)}.</p></div>`}</div>`;
+        <div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div><p class="quiet" style="margin-top:12px">${esc(m.by)}.</p></div>
+        <div class="cta nextup"><button class="btn primary" data-go="2">Next: where and what</button><span class="quiet">Pick the place your agent shops.</span></div>`}</div>`;
   };
   async function setupAuto() {
     if (sstep >= SETUP.length) { PANES[1](); SIDES[1](); return; }
@@ -909,23 +916,49 @@
   const boxLbl = L.tooltip({ permanent: true, direction: "top", className: "boxlbl", offset: [0, -4] });
   const labelBox = (text) => { const b = boxLayer.getBounds(); boxLbl.setLatLng([b.getNorth(), (b.getWest() + b.getEast()) / 2]).setContent(text); if (!map.hasLayer(boxLbl)) boxLbl.addTo(map); };
   const setBox = (bb) => { boxLayer.setBounds(bb); shade.setLatLngs([WORLD, ring(boxLayer.getBounds())]); boxNote(); if (cur === 2) labelBox("Your agent scans this box next"); };
-  async function findPlace(q) {
+  // search as you type: up to five places anywhere; a country or state asks for an area inside it
+  const BIG = new Set(["country", "state", "region", "province", "continent"]);
+  let suggT, suggN = 0, SUGG = [];
+  const placeName = (h) => { const a = h.address || {}; const local = h.name || a.suburb || a.neighbourhood || "";   // the place as typed, then its city and country, no repeats
+    const city = a.city || a.town || a.village || a.county || a.state || ""; return [...new Set([local, city, a.country].filter(Boolean))].join(", "); };
+  async function suggest(q) {
+    const box = $("#sugg"); if (!box) return; if (q.length < 3) { box.hidden = true; return; }
+    const n = ++suggN;
+    try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": "en" } });
+      const hits = await r.json(); if (n !== suggN) return; SUGG = hits;
+      box.innerHTML = hits.length ? hits.map((h, i) => `<button data-sugg="${i}">${esc(placeName(h))}<small>${esc(BIG.has(h.addresstype) ? `A whole ${h.addresstype}: pick an area inside it` : h.display_name.split(",").slice(0, 4).join(","))}</small></button>`).join("")
+        : `<p>No place found. Try an area and city.</p>`; box.hidden = false;
+    } catch { box.innerHTML = `<p>Search isn't answering. Drag a box on the map instead.</p>`; box.hidden = false; }
+  }
+  document.addEventListener("input", (e) => { if (e.target.id !== "placeQ") return; clearTimeout(suggT); const q = e.target.value.trim(); suggT = setTimeout(() => suggest(q), 350); });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-sugg]"); if (b) { pickPlace(SUGG[+b.dataset.sugg]); return; }
+    if (!e.target.closest(".placebox")) { const s = $("#sugg"); if (s) s.hidden = true; } });
+  function pickPlace(hit) {
+    const s = $("#sugg"); if (s) s.hidden = true;
+    if (BIG.has(hit.addresstype)) { const q = $("#placeQ"); q.value = ""; q.placeholder = `An area in ${hit.name}: e.g. a neighbourhood and city`; q.focus();
+      map.flyToBounds(L.latLngBounds([+hit.boundingbox[0], +hit.boundingbox[2]], [+hit.boundingbox[1], +hit.boundingbox[3]]), { duration: 1.6 });
+      $("#mapnote").textContent = `${hit.name} · pick an area inside it, or drag a box`; return; }
+    const c = [+hit.lat, +hit.lon], d = .0055, bb = L.latLngBounds([c[0] - d, c[1] - d * 1.1], [c[0] + d, c[1] + d * 1.1]);
+    PLAN.area = placeName(hit); PLAN.cc = (hit.address?.country_code || "").toUpperCase(); keep();
+    map.flyToBounds(bb, { padding: [60, 60], duration: 2 }); setBox(bb); SIDES[2]();
+    $("#mapnote").textContent = `${PLAN.area} · prices in the local currency`;
+  }
+  async function findPlace(q) {   // Enter: the best match, through the same path as a tap
     $("#mapnote").textContent = `Finding ${q}…`;
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": "en" } });
+    try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": "en" } });
       const [hit] = await r.json();
-      if (!hit) { $("#mapnote").innerHTML = `<span class="livebad">Couldn't find ${esc(q)}. Try a neighbourhood and city.</span>`; return; }
-      const c = [+hit.lat, +hit.lon], d = .0055, bb = L.latLngBounds([c[0] - d, c[1] - d * 1.1], [c[0] + d, c[1] + d * 1.1]);
-      PLAN.area = q; keep(); map.flyToBounds(bb, { padding: [60, 60], duration: 2 }); setBox(bb); SIDES[2]();
+      if (!hit) { $("#mapnote").innerHTML = `<span class="livebad">Couldn't find ${esc(q)}. Try an area and city.</span>`; return; }
+      pickPlace(hit);
     } catch { $("#mapnote").innerHTML = `<span class="livebad">The place search didn't answer. Drag a box on the map instead.</span>`; }
   }
 
+
   const cuisines = () => (ME.loves.Food || []).filter((x) => !/street|vegetarian|vegan/i.test(x)).join(" or ") || "any cuisine";
   const vegMe = () => (ME.loves.Food || []).some((x) => /vegetarian|vegan/i.test(x));
-  SIDES[2] = () => side(`${story("02 · Where and what", `Dinner, <em>anywhere</em>`, `Pick a place. Prices follow it.`)}
-      <div class="buy"><span class="mono">What should it buy?</span><div><button class="pick" aria-pressed="true">Dinner out</button>${["Groceries", "Gadgets", "Movie tickets", "Travel"].map((x) => `<button class="pick" disabled title="Being built">${x}</button>`).join("")}</div>
+  SIDES[2] = () => side(`${story("02 · Where and what", `Dinner, <em>anywhere</em>`, `Any city in the world. Prices follow the place.`)}
+      <div class="buy"><span class="mono">What should it buy?</span><div><button class="pick" aria-pressed="true">Dinner out</button>${["Groceries", "Gadgets", "Movie tickets", "Travel"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}</div>
 </div>
-      <div class="where"><input id="placeQ" placeholder="Search a neighbourhood and city" value="${esc(PLAN.area)}" aria-label="Where">
+      <div class="where"><div class="placebox"><input id="placeQ" placeholder="Any area: Indiranagar, Bengaluru · DLF Phase 4, Gurgaon · Bondi, Sydney" value="${esc(PLAN.area)}" aria-label="Where" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>
         <span class="mono">When</span><div>${["Tonight", "Friday", "Saturday"].map((x) => `<button class="pick" data-plan="day|${x}" aria-pressed="${PLAN.day === x}">${x}</button>`).join("")}</div>
           <div class="times">${["7 pm", "8 pm", "9 pm"].map((x) => `<button class="pick" data-plan="time|${x}" aria-pressed="${PLAN.time === x}">${x}</button>`).join("")}</div>
         <span class="mono">How many</span><div>${[1, 2, 3, 4, 6, 8].map((n) => `<button class="pick" data-plan="party|${n}" aria-pressed="${PLAN.party === n}">${n === 1 ? "Just me" : n}</button>`).join("")}</div>
@@ -943,7 +976,7 @@
       else PLAN[k] = v; keep(); SIDES[2](); }
     if (e.target.closest("#goLive")) { const q = $("#placeQ")?.value.trim(); if (q && q !== PLAN.area) { PLAN.area = q; keep(); } liveRun(); } });
   PANES[2] = async () => {
-    $("#mapnote").textContent = `${scan.area} · ${scan.country} · prices in ${CUR}`;
+    $("#mapnote").textContent = mine && !LIVE ? (PLAN.area && PLAN.area !== scan.area ? `${PLAN.area} · prices in the local currency` : `Search any area in the world, or drag a box`) : `${scan.area} · ${scan.country} · prices in ${CUR}`;
     setPins(() => played.has(3) ? "in" : "");
     labelBox(played.has(3) ? `Scanned · ${shops.length} restaurants read` : "Your agent scans this box next · restaurants appear in the scan");
     map.invalidateSize(); const land = () => map.fitBounds(boxLayer.getBounds(), { padding: [40, 40], maxZoom: 16 });

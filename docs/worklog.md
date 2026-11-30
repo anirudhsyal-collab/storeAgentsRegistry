@@ -335,3 +335,11 @@
 ## 2026-11-30 — Old screen removed
 1. /classic and its script (static/index.html, static/app.js) deleted; both now 404. The experience at / is the only screen.
 2. Left in place: the APIs only that screen called (agent, market, run and scan streams, sheet); no page reaches them.
+
+## 2026-11-30 — Next under the ready card, world place search, cleanup
+1. "Next: where and what" now sits under "Your agent is ready", not in the side panel.
+2. Place search suggests as you type, anywhere in the world (Gurugram, Mumbai, Sydney tested).
+3. A country or state flies the map there and asks for an area inside it.
+4. Own setup no longer shows Singapore or SGD once another place is picked.
+5. Groceries, Gadgets, Movie tickets, Travel carry a "Soon" label.
+6. Deleted the old-screen server routes (agent, market, sheet, scan, run), buyer.py, and 13 tests of them; 610 lines out.
