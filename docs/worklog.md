@@ -395,3 +395,10 @@
 4. Hotel and flight panels share one turn and one speaker piece.
 5. Walked locally at 1440 and 402: 5 turns, 8 raw toggles, no errors, no sideways scroll. 121 tests pass.
 6. Proved on production at 1440: live Gurgaon to Sydney run, 5 turns, 8 raw toggles, no errors (~30 s).
+
+## 2026-11-30 — Flights: live conversations, own pay limit, right airport
+
+1. Live view now shows every message as it happens: FlightLogic's turns, then each airline chat, appended without redraw.
+2. Flights carry their own "pays alone up to" (default 800 SI coins, slider to 5000); dinner's 38 no longer applies.
+3. Airport pick: same country, then named for the city picked, then international. Singapore is SIN, not BTH.
+4. 123 tests pass. Walked locally at 1440 and 402: 5 airline chats, 20 live messages, no errors.

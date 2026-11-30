@@ -45,6 +45,7 @@ def clean_trip(body: dict) -> dict:
     trip = {"from": place(body.get("from")), "to": place(body.get("to")),
             "day": body.get("day") if body.get("day") in FLY_DAYS else "Friday",
             "travellers": num(body.get("travellers"), 1, 6, 1), "budget_coins": num(body.get("budget_coins"), 50, 5000, 600),
+            "limit_coins": num(body.get("limit_coins"), 0, 5000, 800),
             "breakers": [b for b in FLIGHT_BREAKERS if b in (body.get("breakers") or FLIGHT_BREAKERS)]}
     if km((trip["from"]["lat"], trip["from"]["lon"]), (trip["to"]["lat"], trip["to"]["lon"])) < 150:
         raise ValueError("Those two places are too close to fly between.")
@@ -57,11 +58,17 @@ def _first_dict(answer) -> dict:
     return answer if isinstance(answer, dict) else next((x for x in answer or [] if isinstance(x, dict)), {})
 
 
-def main_airport(rows: list) -> Optional[dict]:
-    """Of the nearest airports, an international one first: the nearest can be a small airfield."""
+def main_airport(rows: list, place: str = "") -> Optional[dict]:
+    """The airport a traveller means: same country as the nearest, the one named for the city picked, else an
+    international one, else the nearest. Singapore is Changi, not Batam across the border."""
     rows = [r for r in rows if isinstance(r, dict) and r.get("iata")]
-    big = [r for r in rows[:4] if "international" in str(r.get("name", "")).lower()]
-    r = (big or rows or [None])[0]
+    if not rows:
+        return None
+    home = [r for r in rows[:6] if r.get("country") == rows[0].get("country")]
+    word = (place or "").split(",")[0].strip().lower()
+    named = [r for r in home if word and (word in str(r.get("city", "")).lower() or word in str(r.get("name", "")).lower())]
+    big = [r for r in home if "international" in str(r.get("name", "")).lower()]
+    r = (named or big or home or rows)[0]
     return {"name": r["name"], "iata": r["iata"], "city": r.get("city"), "country": r.get("country"),
             "lat": r.get("lat"), "lon": r.get("lon")} if r else None
 
@@ -75,8 +82,8 @@ async def real_reads(http: httpx.AsyncClient, trip: dict) -> dict:
     a, b, scores, dis = await asyncio.gather(*(realagents.send(http, end, q) for q in ends),
                                             realagents.send(http, end, {"skillId": "get_airline_scores"}),
                                             realagents.send(http, end, {"skillId": "get_travel_disruptions"}))
-    src = main_airport(_first_dict(a.get("answer")).get("results") or [])
-    dst = main_airport(_first_dict(b.get("answer")).get("results") or [])
+    src = main_airport(_first_dict(a.get("answer")).get("results") or [], trip["from"]["name"])
+    dst = main_airport(_first_dict(b.get("answer")).get("results") or [], trip["to"]["name"])
     if not src or not dst or src["iata"] == dst["iata"]:
         raise RuntimeError("FlightLogic found no airport pair for this trip")
     table = [x for x in _first_dict(scores.get("answer")).get("airlines") or [] if isinstance(x, dict) and x.get("iata")]
@@ -270,7 +277,7 @@ async def settle(pp: dict, trip: dict, talks: list, rows: dict, meter: SpendMete
 async def run(trip: dict, given: dict, name: str, meter: SpendMeter) -> AsyncIterator[dict]:
     """The flight journey as a stream of events; the last is {"type": "result", "flight": ...}."""
     pp = {**journey.clean_passport(given), "name": name}
-    pp["limit_coins"] = pp.get("limit_coins") or 38
+    pp["limit_coins"] = trip["limit_coins"]   # flights carry their own pay limit; dinner's is far too small for a fare
     q: asyncio.Queue = asyncio.Queue()
 
     async def emit(ev):
@@ -292,7 +299,8 @@ async def run(trip: dict, given: dict, name: str, meter: SpendMeter) -> AsyncIte
 
         async def on_msg(cid, m):
             done["n"] += 1
-            await emit({"type": "msg", "id": cid, "from": m["from"], "n": done["n"]})
+            await emit({"type": "msg", "id": cid, "name": next((r["name"] for r in short if r["id"] == cid), cid), "from": m["from"],
+                        "text": str(m.get("text") or "")[:600], "fare": m.get("fare"), "offer": m.get("offer"), "n": done["n"]})
         talks = list(await asyncio.gather(*(talk(r, reads, trip, pp, meter, on_msg) for r in short)))
         await emit({"type": "stage", "text": f"Your agent is weighing {len(talks)} offers against your passport…"})
         dec = await settle(pp, trip, talks, {r["id"]: r for r in rows}, meter)

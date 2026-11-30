@@ -62,3 +62,20 @@ def test_a_failed_route_question_falls_back_to_the_best_rated(monkeypatch):
     monkeypatch.setattr(jf, "ask_json", cut_off)
     codes, how = asyncio.run(jf.carriers(READS, None))
     assert codes[0] == "SQ" and "best-rated" in how
+
+
+def test_flights_carry_their_own_pay_limit():
+    base = {"from": {"lat": 28.6, "lon": 77.2}, "to": {"lat": 1.29, "lon": 103.85}}
+    assert jf.clean_trip(base)["limit_coins"] == 800
+    assert jf.clean_trip({**base, "limit_coins": 1500})["limit_coins"] == 1500
+    assert jf.clean_trip({**base, "limit_coins": 99999})["limit_coins"] == 5000
+
+
+def test_singapore_means_changi_not_batam():
+    rows = [{"name": "Seletar Airport", "iata": "XSP", "city": "Seletar", "country": "SG"},
+            {"name": "Singapore Changi Airport", "iata": "SIN", "city": "Singapore", "country": "SG"},
+            {"name": "Hang Nadim International Airport", "iata": "BTH", "city": "Batam", "country": "ID"}]
+    assert jf.main_airport(rows, "Singapore")["iata"] == "SIN"
+    delhi = [{"name": "Indira Gandhi International Airport", "iata": "DEL", "city": "New Delhi", "country": "IN"},
+             {"name": "Hindon Airport", "iata": "HDO", "city": "Ghaziabad", "country": "IN"}]
+    assert jf.main_airport(delhi, "Gurugram, India")["iata"] == "DEL"

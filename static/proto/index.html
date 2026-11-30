@@ -139,6 +139,9 @@
   .htalk .bub i{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:var(--ink-3);margin-bottom:4px}
   .htalk .bub.them{border-left:2px solid var(--green)} .htalk .bub .q{color:var(--ink-2)}
   .htalk .opts div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid var(--line)} .htalk .opts div:last-child{border:0}
+  .htalk.live .turn{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i) * .5s)}
+  .htalk .chatg{margin:0 0 16px;padding:12px 0 0;border-top:1px solid var(--line)} .htalk .chatg>.mono{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:8px}
+  .htalk .chatg .bub.them{border-left-color:var(--accent)} .htalk .pop{animation:rise .4s var(--ease) both}
   .htalk details{max-width:680px;margin:-2px 0 6px} .htalk summary{cursor:pointer;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding:4px 0}
   .htalk pre{margin:6px 0 0;padding:12px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);font:11.5px/1.5 var(--mono);color:var(--ink-2);overflow:auto;max-height:280px;white-space:pre-wrap;word-break:break-word}
   .atwork{margin-top:30px} .atwork .h2{font-weight:300;font-size:clamp(24px,2.2vw,30px);margin:10px 0 4px} .atwork .h2 em{font-family:var(--serif);font-style:italic;color:var(--accent)}
@@ -573,7 +576,7 @@
   const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), party: PARTY, ...(kept?.plan || {}) };
   PLAN.party = Math.max(1, Math.min(8, +PLAN.party || 2));
   PLAN.cat = PLAN.cat === "flights" ? "flights" : "dinner";
-  PLAN.fly = { from: null, to: null, day: "Friday", travellers: 1, budget: 600, breakers: ["non-refundable", "overnight layover"], ...(PLAN.fly || {}) };
+  PLAN.fly = { from: null, to: null, day: "Friday", travellers: 1, budget: 600, limit: 800, breakers: ["non-refundable", "overnight layover"], ...(PLAN.fly || {}) };
   const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN })); } catch {} };
   let mine = false;  // true once the person starts setting up their own agent after the guided run
   const edited = () => { if (mine) return true; const { wallet, breakers, ...rest } = ME;
@@ -1123,8 +1126,9 @@
         <span class="mono">When</span><div>${["Friday", "Saturday", "Sunday"].map((x) => `<button class="pick" data-fly-set="day|${x}" aria-pressed="${f.day === x}">${x}</button>`).join("")}</div>
         <span class="mono">Travellers</span><div>${[1, 2, 3, 4].map((n) => `<button class="pick" data-fly-set="travellers|${n}" aria-pressed="${f.travellers === n}">${n === 1 ? "Just me" : n}</button>`).join("")}</div>
         <span class="mono" id="flyBudgetL">Budget for ${who} · ${f.budget} SI coins${f.budgetSet || !both ? "" : " · set from the distance"}</span><input type="range" min="100" max="5000" step="50" value="${f.budget}" id="flyBudget" aria-label="Flight budget">
+        <span class="mono" id="flyLimitL">Pays alone up to · ${f.limit} SI coins · above that it asks you</span><input type="range" min="0" max="5000" step="50" value="${f.limit}" id="flyLimit" aria-label="Pays alone up to">
         <span class="mono">Never book if</span><div>${FLY_BREAKERS.map((b) => `<button class="pick" data-fly-brk="${b}" aria-pressed="${f.breakers.includes(b)}">${cap1(b)}</button>`).join("")}</div></div>
-      <div class="readback">Your agent reads this as <b>flights</b> · <b>${both ? `${esc(city(f.from))} to ${esc(city(f.to))}` : "pick both cities"}</b> · <b>${f.day}</b> · <b>${f.travellers === 1 ? "just you" : `${f.travellers} travellers`}</b> · up to <b id="flyBudgetR">${f.budget} SI coins</b>, about USD ${f.budget} · it pays alone up to <b>${ME.limit} SI coins</b>
+      <div class="readback">Your agent reads this as <b>flights</b> · <b>${both ? `${esc(city(f.from))} to ${esc(city(f.to))}` : "pick both cities"}</b> · <b>${f.day}</b> · <b>${f.travellers === 1 ? "just you" : `${f.travellers} travellers`}</b> · up to <b id="flyBudgetR">${f.budget} SI coins</b>, about USD ${f.budget} · it pays alone up to <b id="flyLimitR">${f.limit} SI coins</b>
         <div class="chips">${f.breakers.map((b) => `<span class="chip bad">never ${esc(b)}</span>`).join("")}</div></div>
       <div class="cta"><button class="btn primary" id="goFly"${both ? "" : " disabled"}>Send my agent to book flights</button></div>
       <p class="quiet" style="margin-top:10px">A live run, about a minute. <b>Real:</b> airports, airline ratings and disruptions, from FlightLogic, a live public agent. <b>Simulated:</b> fares and booking terms, because no airline lets an outside agent book yet.</p>
@@ -1141,6 +1145,8 @@
   }
   document.addEventListener("input", (e) => {
     if (e.target.matches?.(".flyq")) { clearTimeout(flyT); const k = e.target.dataset.fly, q = e.target.value.trim(); flyT = setTimeout(() => flySuggest(k, q), 350); }
+    if (e.target.id === "flyLimit") { PLAN.fly.limit = +e.target.value; keep();
+      $("#flyLimitL").textContent = `Pays alone up to · ${PLAN.fly.limit} SI coins · above that it asks you`; $("#flyLimitR").textContent = `${PLAN.fly.limit} SI coins`; }
     if (e.target.id === "flyBudget") { PLAN.fly.budget = +e.target.value; PLAN.fly.budgetSet = true; keep(); const who = PLAN.fly.travellers === 1 ? "one" : `all ${PLAN.fly.travellers}`;
       $("#flyBudgetL").textContent = `Budget for ${who} · ${PLAN.fly.budget} SI coins`; $("#flyBudgetR").textContent = `${PLAN.fly.budget} SI coins`; } });
   document.addEventListener("click", (e) => {
@@ -1160,12 +1166,12 @@
     renderFlight(); }
   async function flyRun() {
     if (!WALKED) return lockedHint(); const f = PLAN.fly; if (!f.from || !f.to) return; if (auto) stop();
-    FLY = { stages: ["Starting your agent…"], msgs: 0, reads: null, result: null, error: null, live: true }; showFlight();
-    const on = (ev) => { if (ev.type === "stage") FLY.stages.push(ev.text); else if (ev.type === "reads") FLY.reads = ev.reads; else if (ev.type === "msg") FLY.msgs = ev.n;
+    $("#flightPane").innerHTML = ""; FLY = { stages: ["Starting your agent…"], msgs: 0, reads: null, result: null, error: null, live: true }; showFlight();
+    const on = (ev) => { if (ev.type === "stage") FLY.stages.push(ev.text); else if (ev.type === "reads") FLY.reads = ev.reads; else if (ev.type === "msg") { FLY.msgs = ev.n; return liveMsg(ev); }
       else if (ev.type === "result") { FLY.result = ev.flight; FLY.live = false; } else if (ev.type === "error") { FLY.error = ev.message; FLY.live = false; } renderFlight(); };
     try {
       const res = await fetch("/api/flights/stream", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: f.from, to: f.to, day: f.day, travellers: f.travellers,
-        budget_coins: f.budget, breakers: f.breakers, passport: { persona: ME.persona, loves: ME.loves, style: ME.style, objective: ME.objective, contact: ME.contact, limit_coins: ME.limit } }) });
+        budget_coins: f.budget, limit_coins: f.limit, breakers: f.breakers, passport: { persona: ME.persona, loves: ME.loves, style: ME.style, objective: ME.objective, contact: ME.contact, limit_coins: ME.limit } }) });
       if (!res.ok) { const j = await res.json().catch(() => ({})); return on({ type: "error", message: typeof j.detail === "string" ? j.detail : "Your agent couldn't start." }); }
       const rd = res.body.getReader(), dec8 = new TextDecoder(); let buf = "";
       for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec8.decode(value, { stream: true });
@@ -1184,14 +1190,23 @@
         <div>Disruptions near either airport: ${r.disruptions?.length ? r.disruptions.map((d) => esc(d.title)).join(", ") : "none open"}</div></div>
       <div class="chips"><span class="chip ok">real conversation</span><span class="chip info">read-only</span></div></div>`;
   }
-  function flyTalk(r) {
+  function liveMsg(ev) {
+    const box = $("#flyChats"), list = $("#flyChatList"); if (!box || !list) return; box.hidden = false;
+    let g = list.querySelector(`[data-chat="${CSS.escape(ev.id)}"]`);
+    if (!g) { list.insertAdjacentHTML("beforeend", `<div class="chatg" data-chat="${esc(ev.id)}"><div class="mono">Your agent and ${esc(ev.name)}'s agent</div><div class="msgs"></div></div>`); g = list.lastElementChild; }
+    const money = ev.from === "you" ? (ev.offer != null ? `<div class="quiet" style="margin-top:4px">Offers USD ${Math.round(+ev.offer).toLocaleString("en-US")}</div>` : "")
+      : (ev.fare != null ? `<div class="quiet" style="margin-top:4px">Fare now USD ${Math.round(+ev.fare).toLocaleString("en-US")}</div>` : "");
+    g.querySelector(".msgs").insertAdjacentHTML("beforeend", `<div class="pop">${tSay(ev.name, ev.from === "you" ? "you" : "them", `${esc(ev.text)}${money}`)}</div>`);
+    if ($("#flyStages .now span:last-child")) $("#flyStages .now span:last-child").textContent = `Agents talking: ${ev.n} messages so far, real model turns on both sides…`;
+  }
+  function flyTalk(r, live) {
     if (!r?.turns?.length) return "";
     const say = (who, body) => tSay(r.agent || "FlightLogic", who, body);
     const rows = [tTurn(0, `${say("you", `<span class="q">Reads its public card at</span> ${esc((r.card_url || "").replace("https://", ""))}`)}
       ${say("them", `<b style="font-weight:400">${esc(r.agent)}</b>. Skills: ${(r.skills || []).map(esc).join(", ")}. Talks at ${esc((r.endpoint || "").replace("https://", ""))}. No login.`)}`)];
     r.turns.forEach((t, i) => rows.push(tTurn(i + 1, `${say("you", `<span class="q">Asks:</span> ${esc(t.ask)}`)}${t.raw_sent ? rawBox("Show the message your agent sent", t.raw_sent) : ""}
       ${say("them", `${esc(t.said)}${t.pick ? `<div class="quiet" style="margin-top:6px">${esc(t.pick)}</div>` : ""}`)}${t.raw_got ? rawBox("Show its reply", t.raw_got) : ""}`)));
-    return `<div class="htalk"><div class="eyebrow">Watch two agents talk · live</div><h2 class="h2">How your agent <em>asked</em> a real flight agent</h2>
+    return `<div class="htalk${live ? " live" : ""}"><div class="eyebrow">Watch two agents talk · live</div><h2 class="h2">How your agent <em>asked</em> a real flight agent</h2>
       <p class="lede">FlightLogic, a real flight agent found in a public directory. Your agent read its card, then sent ${r.turns.length} messages, all at once, in ${(r.ms / 1000).toFixed(1)} s. Every answer below is its own.</p>${rows.join("")}
       <div class="chips" style="margin-top:4px"><span class="chip ok">real conversation</span><span class="chip info">read-only</span><span class="chip info">no login</span></div>
       <p class="quiet" style="margin-top:10px">It answers questions but can't sell a seat: no airline lets an outside agent book yet. That's why the fares above are simulated.</p></div>`;
@@ -1199,12 +1214,14 @@
   function renderFlight() {
     if (!FLY) return; const R = FLY.result, f = R?.trip || PLAN.fly;
     if (!R) {
-      side(`${story("02 · Flights · live", `${esc(city(f.from))} to <em>${esc(city(f.to))}</em>`, FLY.error ? esc(FLY.error) : `Your agent is working. Real reads first, then the airlines.`,
+      side(`${story("02 · Flights · live", `${esc(city(f.from))} to <em>${esc(city(f.to))}</em>`, FLY.error ? esc(FLY.error) : `Your agent is working. Watch it talk: a real flight agent first, then each airline.`,
         `<button class="btn ghost" data-go="2">${FLY.error ? "Change the trip" : "Back to where and what"}</button>`)}`);
-      $("#flightPane").innerHTML = `<div class="deal"><div class="eyebrow">${FLY.error ? `<span class="chip bad">stopped</span>` : "Live"}</div>
-        <div style="margin-top:12px">${FLY.stages.map((t, i) => i === FLY.stages.length - 1 && !FLY.error ? stageL(esc(t)) : `<div class="quiet" style="padding:4px 0">✓ ${esc(t)}</div>`).join("")}</div>
-        <div class="realband"><div class="eyebrow">Side by side · real and simulated</div><div class="rb">${FLY.reads ? readsCard(FLY.reads, 0) : `<div class="col real"><span class="mono">Real</span><b>Asking FlightLogic…</b></div>`}
-          <div class="col sim"><span class="mono">Simulated · airline agents</span><b>${FLY.msgs ? `${FLY.msgs} messages so far` : "Waiting for the real reads"}</b>Created by us from each airline's real ratings. Fares and terms are simulated.</div></div></div></div>`;
+      if (!$("#flyLive")) { $("#flightPane").innerHTML = `<div class="deal" id="flyLive"><div class="eyebrow" id="flyEye"></div><div id="flyStages" style="margin-top:12px"></div><div id="flyReal"></div>
+        <div class="htalk" id="flyChats" hidden><div class="eyebrow">Simulated · airline agents · live</div><h2 class="h2">Your agent <em>negotiates</em> with each airline</h2>
+          <p class="lede">Each airline's agent is created by us from its real ratings; fares and terms are simulated. The words are real model turns on both sides, shown as they happen.</p><div id="flyChatList"></div></div></div>`; }
+      $("#flyEye").innerHTML = FLY.error ? `<span class="chip bad">stopped</span>` : "Live";
+      $("#flyStages").innerHTML = FLY.stages.map((t, i) => i === FLY.stages.length - 1 && !FLY.error ? stageL(esc(t)) : `<div class="quiet" style="padding:4px 0">✓ ${esc(t)}</div>`).join("");
+      if (FLY.reads && !$("#flyReal").innerHTML) $("#flyReal").innerHTML = flyTalk(FLY.reads, true);
       return;
     }
     const D = R.decision, rows = R.airlines, talks = R.talks, tBy = Object.fromEntries(talks.map((t) => [t.id, t])), win = talks.find((t) => t.id === D.winner_id);
