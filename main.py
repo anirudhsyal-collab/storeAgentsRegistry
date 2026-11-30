@@ -797,6 +797,16 @@ async def name_box(box) -> str:
     return area_name(a)
 
 
+def trusted_area(picked, named: str) -> str:
+    """The person's own place name ("DLF Cyber Hub, Gurugram, India") is kept only when its city and country are the box's own;
+    anything else is named by the box. A name from somewhere else can never label a run."""
+    picked = " ".join(str(picked or "").split())[:80]
+    mine, box = [x.strip().lower() for x in picked.split(",") if x.strip()], [x.strip().lower() for x in named.split(",") if x.strip()]
+    if len(mine) >= 2 and box and all(x in box for x in mine[1:]):
+        return picked
+    return named or "the area you drew"
+
+
 def area_name(a: dict) -> str:
     local = a.get("suburb") or a.get("neighbourhood") or a.get("quarter") or a.get("city_district") or ""
     city = a.get("city") or a.get("town") or a.get("village") or a.get("county") or a.get("state") or ""
@@ -820,7 +830,7 @@ async def journey_stream(request: Request, body: dict):
         assert box[2] - box[0] <= 0.06 and box[3] - box[1] <= 0.06
     except Exception:
         raise HTTPException(status_code=400, detail="Draw a box of a few streets, up to about 6 km across.")
-    area = await name_box(box) or "the area you drew"   # named from the box itself: typed words never name a run
+    area = trusted_area(body.get("area"), await name_box(box))   # the box names the run; a picked name stands only when the box agrees
     given = journey.clean_passport(body.get("passport"))
     first = ((session_name(request) or "you").split() or ["you"])[0]
     name = first[:1].upper() + first[1:]

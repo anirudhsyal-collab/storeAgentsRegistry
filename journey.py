@@ -110,6 +110,21 @@ def broken_rules(tk: dict, pp: dict) -> list:
     return out
 
 
+def clock(t) -> tuple:
+    """'8 pm', '8:00 PM', '9:15 pm' as (hour, minute) on a 24-hour clock; () when it isn't a time."""
+    m = re.match(r"\s*(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m", str(t or "").lower())
+    if not m:
+        return ()
+    h = int(m.group(1)) % 12 + (12 if m.group(3) == "p" else 0)
+    return (h, int(m.group(2) or 0))
+
+
+def other_time(tk: dict, pp: dict) -> str:
+    """The table time the restaurant settled on, when it is not the time asked for."""
+    got = (tk.get("last") or {}).get("table_time")
+    return str(got) if clock(got) and clock(pp.get("time")) and clock(got) != clock(pp.get("time")) else ""
+
+
 def final_price(tk: dict):
     last = tk.get("last") or {}
     return last.get("price_for_party") if last.get("price_for_party") is not None else (tk.get("terms") or {}).get("set_menu_for_party")
@@ -442,7 +457,12 @@ def hold_rules(pp: dict, talks: list, dec: dict, cur: str) -> dict:
     if win and price is not None and price > pp["auto_approve"] and not dec.get("needs_you"):
         dec = {**dec, "needs_you": True, "ask_you": f"{win['name']} is the best fit at {cur} {price} all-in {party_words(pp.get('party', 2))}, "
                f"above the {cur} {pp['auto_approve']} you let me pay alone. Book it?"}
-    dec["held"] = {"limit": pp["auto_approve"], "price": price, "over_limit": bool(price is not None and price > pp["auto_approve"])}
+    moved = other_time(win, pp) if win else ""
+    if moved and not dec.get("needs_you"):   # a must-have changed: the person decides, never the agent alone
+        dec = {**dec, "needs_you": True, "ask_you": f"{win['name']} can't seat you at {pp.get('time')}; it offers {moved}"
+               + (f" at {cur} {price} all-in" if price is not None else "") + f". Book it for {moved}?"}
+    dec["held"] = {"limit": pp["auto_approve"], "price": price, "over_limit": bool(price is not None and price > pp["auto_approve"]),
+                   "time_asked": pp.get("time"), "time_offered": moved or None}
     return dec
 
 

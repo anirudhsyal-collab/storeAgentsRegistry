@@ -623,7 +623,7 @@
       <div class="lbl">Its tone with businesses</div><div class="trait">${esc(A.style.talk)}</div>
       <div class="lbl">Its rules · it never breaks these</div><div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div>
       ${full ? `<div class="lbl">What it knows you love</div><div class="chips">${Object.values(A.loves).flat().map((l) => `<span class="chip info">${esc(l)}</span>`).join("")}</div>` : ""}
-      ${(() => { const paid = cur >= 6 && winner?.last?.price_for_party ? coins(Math.round(winner.last.price_for_party * 1.1)) : 0;
+      ${(() => { const paid = cur >= 6 && winner?.last?.price_for_party && !(needYes() && dealYes !== "book") ? coins(Math.round(winner.last.price_for_party * 1.1)) : 0;   // nothing leaves the wallet before your yes
         return `<div class="lim"><span>${paid ? "Wallet after booking" : "Wallet"}</span><b>${(ME.wallet - paid).toLocaleString()} SI coins</b></div>`; })()}
       <div class="lim"><span>Pays alone up to</span><b>${A.limit} SI coins${RATE && CUR !== "USD" && (ofRun || !PLAN.cc || PLAN.cc === "SG") ? ` · about ${money(Math.round(A.limit * RATE))}` : ""}</b></div>
       ${full ? `<div class="lim"><span>Reaches you on</span><b>${esc(A.contact)}</b></div>` : ""}</div>`; };
@@ -1444,7 +1444,7 @@
     } catch { on({ type: "error", message: "The connection dropped. Try again." }); }
   }
   const usd = (n) => n == null ? "—" : `USD ${Math.round(n).toLocaleString("en-US")}`;
-  const legs = (o) => o.nonstop ? "nonstop" : `1 stop, ${o.layover_hours} h layover${o.overnight_layover ? " overnight" : ""}`;
+  const legs = (o) => o.nonstop ? "nonstop" : `1 stop${o.via ? ` via ${esc(o.via)}` : ""}, ${o.layover_hours} h layover${o.overnight_layover ? " overnight" : ""}`;
   function readsCard(r, n) {
     return `<div class="col real"><span class="mono">Real · ${esc(r.agent || "FlightLogic")}, a live public agent</span>
       <b>${esc(r.from.iata)} → ${esc(r.to.iata)}</b>${esc(r.from.name)} to ${esc(r.to.name)}. It answered ${(r.asked || []).length || 4} questions in ${(r.ms / 1000).toFixed(1)} s.
@@ -1790,7 +1790,9 @@
     .find(({ t, x }) => x.table.ok === false && x.payment.ok !== false && x.deposit.ok !== false && x.price.n != null
       && (byId[t.id].place.rating || 0) > (byId[winner.id].place.rating || 0)
       && !(P.style?.price === "Cheapest" && x.price.n > (winner.last?.price_for_party || 0)));
-  let choice = null;
+  let choice = null, dealYes = null;   // dealYes: your answer when your agent asked before booking
+  const needYes = () => !!(dec.needs_you && winner) && choice !== "switch";
+  const sameTime = (a, b) => String(a || "").toLowerCase().replace(/\s|:00/g, "") === String(b || "").toLowerCase().replace(/\s|:00/g, "");
   const allIn = (n) => Math.round(n * 1.1);
   const WEIGHTS = { "Cheapest": { price_fit: 40, rating: 10 }, "Fair price": { price_fit: 20, rating: 25 }, "Best quality": { price_fit: 5, rating: 40 } };  // as journey.PRICE_WEIGHTS
   const RULES = ["cash only", "full prepayment"];
@@ -1817,18 +1819,23 @@
       <p class="quiet" style="margin:0 0 10px">Every setting, and what it did in this run.</p>
       ${rows.map(([k, v, e, tone], i) => `<div class="awr" style="--i:${i}"><span class="k">${k}</span><b>${v}</b><span class="e ${tone}">${e}</span></div>`).join("")}</div>`;
   }
-  SIDES[6] = () => side(`${idCard(false)}${story("06 · The deal", choice === "switch" ? `Switched to <em>${esc(short(alt.t.name))}</em>` : !winner ? `Nothing booked: <em>every</em> place broke a rule` : alt && !choice ? `Booked, with <em>one</em> question` : `Booked, <em>without</em> asking ${LIVE || IS_OWNER ? "you" : esc(OWNER)}`,
-      choice === "switch" ? `You approved the trade-off: a later table at the place rated higher.` : esc(dec.why), `<button class="btn primary" data-go="7">Why my agent rejected the rest</button>`)}`);
+  document.addEventListener("click", (e) => { const y = e.target.closest("[data-deal-yes]"); if (!y) return; dealYes = y.dataset.dealYes === "undo" ? null : y.dataset.dealYes; PANES[6](); SIDES[6](); });
+  SIDES[6] = () => side(`${idCard(false)}${story("06 · The deal", choice === "switch" ? `Switched to <em>${esc(short(alt.t.name))}</em>` : !winner ? `Nothing booked: <em>every</em> place broke a rule` : needYes() && dealYes !== "book" ? (dealYes === "skip" ? `Not booked: your <em>no</em>` : `One <em>question</em> before booking`)
+      : needYes() ? `Booked, on your <em>yes</em>` : alt && !choice ? `Booked, with <em>one</em> question` : `Booked, <em>without</em> asking ${LIVE || IS_OWNER ? "you" : esc(OWNER)}`,
+      choice === "switch" ? `You approved the trade-off: a later table at the place rated higher.` : esc(dec.why), `<button class="btn ${needYes() && !dealYes ? "ghost" : "primary"}" data-go="7">Why my agent rejected the rest</button>`)}`);   // while a question waits, its answer is the one primary
   PANES[6] = () => {
     const sw = choice === "switch" && alt, b = sw ? alt.t : winner, last = b?.last || {};
     const price = sw ? alt.x.price.n : last.price_for_party, spent = allIn(price);
-    $("#dealPane").innerHTML = `<div class="deal">${b ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Booking · ${esc(DAY)}</span><span class="chip ok">${sw ? "switched on your yes" : "booked by your agent"}</span></div>
+    $("#dealPane").innerHTML = `<div class="deal">${b ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Booking · ${esc(DAY)}</span><span class="chip ${needYes() && dealYes !== "book" ? "warn" : "ok"}">${sw ? "switched on your yes" : !needYes() ? "booked by your agent" : dealYes === "book" ? "booked on your yes" : dealYes === "skip" ? "not booked: your no" : "waiting for your yes"}</span></div>
         <div class="body"><div><div style="font-size:19px">${esc(b.name)}</div><div class="persona">${esc(ag(b.id).persona)}</div><div class="price">${money(price)}</div>
           <div class="quiet" style="margin-top:6px">${FORP} · ${esc(sw ? alt.x.table.v : last.table_time || "")} · deposit ${esc((sw ? alt.x.deposit.v : last.deposit) || "none")} · paid by SI wallet · plus 10% service, ${money(spent)} all-in</div>
-          <div class="chips">${sw ? `<span class="chip warn">table at ${esc(alt.x.table.v)}</span>${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">card and wallet</span>` : `${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for ${PARTY} at ${esc(TIME)}</span><span class="chip ok">not cash-only</span><span class="chip ok">no full prepayment</span>`}</div>
+          <div class="chips">${sw ? `<span class="chip warn">table at ${esc(alt.x.table.v)}</span>${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">card and wallet</span>` : `${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}${last.table_time && !sameTime(last.table_time, TIME) ? `<span class="chip warn">table at ${esc(last.table_time)} · you asked ${esc(TIME)}</span>` : `<span class="chip ok">table for ${PARTY} at ${esc(TIME)}</span>`}<span class="chip ok">not cash-only</span><span class="chip ok">no full prepayment</span>`}</div>
           <div class="wonwhy"><b>Why it won</b>${(() => { const rk = [...talked].filter((t) => !lostOn(t).length).sort((x, y) => (gById[y.id]?.fit || 0) - (gById[x.id]?.fit || 0)), r = rk.findIndex((t) => t.id === b.id) + 1;
             return `It broke none of your rules.${r ? ` Of the ${rk.length} that didn't, it ${r === 1 ? "scored highest" : `ranked #${r}`} on fit for ${esc(sty("price"))}: ${gById[b.id]?.fit ?? "—"} of 100.` : ""} ${allIn(price) > P.auto_approve ? `At ${money(allIn(price))} all-in it is over your ${money(P.auto_approve)} limit, so it needed your yes.` : `At ${money(allIn(price))} all-in it is inside your ${money(P.auto_approve)} limit.`}`; })()}</div></div>
-          <div class="wal"><span>Wallet after</span><b data-from="${ME.wallet}">${(ME.wallet - coins(spent)).toLocaleString()} SI coins</b><span>${coins(spent)} coins paid${RATE && CUR !== "USD" ? `, about ${money(spent)}` : ""} · demo money</span></div></div></div>` : ""}
+          ${needYes() && dealYes !== "book" ? `<div class="wal"><span>Wallet</span><b>${ME.wallet.toLocaleString()} SI coins</b><span>nothing paid: ${dealYes === "skip" ? "you said no" : "waiting for your yes"} · demo money</span></div>`
+            : `<div class="wal"><span>Wallet after</span><b data-from="${ME.wallet}">${(ME.wallet - coins(spent)).toLocaleString()} SI coins</b><span>${coins(spent)} coins paid${RATE && CUR !== "USD" ? `, about ${money(spent)}` : ""} · demo money</span></div>`}</div></div>` : ""}
+      ${needYes() && b ? `<div class="askc ${dealYes ? "settled" : ""}" id="dealAsk"><div class="mono" style="color:${dealYes ? "var(--ink-3)" : "var(--amber)"}">${dealYes ? "You answered" : "Your agent asks you"}</div><p class="q">${esc(dec.ask_you || "Book it?")}</p>
+        <div class="cta">${dealYes ? `<button class="btn done">✓ ${dealYes === "book" ? "Booked" : "Not booked"}</button><button class="btn ghost sm" data-deal-yes="undo">Undo</button>` : `<button class="btn primary" data-deal-yes="book">Book it</button><button class="btn ghost" data-deal-yes="skip">Don't book</button>`}</div></div>` : ""}
       ${atWork(b, price)}
       ${lostBlock(b)}
       ${alt && winner ? `<div class="askc ${choice ? "settled" : ""}"><div class="mono" style="color:${choice ? "var(--ink-3)" : "var(--amber)"}">${choice ? "You answered" : "Your agent asks you"}</div>

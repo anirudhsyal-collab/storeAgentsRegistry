@@ -136,4 +136,16 @@ def test_over_the_pay_limit_always_asks_first():
     talks[0]["terms"]["service_charge_pct"] = 10                 # 80 plus 10% service: 88 leaves the wallet
     dec = journey.hold_rules(pp, talks, {"winner": "Dear Place", "why": "best", "needs_you": False, "ask_you": None, "others": []}, "SGD")
     assert dec["needs_you"] is True and "SGD 88 all-in" in dec["ask_you"] and "SGD 50" in dec["ask_you"]
-    assert dec["held"] == {"limit": 50, "price": 88, "over_limit": True}
+    assert dec["held"] == {"limit": 50, "price": 88, "over_limit": True, "time_asked": None, "time_offered": None}
+
+
+def test_a_table_at_another_time_always_asks_first():
+    pp = {"breakers": [], "auto_approve": 500, "party": 2, "time": "8 pm"}
+    talks = [_tk("Late Place", ["card"], "none", 80)]
+    talks[0]["last"]["table_time"] = "9:15 pm"
+    dec = journey.hold_rules(pp, talks, {"winner": "Late Place", "why": "only one", "needs_you": False, "ask_you": None, "others": []}, "INR")
+    assert dec["needs_you"] is True and "9:15 pm" in dec["ask_you"] and "8 pm" in dec["ask_you"] and dec["held"]["time_offered"] == "9:15 pm"
+    talks[0]["last"]["table_time"] = "8:00 PM"                   # the same time, written another way, is not a change
+    same = journey.hold_rules(pp, talks, {"winner": "Late Place", "why": "fits", "needs_you": False, "ask_you": None, "others": []}, "INR")
+    assert same["needs_you"] is False and same["held"]["time_offered"] is None
+    assert journey.clock("8 pm") == (20, 0) and journey.clock("12:30 am") == (0, 30) and journey.clock("soon") == ()

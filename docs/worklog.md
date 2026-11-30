@@ -450,3 +450,13 @@
 11. Removed: the model-written rules field (`in_short`). 136 tests pass.
 12. Proof: local walks at 1440 and 402 (`own.js`, `own2.js`, `own4.js`), plus one real local dinner run in Connaught Place (free test model): area named by the server, 0 fit, came-back card shown, rules from settings.
 13. Production proof (9e5f1a1): `own.js` and `own2.js` pass at 1440 and 402, no errors. One real dinner run in Connaught Place: area named by the server, 30 read, 1 fit, brief says only the settings, rules are the settings, hotel demo absent.
+
+## 2026-12-01 — QA walk as the test login, and the logic faults it found
+
+1. Walk A on production (fresh test login, 1440 and 390): guided run to step 07, own-agent setup, place picking, seven real-agent categories, Back, reload, sign out. 219 and 218 checks passed, 0 failed, no page errors, no failed requests.
+2. Walk B on production: one real dinner run (DLF Cyber Hub) and one real flights run (Delhi to Singapore), every step of each. No errors; three logic faults read off the screens.
+3. Fault: dinner booked a 9:15 pm table "without asking" when 8 pm was asked; the agent had asked, the deal screen ignored it. Fix: the deal waits for the yes (Book it / Don't book / Undo), shows the real time, pays nothing before the yes; the server also holds it in code (`other_time`).
+4. Fault: flights showed KLM and Emirates nonstop Delhi to Singapore. Fix: an airline is nonstop only where it is known to be; otherwise one stop via its own hub (`routes`), and far-off hubs are left out.
+5. Fault: the flight agent asked for "around 8 pm", a dinner setting. Fix: flights are told only who the traveller is and how they shop (`travel_passport`).
+6. Polish: a run keeps the place name picked ("DLF Cyber Hub") when its city and country match the box (`trusted_area`); otherwise the box names it.
+7. 139 tests pass. Deal screen walked locally at 1440 and 390 against the test login's own run: 14 of 14.
