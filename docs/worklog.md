@@ -320,3 +320,8 @@
 3. During the run, Your agent shows the run's passport, locked; configuring is after the run, via Change your agent (owner uses the same path).
 4. The step bar fits itself at any width: tag and brand shorten first, then step names; no step clipped from 920 to 2200.
 5. During the simulated run (playing or paused), Your agent says "Changing personas is not possible during the simulated run" with the choices resting; your own setup after the run is editable.
+
+## 2026-11-30 — Welcome: Create your agent or Review the run
+1. Activity log locked to the owner's Google login (LOG_VIEWERS set on Vercel).
+2. Before the walk: Play the run, with Create your agent shown locked. After: exactly two actions, Create your agent (primary) and Review the run.
+3. One name everywhere: "Create your agent" (the simulated run's step 1, step 7, the lock message).

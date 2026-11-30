@@ -623,7 +623,7 @@
     h.innerHTML = html; h.classList.add("on"); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove("on"), 3800); };
   // during the guided run (or before a viewer has finished it) the agent's settings are an example, not a form
   const locked = () => auto || !WALKED || !mine;
-  const lockedHint = () => hint(!WALKED && !auto ? `<b>Complete the walk first.</b> Watch the run once, start to finish.` : `<b>Changing personas is not possible during the simulated run.</b> Change your agent after the run.`);
+  const lockedHint = () => hint(!WALKED && !auto ? `<b>Complete the walk first.</b> Watch the run once, start to finish.` : `<b>Changing personas is not possible during the simulated run.</b> Create your agent after the run.`);
   const jump = (n) => auto ? play(n) : go(n);
   const seenScenes = new Set();
   function showPlayer() { const last = cur === SCENES.length - 1;  // the last scene's one action is "Back to the start"
@@ -790,19 +790,17 @@
         return `<button class="wk ${k === "info" ? "now" : ""}" data-go="${i + 1}"><span class="n">${String(i + 1).padStart(2, "0")}</span><span><span class="t">${t}</span><span class="d">${esc(d)}</span></span><span class="chip ${k}">${w}</span></button>`; }).join("")}
         ${me.log ? `<button class="wk logbtn" data-log><span class="n"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2.5h10v11H3z M5.5 5.5h5 M5.5 8h5 M5.5 10.5h3"/></svg></span><span><span class="t">Activity log</span><span class="d">Who signed in, on what, and what they did</span></span><span class="chip info">Only you</span></button>` : ""}</div>`);
   PANES[0] = () => { $("#welcomePane").innerHTML = `<div class="hello"><div class="eyebrow">${IS_OWNER ? "Welcome back" : `Welcome, ${esc(VIEWER)}`}</div>
-      ${IS_OWNER ? "" : `<div class="pre">${WALKED ? "You've watched the run. Watch it again, or" : "Before you set up your own agent,"}</div>`}
-      <h1 class="h-hero">${IS_OWNER ? `${esc(OWNER)}, your agent booked <em>dinner</em>` : WALKED ? `configure your <em>own</em> agent` : `watch ${esc(OWNER)}'s agent <em>book</em> dinner`}</h1>
+      ${IS_OWNER ? "" : `<div class="pre">${WALKED ? "You've watched the run. Review it, or" : "Before you create your own agent,"}</div>`}
+      <h1 class="h-hero">${IS_OWNER ? `${esc(OWNER)}, your agent booked <em>dinner</em>` : WALKED ? `create your <em>own</em> agent` : `watch ${esc(OWNER)}'s agent <em>book</em> dinner`}</h1>
       <p class="lede" style="max-width:58ch">It scanned ${shops.length} real restaurants in ${esc(scan.area)}, dropped ${gated.length - passed.length} with a reason for each, negotiated with ${talked.length} restaurant agents at once and booked ${winner ? esc(short(winner.name)) : "none"}.</p>
       <div class="lastrun"><div><div class="mono">Last run · ${esc(P.want)}</div><h3>${winner ? `${esc(short(winner.name))} · ${money(winner.last?.price_for_party)} ${FORP}` : "No booking"}</h3>
         <div class="quiet" style="margin-top:6px">How it chose, step by step: about two minutes.</div></div>
-        <button class="btn ${WALKED && !IS_OWNER ? "ghost" : "primary"} big" data-play>${WALKED && !IS_OWNER ? "Watch it again" : "Play the run"}</button></div>
+        <button class="btn ${WALKED ? "ghost" : "primary"} big" data-play>${WALKED ? "Review the run" : "Play the run"}</button></div>
       <div class="stats c4"><div><b>${shops.length}</b><span>Read</span><small>listings, reviews, websites</small></div><div><b>${gated.length - passed.length}</b><span>Dropped</span><small>each with its reason</small></div>
         <div><b>${talked.length}</b><span>Negotiated</span><small>agent to agent</small></div><div><b>1</b><span>Booked</span><small>without asking ${IS_OWNER ? "you" : esc(OWNER)}</small></div></div>
       ${me.name ? `<button class="btn ghost signout-m" data-signout style="margin-top:26px">Sign out</button>` : ""}
-      <div class="cta">${IS_OWNER && WALKED ? `<button class="btn ghost" data-setup>Change your agent</button><span class="quiet">The run plays itself at reading pace. Pause, Back and Next any time.</span>`
-        : IS_OWNER ? `<button class="btn ghost" disabled title="First complete the full prototype walk">Change your agent</button><span class="quiet">First complete the full prototype walk. Done once: we remember it for ${esc(VIEWER)}.</span>`
-        : WALKED ? `<button class="btn primary" data-setup>Configure your own agent</button><span class="quiet">Tell it what you want to buy and how. Remembered for ${esc(VIEWER)}: no need to walk again.</span>`
-        : `<button class="btn ghost" disabled title="First complete the full prototype walk">Configure your own agent</button><span class="quiet">First complete the full prototype walk. Done once: we remember it for ${esc(VIEWER)}.</span>`}</div></div>`; };
+      <div class="cta">${WALKED ? `<button class="btn primary" data-setup>Create your agent</button><span class="quiet">Tell it what to buy and how. It shops on your next live run.</span>`
+        : `<button class="btn ghost" disabled title="Complete the walk first">Create your agent</button><span class="quiet">Complete the walk first: play the run once, start to finish.</span>`}</div></div>`; };
 
   /* ============ 1 your agent: guided, one step at a time ============ */
   const SETUP = ["Who you are", "What you love", "How you shop", "What it's for", "Money and reach"];
@@ -836,8 +834,8 @@
         <p class="q">Watch the run once, start to finish. Then <b>${IS_OWNER ? "you can change your agent" : "you can set up your own agent"}</b>; we remember it for ${esc(VIEWER)}.</p>
         <div class="cta" style="margin-top:14px"><button class="btn primary" data-play>Play the run</button></div></div>`
       : !mine ? `<div class="askc walkfirst" style="border-color:var(--line-2);background:transparent"><div class="mono" style="color:var(--accent)">Simulated run · agent fixed</div>
-        <p class="q"><b>Changing personas is not possible during the simulated run.</b> The run used this configured agent. Change yours after the run.</p>
-        <div class="cta" style="margin-top:14px"><button class="btn ghost" data-setup>Change your agent</button></div></div>` : "";
+        <p class="q"><b>Changing personas is not possible during the simulated run.</b> The run used this configured agent. Create yours after the run.</p>
+        <div class="cta" style="margin-top:14px"><button class="btn ghost" data-setup>Create your agent</button></div></div>` : "";
     $("#setupPane").classList.toggle("resting", !!gate);
     $("#setupPane").innerHTML = `<div class="setup">${gate}<div class="eyebrow"${gate ? ' style="margin-top:22px"' : ""}>Set up your agent · ${Math.min(sstep + 1, SETUP.length)} of ${SETUP.length}</div>
       <div class="ring">${SETUP.map((_, i) => `<i class="${i < sstep ? "done" : i === sstep ? "on" : ""}"></i>`).join("")}</div>${done}
@@ -1246,7 +1244,7 @@
   const tally = (arr, key) => Object.entries(arr.reduce((a, x) => { const k = key(x); a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
   SIDES[7] = () => side(`${story("07 · Agent Protocol Optimization", `Why my agent <em>rejected</em> ${winner ? `${shops.length - 1} of ${shops.length}` : `all ${shops.length}`}`,
       `<b>${missing.length}</b> lost on a missing fact, <b>${fit.length}</b> on fit, <b>${lostTalk.length}</b> on their own terms in the conversation${reserve.length ? `, and <b>${reserve.length}</b> fit but ${reserve.length === 1 ? "was" : "were"} never asked` : ""}.`,
-      `<button class="btn primary" data-setup>${IS_OWNER ? "Change your agent, scan somewhere new" : "Next: configure your own agent"}</button><button class="btn ghost" data-go="0">Back to the start</button>`)}`);
+      `<button class="btn primary" data-setup>Create your agent</button><button class="btn ghost" data-go="0">Back to the start</button>`)}`);
   PANES[7] = () => {
     const names = (arr) => arr.map((d) => `<button class="chip plain" data-shop="${d.id}">${esc(short(d.name))}</button>`).join("");
     let si = 0; const stage = (n, sub, h, p, split, list, fix) => `<div class="stg" style="--i:${si++}"><div class="big">${n}<small>${sub}</small></div><div><h3>${h}</h3><p>${p}</p>
