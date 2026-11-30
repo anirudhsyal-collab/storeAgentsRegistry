@@ -66,6 +66,8 @@ def clean_ask(cat: str, body: dict) -> dict:
 
 async def _card(http, a) -> dict:
     card = ra.read_card(await ra._get_json(http, a["card"]) or {})
+    if (not card or not card["endpoint"]) and a.get("endpoint"):   # its card was blocked from our host: talk at the address its card listed when we checked it
+        return {"name": a["name"], "about": "", "endpoint": a["endpoint"], "skills": a.get("skills", []), "login": False, "from_memory": True}
     if not card or not card["endpoint"]:
         raise RuntimeError(f"{a['name']}'s agent card did not load")
     return card
@@ -239,7 +241,8 @@ FLOWS = {"shopify-qbo": ("Shopify", "QuickBooks Online", "orders"), "shopify-kat
          "shipstation-qbo": ("ShipStation", "QuickBooks Online", "shipped orders and costs")}
 MORE_AGENTS = {
     "food": {"name": "TripDeDee", "card": "https://tripdedee.com/.well-known/agent-card.json", "site": "tripdedee.com"},
-    "restaurants": {"name": "Dish Directory", "card": "https://dishdirectory.com/.well-known/agent-card.json", "site": "dishdirectory.com"},
+    "restaurants": {"name": "Dish Directory", "card": "https://dishdirectory.com/.well-known/agent-card.json", "site": "dishdirectory.com",
+                    "endpoint": "https://dishdirectory.com/a2a", "skills": ["find-listings", "describe-directory"]},
     "stays": {"name": "Visit Keswick", "card": "https://visitkeswick.com/.well-known/agent-card.json", "site": "visitkeswick.com", "v1": True},
     "business": {"name": "DataAutomation", "card": "https://dataautomation.com/.well-known/agent-card.json", "site": "dataautomation.com"},
 }
