@@ -142,6 +142,8 @@
   .htalk.live .turn{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i) * .5s)}
   .htalk .chatg{margin:0 0 16px;padding:12px 0 0;border-top:1px solid var(--line)} .htalk .chatg>.mono{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:8px}
   .htalk .chatg .bub.them{border-left-color:var(--accent)} .htalk .pop{animation:rise .4s var(--ease) both}
+  .mkt{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+  .mkt b{display:block;font-weight:400} .mkt .quiet{display:block;font-size:12.5px} .mkt .go{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)} .mkt:hover b{color:var(--accent)}
   .htalk details{max-width:680px;margin:-2px 0 6px} .htalk summary{cursor:pointer;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding:4px 0}
   .htalk pre{margin:6px 0 0;padding:12px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);font:11.5px/1.5 var(--mono);color:var(--ink-2);overflow:auto;max-height:280px;white-space:pre-wrap;word-break:break-word}
   .atwork{margin-top:30px} .atwork .h2{font-weight:300;font-size:clamp(24px,2.2vw,30px);margin:10px 0 4px} .atwork .h2 em{font-family:var(--serif);font-style:italic;color:var(--accent)}
@@ -1094,7 +1096,7 @@
       ${say("them", `“${esc(T[2].text)}”<div class="chips"><span class="chip ${T[2].booked ? "bad" : "ok"}">${T[2].booked ? "booked" : "refused: needs your yes"}</span></div>`)}${rawBox("Show its reply", T[2].raw_got)}`));
     el.innerHTML = `${head}<p class="lede">A real hotel agent, found in a public directory. Your agent talks to it now, live, on its test hotel: no stay is booked and no email is sent. Its card, then ${T.length} messages each way, in ${(d.ms / 1000).toFixed(1)} s.</p>${rows.join("")}
       <div class="chips" style="margin-top:4px"><span class="chip ok">real conversation</span><span class="chip info">no login</span><span class="chip info">test hotel</span><span class="chip warn">no negotiating: fixed price levels</span></div>
-      <p class="quiet" style="margin-top:10px">What it shows: agents find each other through a public card, talk in plain web messages, and the seller holds its own rules. It would not book until a person said yes.</p>`;
+      <p class="quiet" style="margin-top:10px">What it shows: agents find each other through a public card, talk in plain web messages, and the seller holds its own rules. It would not book until a person said yes.</p><button class="btn ghost sm" data-markets style="margin-top:12px">See where agents meet: every marketplace, checked today</button>`;
   }
   const fitScan = (bb) => { map.invalidateSize(); map.fitBounds(bb, { maxZoom: 16, ...(innerWidth < 900 ? { paddingTopLeft: [20, 20], paddingBottomRight: [20, $("#mapPane").clientHeight * .38 + 20] } : { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] }) }); };
   const lcounts = (f, r, w, l) => `<div class="counts"><div><b>${f}</b><span>Found</span></div><div><b>${r}</b><span>Reviews read</span></div><div><b>${w}</b><span>Websites</span></div><div><b>${l}</b><span>Top 100 locally</span></div></div>`;
@@ -1199,6 +1201,19 @@
     g.querySelector(".msgs").insertAdjacentHTML("beforeend", `<div class="pop">${tSay(ev.name, ev.from === "you" ? "you" : "them", `${esc(ev.text)}${money}`)}</div>`);
     if ($("#flyStages .now span:last-child")) $("#flyStages .now span:last-child").textContent = `Agents talking: ${ev.n} messages so far, real model turns on both sides…`;
   }
+  async function agentMarkets() {
+    openDrawer("Where agents meet", stageL("Checking each marketplace now…"));
+    let d; try { const r = await fetch("/api/marketplaces"); d = r.ok ? await r.json() : null; } catch { d = null; }
+    const body = $("#dBody"); if (!body) return;
+    if (!d?.sites) { body.innerHTML = `<p class="quiet">The check didn't run just now. Try again in a minute.</p>`; return; }
+    const c = d.crawl || {}, when = d.at ? new Date(d.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "today";
+    body.innerHTML = `<p class="quiet" style="margin-top:0">${d.up} of ${d.total} answered when we checked them, ${esc(when)}. Checked once a day.</p>
+      ${c.total ? `<div class="awr" style="grid-template-columns:1fr;padding:10px 0"><span class="e">A public crawl of every agent card counts <b>${c.total}</b> agents, ${c.online ?? "?"} online${c.commerce != null ? `, <b>${c.commerce}</b> of them shopping or travel` : ""} (crawled ${esc(c.at || "")}). Most agents today are developer and crypto tools.</span></div>` : ""}
+      ${d.groups.map((g) => `<div class="eyebrow" style="margin:18px 0 6px">${esc(g.title)}</div>${d.sites.filter((x) => x.g === g.id).map((x) => `
+        <a class="mkt" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="chip ${x.up ? "ok" : "bad"}">${x.up ? "live" : "not answering"}</span><span><b>${esc(x.name)}</b><span class="quiet">${esc(x.what)}</span></span><span class="go">Open ↗</span></a>`).join("")}`).join("")}
+      <p class="quiet" style="margin-top:16px">Live means the site answered our check today. We list them; we don't vouch for them.</p>`;
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-markets]")) agentMarkets(); });
   function flyTalk(r, live) {
     if (!r?.turns?.length) return "";
     const say = (who, body) => tSay(r.agent || "FlightLogic", who, body);
@@ -1209,7 +1224,7 @@
     return `<div class="htalk${live ? " live" : ""}"><div class="eyebrow">Watch two agents talk · live</div><h2 class="h2">How your agent <em>asked</em> a real flight agent</h2>
       <p class="lede">FlightLogic, a real flight agent found in a public directory. Your agent read its card, then sent ${r.turns.length} messages, all at once, in ${(r.ms / 1000).toFixed(1)} s. Every answer below is its own.</p>${rows.join("")}
       <div class="chips" style="margin-top:4px"><span class="chip ok">real conversation</span><span class="chip info">read-only</span><span class="chip info">no login</span></div>
-      <p class="quiet" style="margin-top:10px">It answers questions but can't sell a seat: no airline lets an outside agent book yet. That's why the fares above are simulated.</p></div>`;
+      <p class="quiet" style="margin-top:10px">It answers questions but can't sell a seat: no airline lets an outside agent book yet. That's why the fares above are simulated.</p><button class="btn ghost sm" data-markets style="margin-top:12px">See where agents meet: every marketplace, checked today</button></div>`;
   }
   function renderFlight() {
     if (!FLY) return; const R = FLY.result, f = R?.trip || PLAN.fly;

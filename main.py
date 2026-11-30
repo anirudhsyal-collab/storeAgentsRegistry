@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from agents import run_merchant_agent_turn
 import journey
 import journey_flights
+import marketplaces
 import realagents
 import httpx
 import google_auth
@@ -917,6 +918,19 @@ async def real_agents(request: Request, run: str = "demo"):
     out = {"box": box, "t": time.time(), "at": now_iso(),
            "checked": [{"id": pid, "name": nm, **c} for (pid, nm, _), c in zip(sites, checks)], "talk": talk}
     store.put(key, out)
+    return out
+
+
+@app.get("/api/marketplaces")
+async def agent_marketplaces():
+    """Where agents meet, checked once a day: free, no model. A failed check is never kept."""
+    kept = store.get("marketplaces:day")
+    if kept and time.time() - kept.get("t", 0) < marketplaces.DAY:
+        return kept
+    async with httpx.AsyncClient(headers={"User-Agent": "Mozilla/5.0 (AgentMarket daily check)"}) as http:
+        out = {"t": time.time(), "at": now_iso(), **await marketplaces.check_all(http)}
+    if out["up"]:
+        store.put("marketplaces:day", out)
     return out
 
 

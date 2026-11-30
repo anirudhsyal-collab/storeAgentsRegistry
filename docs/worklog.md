@@ -404,3 +404,10 @@
 4. 123 tests pass. Walked locally at 1440 and 402: 5 airline chats, 20 live messages, no errors.
 5. Result keeps every airline conversation, word for word, under the FlightLogic panel. Proven live on production first: 0, 13, 18 messages arriving as they happened.
 6. Cause found: local free-model walks wrote to the production database and overwrote a real run. Now a free test model always uses a local file (guard test). 124 pass. Real words proven live on production.
+
+## 2026-11-30 — Where agents meet: every marketplace, checked daily
+
+1. `marketplaces.py`: 21 marketplaces and directories in 4 groups, each checked for an answer; plus the public crawl's counts.
+2. Route `/api/marketplaces`: free, no model, kept 24 hours; a failed check is never kept.
+3. Drawer "Where agents meet", opened from the hotel and flight conversation panels: live pill, what it is, Open link.
+4. Walked locally at 1440 and 402: 21 rows, 21 live, 188 agents / 16 shopping in the crawl, no errors. 126 tests pass.
