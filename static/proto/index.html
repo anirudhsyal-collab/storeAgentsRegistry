@@ -122,6 +122,14 @@
   .livebar.over .beat{background:var(--green);animation:none}
   @keyframes beat{0%{box-shadow:0 0 0 0 rgba(120,160,255,.55)}100%{box-shadow:0 0 0 9px rgba(120,160,255,0)}}
   .lost{margin-top:34px}
+  .atwork{margin-top:30px} .atwork .h2{font-weight:300;font-size:clamp(24px,2.2vw,30px);margin:10px 0 4px} .atwork .h2 em{font-family:var(--serif);font-style:italic;color:var(--accent)}
+  .awr{display:grid;grid-template-columns:150px minmax(110px,190px) 1fr;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:14px;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i) * 60ms)}
+  .awr .k{color:var(--ink-3);font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase} .awr b{font-weight:500;color:var(--ink)}
+  .awr .e{color:var(--ink-2)} .awr .e.bad{color:#ff9b9b} .awr .e.ok{color:var(--green)} .awr .e.warn{color:var(--amber)} .awr .e.soon{color:var(--ink-3)}
+  .lostrow .cite{margin-top:8px;font-size:13px;color:var(--accent)} .lostrow .cite span{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;margin-right:8px;color:var(--ink-3)}
+  .wonwhy{margin-top:10px;font-size:13.5px;color:var(--ink-2)} .wonwhy b{color:var(--green);font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;margin-right:8px}
+  .soont{font:500 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;font-style:normal;padding:2px 6px;border-radius:99px;background:var(--amber-tint);color:var(--amber);margin-left:6px}
+  @media (max-width:700px){.awr{grid-template-columns:1fr;gap:3px}}
   .lost .h2{font-weight:300;font-size:clamp(26px,2.4vw,34px);margin:10px 0 6px} .lost .h2 em{font-family:var(--serif);font-style:italic;color:var(--red)}
   .lost .sub{color:var(--ink-2);font-size:15px;max-width:70ch;margin:0 0 18px}
   .lostrow{border:1px solid var(--line);border-left:3px solid var(--red);border-radius:12px;padding:16px 18px;margin-top:12px;background:linear-gradient(90deg,rgba(255,107,107,.05),transparent 40%)}
@@ -530,10 +538,12 @@
   const STYLE = { price: ["Cheapest", "Fair price", "Best quality"], pace: ["Decides fast", "Weighs it up"],
     talk: ["Haggles hard", "Polite, firm", "Never haggles"], new: ["Sticks to favourites", "Likes new places"] };
   const STYLE_L = { price: "On price", pace: "Deciding", talk: "Negotiating", new: "New places" };
+  const sty = (k) => { const v = String((P.style || {})[k] || "").toLowerCase();
+    return STYLE[k].find((x) => v.startsWith(x.toLowerCase().split(",")[0]) || (k === "new" && x === "Likes new places" && /new places/.test(v))) || { price: "Fair price", pace: "Weighs it up", talk: "Polite, firm", new: "Likes new places" }[k]; };
   const OBJ = { "Save my time": "Books well and fast; asks you only when it matters", "Best price": "Pushes every deal to its floor",
     "Best quality": "The best option, even at a higher price", "Discover new things": "Finds places and products you haven't tried" };
   const saved = { persona: P.persona, loves: JSON.parse(JSON.stringify(P.loves)),
-    style: P.style && STYLE.price.includes(P.style.price) ? { ...P.style } : { price: "Fair price", pace: "Decides fast", talk: "Polite, firm", new: "Likes new places" },
+    style: { price: sty("price"), pace: sty("pace"), talk: sty("talk"), new: sty("new") },   // the run's own settings, read as the deal step reads them
     objective: P.objective, limit: P.limit_coins ?? coins(P.auto_approve), contact: P.contact };
   if (new URLSearchParams(location.search).has("fresh")) { try { localStorage.removeItem("am.me"); } catch {} history.replaceState(null, "", location.pathname + location.hash); }  // the tester link: a first visit every time
   const kept = (() => { try { return JSON.parse(localStorage.getItem("am.me") || "null"); } catch { return null; } })();
@@ -826,7 +836,7 @@
       () => `<h2>What do you <em>love</em>?</h2><p class="why">Your agent leads with these when it searches, and drops places that can't confirm them.</p>
         ${Object.entries(LOVES).map(([d, xs]) => `<div class="dom"><span class="mono">${d}</span>${xs.map((x) => `<button class="pick" data-love="${d}|${esc(x)}" aria-pressed="${(ME.loves[d] || []).includes(x)}">${esc(x)}</button>`).join("")}</div>`).join("")}`,
       () => `<h2>How do you <em>shop</em>?</h2><p class="why">This is how your agent talks and decides for you: how hard it pushes, how fast it settles.</p>
-        ${Object.entries(STYLE).map(([k, xs]) => `<div class="seg"><span>${STYLE_L[k]}</span><div>${xs.map((x) => `<button class="pick" data-style="${k}|${esc(x)}" aria-pressed="${ME.style[k] === x}">${esc(x)}</button>`).join("")}</div></div>`).join("")}`,
+        ${Object.entries(STYLE).map(([k, xs]) => `<div class="seg"><span>${STYLE_L[k]}${k === "new" ? `<i class="soont" title="Your agent has no history yet">Soon</i>` : ""}</span><div>${xs.map((x) => `<button class="pick" data-style="${k}|${esc(x)}" aria-pressed="${ME.style[k] === x}">${esc(x)}</button>`).join("")}</div></div>`).join("")}`,
       () => `<h2>What is it <em>for</em>?</h2><p class="why">The one thing it optimises when two options are close.</p>
         <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.entries(OBJ).map(([k, v]) => `<button class="tile" data-obj="${esc(k)}" aria-pressed="${ME.objective === k}"><b>${esc(k)}</b><span>${esc(v)}</span></button>`).join("")}</div>`,
       () => `<h2>Money and <em>reach</em></h2><p class="why">Your agent pays from this wallet. Above the limit, it asks you first.</p>
@@ -835,7 +845,7 @@
           <div class="box"><div class="mono">Pays alone up to</div><b class="big" id="limN">${ME.limit}</b><input type="range" min="10" max="150" step="2" value="${ME.limit}" id="lim" aria-label="Pays alone up to">
           <span class="quiet">SI coins per purchase</span></div></div>
         <div class="seg"><span>Never book if</span><div>${["cash only", "full prepayment"].map((x) => `<button class="pick" data-breaker="${x}" aria-pressed="${ME.breakers.includes(x)}">${x[0].toUpperCase() + x.slice(1)}</button>`).join("")}</div></div>
-        <div class="seg" style="border:0"><span>Reach me on</span><div>${["WhatsApp", "Email", "In the app"].map((x) => `<button class="pick" data-contact="${x}" aria-pressed="${ME.contact === x}">${x}</button>`).join("")}</div></div>`,
+        <div class="seg" style="border:0"><span>Reach me on<i class="soont" title="For now your agent asks you on screen">Soon</i></span><div>${["WhatsApp", "Email", "In the app"].map((x) => `<button class="pick" data-contact="${x}" aria-pressed="${ME.contact === x}">${x}</button>`).join("")}</div></div>`,
     ];
     const done = SETUP.slice(0, Math.min(sstep, SETUP.length)).map((t, i) => `<div class="doneline"><span><span class="ok">✓ ${String(i + 1).padStart(2, "0")}</span>${t}: <b>${esc(summary(i))}</b></span><button data-edit="${i}">Change</button></div>`).join("");
     const m = mandate();
@@ -1223,6 +1233,31 @@
       && !(P.style?.price === "Cheapest" && x.price.n > (winner.last?.price_for_party || 0)));
   let choice = null;
   const allIn = (n) => Math.round(n * 1.1);
+  const WEIGHTS = { "Cheapest": { price_fit: 40, rating: 10 }, "Fair price": { price_fit: 20, rating: 25 }, "Best quality": { price_fit: 5, rating: 40 } };  // as journey.PRICE_WEIGHTS
+  const RULES = ["cash only", "full prepayment"];
+  const cite = (x) => RULES.includes(x) ? `Your rule: never book if ${x}` : /table/.test(x) ? `Your ask: a table for ${PARTY} at ${TIME}, ${DAY}`
+    : x === "price" && winner ? `On price: ${sty("price")}. It cost more than ${short(winner.name)}`
+    : x === "rated lower" ? `On price: ${sty("price")} gives rating ${WEIGHTS[sty("price")].rating} of 100 points` : `Your agent weighed it against your passport`;
+  function atWork(b, price) {
+    const drop = (...ks) => gated.filter((g) => ks.includes(g.first?.k)).length, w = WEIGHTS[sty("price")];
+    const brk = talked.filter((t) => lostOn(t).some((x) => RULES.includes(x)));
+    const asks = b ? b.log.filter((l) => l.from === "shop" && l.price != null).map((l) => l.price) : [], came = asks.length > 1 ? asks[0] - asks[asks.length - 1] : 0;
+    const total = price != null ? allIn(price) : null, over = total != null && total > P.auto_approve, nf = drop("cuisine", "veg"), nb = drop("price");
+    const rows = [
+      ["Food you love", esc(P.cuisine || "any") + (VEG ? " · vegetarian" : ""), nf ? `${nf} of ${shops.length} dropped: they don't serve it, or don't say so` : "No one dropped for it", nf ? "bad" : ""],
+      ["Budget", money(P.budget) + " " + FORP, nb ? `${nb} dropped: priced over it` : "No one priced over it", nb ? "bad" : ""],
+      ["On price", sty("price"), `Scored price ${w.price_fit} and rating ${w.rating} of 100 points for each restaurant`, ""],
+      ["Deciding", sty("pace"), `Talked to the top ${talked.length} of the ${passed.length} that fit`, ""],
+      ["Negotiating", sty("talk"), sty("talk") === "Never haggles" ? "Took the asking price; only checked the terms"
+        : `${sty("talk") === "Haggles hard" ? "Pushed hard for a lower price" : "Asked politely for a better price"}${b ? came > 0 ? `; ${esc(short(b.name))} came down ${money(came)}` : `; ${esc(short(b.name))} held its price` : ""}`, came > 0 ? "ok" : ""],
+      ["Never book if", esc((P.breakers || []).join(" or ") || "nothing"), brk.length ? `${brk.length} ruled out: ${brk.map((t) => esc(short(t.name))).join(", ")}` : "No one asked for it", brk.length ? "bad" : ""],
+      ["Pays alone up to", money(P.auto_approve), !b ? "Nothing to pay" : over ? `${money(total)} all-in is over it: your agent asked you first` : `${money(total)} all-in is within it: booked without asking`, !b ? "" : over ? "warn" : "ok"],
+      ["New places", esc((P.style || {}).new || sty("new")), "Soon: your agent has no history yet", "soon"],
+      ["Reach me on", esc(P.contact || "WhatsApp"), "Soon: for now your agent asks you on screen", "soon"]];
+    return `<div class="atwork"><div class="eyebrow">Your settings at work</div><h2 class="h2">What <em>your</em> passport decided</h2>
+      <p class="quiet" style="margin:0 0 10px">Every setting, and what it did in this run.</p>
+      ${rows.map(([k, v, e, tone], i) => `<div class="awr" style="--i:${i}"><span class="k">${k}</span><b>${v}</b><span class="e ${tone}">${e}</span></div>`).join("")}</div>`;
+  }
   SIDES[6] = () => side(`${idCard(false)}${story("06 · The deal", choice === "switch" ? `Switched to <em>${esc(short(alt.t.name))}</em>` : !winner ? `Nothing booked: <em>every</em> place broke a rule` : alt && !choice ? `Booked, with <em>one</em> question` : `Booked, <em>without</em> asking ${LIVE || IS_OWNER ? "you" : esc(OWNER)}`,
       choice === "switch" ? `You approved the trade-off: a later table at the place rated higher.` : esc(dec.why), `<button class="btn primary" data-go="7">Why my agent rejected the rest</button>`)}`);
   PANES[6] = () => {
@@ -1231,8 +1266,11 @@
     $("#dealPane").innerHTML = `<div class="deal">${b ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Booking · ${esc(DAY)}</span><span class="chip ok">${sw ? "switched on your yes" : "booked by your agent"}</span></div>
         <div class="body"><div><div style="font-size:19px">${esc(b.name)}</div><div class="persona">${esc(ag(b.id).persona)}</div><div class="price">${money(price)}</div>
           <div class="quiet" style="margin-top:6px">${FORP} · ${esc(sw ? alt.x.table.v : last.table_time || "")} · deposit ${esc((sw ? alt.x.deposit.v : last.deposit) || "none")} · paid by SI wallet · plus 10% service, ${money(spent)} all-in</div>
-          <div class="chips">${sw ? `<span class="chip warn">table at ${esc(alt.x.table.v)}</span>${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">card and wallet</span>` : `${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for ${PARTY} at ${esc(TIME)}</span><span class="chip ok">not cash-only</span><span class="chip ok">no full prepayment</span>`}</div></div>
+          <div class="chips">${sw ? `<span class="chip warn">table at ${esc(alt.x.table.v)}</span>${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">card and wallet</span>` : `${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for ${PARTY} at ${esc(TIME)}</span><span class="chip ok">not cash-only</span><span class="chip ok">no full prepayment</span>`}</div>
+          <div class="wonwhy"><b>Why it won</b>${(() => { const rk = [...talked].filter((t) => !lostOn(t).length).sort((x, y) => (gById[y.id]?.fit || 0) - (gById[x.id]?.fit || 0)), r = rk.findIndex((t) => t.id === b.id) + 1;
+            return `It broke none of your rules.${r ? ` Of the ${rk.length} that didn't, it ${r === 1 ? "scored highest" : `ranked #${r}`} on fit for ${esc(sty("price"))}: ${gById[b.id]?.fit ?? "—"} of 100.` : ""} ${allIn(price) > P.auto_approve ? `At ${money(allIn(price))} all-in it is over your ${money(P.auto_approve)} limit, so it needed your yes.` : `At ${money(allIn(price))} all-in it is inside your ${money(P.auto_approve)} limit.`}`; })()}</div></div>
           <div class="wal"><span>Wallet after</span><b data-from="${ME.wallet}">${(ME.wallet - coins(spent)).toLocaleString()} SI coins</b><span>${coins(spent)} coins paid${RATE && CUR !== "USD" ? `, about ${money(spent)}` : ""} · demo money</span></div></div></div>` : ""}
+      ${atWork(b, price)}
       ${lostBlock(b)}
       ${alt && winner ? `<div class="askc ${choice ? "settled" : ""}"><div class="mono" style="color:${choice ? "var(--ink-3)" : "var(--amber)"}">${choice ? "You answered" : "Your agent asks you"}</div>
         <p class="q">${esc(short(alt.t.name))} is rated ${byId[alt.t.id].place.rating}★ against ${byId[winner.id].place.rating}★. But it only has <b>${esc(alt.x.table.v)}</b>, not ${esc(TIME)}, and costs <b>${money(allIn(alt.x.price.n))} all-in</b>${allIn(alt.x.price.n) > P.auto_approve ? `, over your ${money(P.auto_approve)} limit` : ""}. Switch the booking?</p>
@@ -1264,6 +1302,7 @@
         return `<div class="lostrow${ri > 2 ? " x" : ""}" style="--i:${ri}"><div class="top"><div class="nm"><b data-shop="${t.id}">${esc(t.name)}</b><span class="pp">${esc(ag(t.id).persona)}</span></div>
             <div class="chips"><span class="on">Lost on</span>${why.map((x) => `<span class="chip bad">${esc(x)}</span>`).join("")}</div></div>
           ${q ? `<q>${esc(q)}</q>` : o ? `<q>${esc(o.why_not)}</q>` : ""}
+          <div class="cite"><span>Decided by</span>${esc(cite(why[0]))}</div>
           <div class="fix"><span>Would have won it</span>${esc(fixFor(why[0]))}</div></div>`; }).join("")}
       ${rows.length > 3 ? `<button class="btn ghost more" data-more>See all ${rows.length} that lost</button>` : ""}</div>`;
   }

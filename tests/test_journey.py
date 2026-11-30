@@ -96,3 +96,44 @@ def test_a_name_that_names_another_cuisine_is_dropped_too():
     assert journey.other_cuisine(burgers, ["indian"]) == "burger"
     assert journey.other_cuisine(shop("Salad Bar", ptype="Restaurant")["place"], ["indian"]) is None   # "bar" is too common
     assert journey.other_cuisine(shop("Mani's Dum Biryani", ptype="Fast Food Restaurant")["place"], ["indian"]) is None
+
+
+def test_on_price_moves_who_ranks_first():
+    cheap_ok = shop("cheap", 300, 500, rating=4.1)      # cheaper, rated lower
+    dear_best = shop("dear", 1500, 1900, rating=4.9)    # dearer, rated higher
+    first = {}
+    for price in ("Cheapest", "Best quality"):
+        pp, cur, _ = journey.build_passport(journey.clean_passport({"budget_coins": 50, "style": {"price": price}}), "A", BOX, [cheap_ok, dear_best], "X")
+        first[price] = journey.discover([cheap_ok, dear_best], pp, cur)[0][0]["id"]
+    assert first == {"Cheapest": "cheap", "Best quality": "dear"}
+
+
+def test_settings_read_older_passport_words():
+    pp = {"style": {"price": "Fair price, not the cheapest", "pace": "Decides fast", "talk": "Polite, firm"}}
+    assert journey.style_of(pp, "price") == "Fair price" and journey.PACE_TALKS[journey.style_of(pp, "pace")] == 3
+    assert journey.HAGGLE[journey.style_of({"style": {"talk": "Never haggles"}}, "talk")][0] == 1
+    assert journey.clean_passport({})["style"] == journey.STYLE_DEFAULT
+
+
+def _tk(name, pay, dep, price):
+    return {"name": name, "terms": {"payment": pay, "deposit": dep, "set_menu_for_party": price},
+            "last": {"payment": pay, "deposit": dep, "price_for_party": price}}
+
+
+def test_a_rule_breaker_never_wins_even_if_the_model_picks_it():
+    pp = {"breakers": ["cash only", "full prepayment"], "auto_approve": 100, "party": 2}
+    talks = [_tk("Cash Place", ["cash only"], "none", 40), _tk("Card Place", ["card"], "none", 60)]
+    dec = journey.hold_rules(pp, talks, {"winner": "Cash Place", "why": "cheap", "needs_you": False, "ask_you": None, "others": []}, "SGD")
+    assert dec["winner"] is None
+    assert any(o["name"] == "Cash Place" and o["lost_because"] == "deal-breaker" for o in dec["others"])
+    pp_lax = {**pp, "breakers": []}                               # the rule is the person's: off, and cash only is fine
+    assert journey.broken_rules(talks[0], pp_lax) == []
+
+
+def test_over_the_pay_limit_always_asks_first():
+    pp = {"breakers": [], "auto_approve": 50, "party": 2}
+    talks = [_tk("Dear Place", ["card"], "none", 80)]
+    talks[0]["terms"]["service_charge_pct"] = 10                 # 80 plus 10% service: 88 leaves the wallet
+    dec = journey.hold_rules(pp, talks, {"winner": "Dear Place", "why": "best", "needs_you": False, "ask_you": None, "others": []}, "SGD")
+    assert dec["needs_you"] is True and "SGD 88 all-in" in dec["ask_you"] and "SGD 50" in dec["ask_you"]
+    assert dec["held"] == {"limit": 50, "price": 88, "over_limit": True}

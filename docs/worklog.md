@@ -343,3 +343,13 @@
 4. Own setup no longer shows Singapore or SGD once another place is picked.
 5. Groceries, Gadgets, Movie tickets, Travel carry a "Soon" label.
 6. Deleted the old-screen server routes (agent, market, sheet, scan, run), buyer.py, and 13 tests of them; 610 lines out.
+
+## 2026-11-30 — Settings drive the agent, visibly
+1. On price changes discovery weights in code: Cheapest 40/10, Fair 20/25, Best quality 5/40 (price/rating).
+2. Deciding sets how many it talks to: fast 3, weighs it up 6.
+3. Negotiating sets the instruction and rounds: hard 3, polite 2, never 1 at the asking price.
+4. Deal-breakers checked in code: a rule-breaker is excluded before the decision and can never win.
+5. Pay limit held in code on the all-in price: over it always asks first.
+6. Step 6 shows Your settings at work, Why it won, and Decided by on every loss.
+7. New places and Reach me on marked Soon; the run card reads the run settings (talk.json pace corrected to Weighs it up: it talked to all 6).
+8. 109 tests, 4 new.
