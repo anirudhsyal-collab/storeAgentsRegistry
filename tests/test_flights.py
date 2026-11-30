@@ -79,3 +79,14 @@ def test_singapore_means_changi_not_batam():
     delhi = [{"name": "Indira Gandhi International Airport", "iata": "DEL", "city": "New Delhi", "country": "IN"},
              {"name": "Hindon Airport", "iata": "HDO", "city": "Ghaziabad", "country": "IN"}]
     assert jf.main_airport(delhi, "Gurugram, India")["iata"] == "DEL"
+
+
+def test_a_free_test_model_never_writes_to_the_production_database(monkeypatch):
+    import store
+    monkeypatch.delenv("A2A_DB_PATH", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://example.invalid/db")
+    monkeypatch.setenv("DEMO_FAKE_LLM", "1")
+    picked = []
+    monkeypatch.setattr(store.RegistryStore, "__init__", lambda self, *a, **k: picked.append(a[0] if a else None) or None)
+    store.RegistryStore.from_env()
+    assert picked == ["a2a_test.db"]

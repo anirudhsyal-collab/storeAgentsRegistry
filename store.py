@@ -40,6 +40,8 @@ class RegistryStore:
     def from_env(cls) -> "RegistryStore":
         if os.getenv("A2A_DB_PATH"):  # an explicit local file wins (test servers, walks)
             return cls(os.environ["A2A_DB_PATH"])
+        if os.getenv("DEMO_FAKE_LLM") == "1":  # a free test model never writes to the production database
+            return cls("a2a_test.db")
         url = os.getenv("DATABASE_URL_POOLED") or os.getenv("DATABASE_URL")
         return cls(url=url) if url else cls()
 
