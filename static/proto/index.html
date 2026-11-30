@@ -585,6 +585,8 @@
     stays: { vibe: "quiet", checkin: new Date(Date.now() + 100 * 864e5).toISOString().slice(0, 10), nights: 2, adults: 2, budget: 600, ...(sh.stays || {}) },
     food: { dish: "pad thai", area: "old-town", budget: 100, ...(sh.food || {}) }, restaurants: { cuisine: "Thai", city: "Austin", ...(sh.restaurants || {}) },
     business: { flows: ["shopify-qbo"], budget: 300, ...(sh.business || {}) } };
+  if (!["old-town", "samut-prakan", "phrae"].includes(PLAN.shop.food.area)) PLAN.shop.food.area = "old-town";
+  if (!["demo", "Zahara de los Atunes", "Atlanterra"].includes(PLAN.shop.hotels.destination)) PLAN.shop.hotels.destination = "demo";
   if (PLAN.shop.stays.checkin < new Date(Date.now() + 864e5).toISOString().slice(0, 10)) PLAN.shop.stays.checkin = new Date(Date.now() + 100 * 864e5).toISOString().slice(0, 10);
   if (PLAN.shop.hotels.checkin < new Date(Date.now() + 864e5).toISOString().slice(0, 10)) PLAN.shop.hotels.checkin = day60;
   PLAN.fly = { from: null, to: null, day: "Friday", travellers: 1, budget: 600, limit: 800, breakers: ["non-refundable", "overnight layover"], ...(PLAN.fly || {}) };
@@ -1146,7 +1148,8 @@
     food: { label: "Food delivery", agent: "TripDeDee", go: "Send my agent to find food" },
     restaurants: { label: "Restaurants", agent: "Dish Directory", go: "Send my agent to find restaurants" },
     business: { label: "Business services", agent: "DataAutomation", go: "Send my agent for a quote" } };
-  const FOOD_AREAS = [["old-town", "Old Town"], ["sukhumvit", "Sukhumvit"], ["silom", "Silom"]], DISHES = ["pad thai", "khao man gai", "som tam", "tom yum"];
+  const FOOD_AREAS = [["old-town", "Old Town, Bangkok"], ["samut-prakan", "Samut Prakan"], ["phrae", "Phrae"]], DISHES = ["pad thai", "som tam", "tom yum", "khao man gai", "noodles"];
+  const HOTEL_PLACES = [["demo", "Its test hotel"], ["Zahara de los Atunes", "Zahara de los Atunes"], ["Atlanterra", "Atlanterra"]], CITIES = ["Austin", "Seattle", "New York", "Chicago", "San Francisco"];
   const FLOWS = [["shopify-qbo", "Shopify → QuickBooks"], ["shopify-katana", "Shopify → Katana"], ["shipstation-qbo", "ShipStation → QuickBooks"]];
   const CURS = { THB: "฿", GBP: "£", USD: "$", EUR: "€" }, cmoney = (n, c) => `${CURS[c] || esc(String(c || "")) + " "}${Math.round(+n).toLocaleString("en-US")}`;
   const SHOPPING = () => !!SHOP_CATS[PLAN.cat] && mine;
@@ -1156,7 +1159,7 @@
     const c = PLAN.cat, s = PLAN.shop[c];
     if (c === "hotels") return `Your agent reads this as <b>a hotel</b> · <b>${s.destination === "demo" ? "its test hotel" : esc(s.destination)}</b> · <b>${s.nights} night${s.nights > 1 ? "s" : ""}</b> from <b>${esc(s.checkin)}</b> · <b>${s.adults === 1 ? "just you" : `${s.adults} guests`}</b> · up to <b>€${s.budget}</b> for the stay${s.refundable_only ? `<div class="chips"><span class="chip bad">never non-refundable</span></div>` : ""}`;
     if (c === "stays") return `Your agent reads this as <b>a stay in Keswick</b> · <b>${esc(s.vibe)}</b> · <b>${s.nights} night${s.nights > 1 ? "s" : ""}</b> from <b>${esc(s.checkin)}</b> · <b>${s.adults} adult${s.adults > 1 ? "s" : ""}</b> · up to <b>£${s.budget}</b>`;
-    if (c === "food") return `Your agent reads this as <b>food delivery</b> · <b>${esc(s.dish)}</b> · near <b>${esc((FOOD_AREAS.find(([k]) => k === s.area) || ["", "Old Town"])[1])}, Bangkok</b> · up to <b>฿${s.budget}</b> a dish · must deliver`;
+    if (c === "food") return `Your agent reads this as <b>food delivery</b> · <b>${esc(s.dish)}</b> · near <b>${esc((FOOD_AREAS.find(([k]) => k === s.area) || ["", "Old Town, Bangkok"])[1])}</b> · up to <b>฿${s.budget}</b> a dish · must deliver`;
     if (c === "restaurants") return `Your agent reads this as <b>restaurants</b> · <b>${esc(s.cuisine)}</b> · in <b>${esc(s.city)}</b> · listings only`;
     if (c === "business") return `Your agent reads this as <b>a quote</b> · <b>${s.flows.map((f) => esc((FLOWS.find(([k]) => k === f) || ["", f])[1])).join(", ")}</b> · up to <b>$${s.budget}</b> a month`;
     if (c === "products") return `Your agent reads this as <b>a product</b> · <b>“${esc(s.query)}”</b> · in stock · up to <b>${uzs(s.budget)}</b> with delivery`;
@@ -1166,7 +1169,7 @@
     const c = PLAN.cat, s = PLAN.shop[c], set = (k, v, label, on) => `<button class="pick" data-shop-set="${k}|${v}" aria-pressed="${on}">${label}</button>`;
     const typed = (k, ph, v, type) => `<div class="placebox"><input class="flyq" ${type ? `type="${type}"` : ""} data-shop="${k}" placeholder="${ph}" value="${esc(v)}" autocomplete="off" aria-label="${ph}"></div>`;
     let rows;
-    if (c === "hotels") rows = `<span class="mono">Where</span><div>${set("destination", "demo", "Its test hotel", s.destination === "demo")}</div>${typed("destination", "Or a city it lists: Sevilla, Barcelona…", s.destination === "demo" ? "" : s.destination)}
+    if (c === "hotels") rows = `<span class="mono">Where</span><div>${HOTEL_PLACES.map(([v, l]) => set("destination", v, l, s.destination === v)).join("")}<p class="quiet" style="margin:6px 0 0;font-size:12.5px">The places iQuota's agent lists today, on Spain's Cádiz coast. Only its test hotel books.</p></div>
         <span class="mono">Check in</span>${typed("checkin", "Check in", s.checkin, "date")}
         <span class="mono">Nights</span><div>${[1, 2, 3, 5].map((n) => set("nights", n, n, s.nights === n)).join("")}</div>
         <span class="mono">Guests</span><div>${[1, 2, 3, 4].map((n) => set("adults", n, n === 1 ? "Just me" : n, s.adults === n)).join("")}</div>
@@ -1180,10 +1183,10 @@
         <span class="mono">Guests</span><div>${[1, 2, 3, 4].map((n) => set("adults", n, n === 1 ? "Just me" : n, s.adults === n)).join("")}</div>
         <span class="mono" id="shopBudgetL">Budget · £${s.budget} for the stay</span><input type="range" min="100" max="3000" step="25" value="${s.budget}" data-shop-range="budget" aria-label="Stay budget">`;
     else if (c === "food") rows = `<span class="mono">A dish</span><div>${DISHES.map((q) => set("dish", q, cap1(q), s.dish === q)).join("")}</div>${typed("dish", "Or any dish, in English or Thai", DISHES.includes(s.dish) ? "" : s.dish)}
-        <span class="mono">Deliver to</span><div>${FOOD_AREAS.map(([k, l]) => set("area", k, `${l}, Bangkok`, s.area === k)).join("")}</div>
+        <span class="mono">Deliver to</span><div>${FOOD_AREAS.map(([k, l]) => set("area", k, l, s.area === k)).join("")}<p class="quiet" style="margin:6px 0 0;font-size:12.5px">Where TripDeDee's agent has shops that deliver today. Fewer dishes outside Old Town.</p></div>
         <span class="mono" id="shopBudgetL">Budget · ฿${s.budget} a dish</span><input type="range" min="30" max="500" step="10" value="${s.budget}" data-shop-range="budget" aria-label="Dish budget">`;
     else if (c === "restaurants") rows = `<span class="mono">Cuisine</span><div>${["Thai", "Italian", "Indian", "Mexican"].map((q) => set("cuisine", q, q, s.cuisine === q)).join("")}</div>
-        <span class="mono">City</span>${typed("city", "A city: Austin, Seattle, London…", s.city)}`;
+        <span class="mono">City</span><div>${CITIES.map((c) => set("city", c, c, s.city === c)).join("")}</div>${typed("city", "Or another city (it lists mostly US cities)", CITIES.includes(s.city) ? "" : s.city)}`;
     else if (c === "business") rows = `<span class="mono">Connect</span><div>${FLOWS.map(([k, l]) => `<button class="pick" data-shop-flow="${k}" aria-pressed="${s.flows.includes(k)}">${l}</button>`).join("")}</div>
         <span class="mono" id="shopBudgetL">Budget · $${s.budget} a month</span><input type="range" min="50" max="2000" step="50" value="${s.budget}" data-shop-range="budget" aria-label="Monthly budget">`;
     else rows = `<span class="mono">A scent with</span><div>${SCENTS.map((q) => set("query", q, cap1(q), s.query === q)).join("")}</div>${typed("query", "Or any notes, a house or a perfume", SCENTS.includes(s.query) ? "" : s.query)}`;
@@ -1260,7 +1263,7 @@
         food: ["Order it on TripDeDee", "Ordering through its agent needs a TripDeDee sign-in with LINE, so your agent hands you the shop's order page. Cash on delivery."],
         business: ["See the service", "Ordering sends an order form you accept, then a payment link. Your agent stops at the quote."] }[c];
       card = `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">${band}</span><span class="chip ${tag[0]}">${tag[1]}</span></div>
-        <div class="body"><div><div style="font-size:19px">${esc(p.name)}</div><div class="persona">${esc(p.line)}</div><div class="price">${cmoney(p.price, p.currency)}${c === "business" ? `<span class="quiet" style="font-size:14px"> a month</span>` : ""}</div>
+        <div class="body"><div><div style="font-size:19px">${esc(p.name)}</div><div class="persona">${esc(p.line)}</div><div class="price">${p.price != null ? cmoney(p.price, p.currency) : `<span style="font-size:18px">Price on its menu</span>`}${c === "business" ? `<span class="quiet" style="font-size:14px"> a month</span>` : ""}</div>
           <div class="quiet" style="margin-top:6px">${esc(p.terms)}</div>
           <div class="cta" style="margin-top:12px">${p.url ? `<a class="btn primary" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${go[0]} ↗</a>` : ""}</div>
           <p class="quiet" style="margin:8px 0 0">${go[1]}</p></div></div></div>`;

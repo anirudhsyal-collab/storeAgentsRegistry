@@ -232,8 +232,9 @@ async def book_test(http: httpx.AsyncClient, rate_key: str) -> dict:
 
 
 # ---------- four more real businesses: Food (TripDeDee), Restaurants (Dish Directory), Stays (Visit Keswick), Business services (DataAutomation) ----------
-FOOD_AREAS = {"old-town": ("Old Town, Bangkok", 13.7563, 100.5018), "sukhumvit": ("Sukhumvit, Bangkok", 13.7373, 100.5600),
-              "silom": ("Silom, Bangkok", 13.7279, 100.5241)}
+# only where TripDeDee's agent has shops that deliver (checked 30 Nov 2026)
+FOOD_AREAS = {"old-town": ("Old Town, Bangkok", 13.7563, 100.5018), "samut-prakan": ("Samut Prakan, near Bangkok", 13.59, 100.56),
+              "phrae": ("Phrae, northern Thailand", 18.1446, 100.1403)}
 FLOWS = {"shopify-qbo": ("Shopify", "QuickBooks Online", "orders"), "shopify-katana": ("Shopify", "Katana", "orders"),
          "shipstation-qbo": ("ShipStation", "QuickBooks Online", "shipped orders and costs")}
 MORE_AGENTS = {
@@ -278,7 +279,11 @@ def clean_more(cat: str, body: dict) -> dict:
 def pick_dish(results: list, ask: dict, price: str):
     out, keep = [], []
     for r in results:
-        for it in [i for i in r.get("matchingItems") or [] if isinstance(i, dict)][:4]:
+        items = [i for i in r.get("matchingItems") or [] if isinstance(i, dict)][:4]
+        if not items:   # the shop matched by name: the dish and its price are on its menu
+            row = {"shop": r, "item": {"name": _txt(r.get("name"), 60)}, "price": None, "why_not": "" if r.get("deliverable") else "doesn't deliver to that area"}
+            (keep if r.get("deliverable") else out).append(row)
+        for it in items:
             p = _num(it.get("price"))
             why = []
             if not r.get("deliverable"):
@@ -289,7 +294,7 @@ def pick_dish(results: list, ask: dict, price: str):
             (out if why else keep).append(row)
     if not keep:
         return None, "Nothing nearby fits your budget and delivers, so your agent picked none.", out
-    keep.sort(key=lambda x: (x["price"], _num(x["shop"].get("distanceKm")) or 99))
+    keep.sort(key=lambda x: (x["price"] is None, x["price"] or 0, _num(x["shop"].get("distanceKm")) or 99))
     if price == "Cheapest":
         return keep[0], "On price is Cheapest: the lowest price that delivers to you.", out
     honest = [x for x in keep if x["shop"].get("honestShop")]

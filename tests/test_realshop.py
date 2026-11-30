@@ -57,3 +57,9 @@ def test_a_real_hotel_is_never_asked_to_book_during_a_search(monkeypatch):
     import journey
     asyncio.run(rs._hotels(None, rs.clean_ask("hotels", {"destination": "Sevilla"}), journey.clean_passport({})))
     assert "book_hotel" not in sent and "check_rate" in sent
+
+
+def test_a_shop_matched_by_name_still_counts_when_it_delivers():
+    shops = [{"name": "Som tam shop", "deliverable": True, "matchingItems": []}, {"name": "Far", "deliverable": False, "matchingItems": []}]
+    best, _, out = rs.pick_dish(shops, {"budget": 100}, "Cheapest")
+    assert best["shop"]["name"] == "Som tam shop" and best["price"] is None and len(out) == 1

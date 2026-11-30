@@ -430,3 +430,5 @@
 4. Restaurants: Dish Directory listings by cuisine and city. Business services: DataAutomation price list and a live quote.
 5. Picking a category now starts your own agent (it was locked until setup).
 6. Walked locally at 1440 and 402: all four ran live, read-aloud queued 6 lines each, no errors. 131 tests pass.
+7. Locations fixed: each category offers only the places its agent really covers (checked live): Hotels = test hotel, Zahara de los Atunes, Atlanterra; Food = Old Town Bangkok, Samut Prakan, Phrae; Restaurants = Austin, Seattle, New York, Chicago, San Francisco (+ typed). The old "Sevilla, Barcelona" hint returned nothing.
+8. Food keeps a delivering shop that matched by name; its price reads "on its menu". 132 tests pass.
