@@ -460,3 +460,4 @@
 5. Fault: the flight agent asked for "around 8 pm", a dinner setting. Fix: flights are told only who the traveller is and how they shop (`travel_passport`).
 6. Polish: a run keeps the place name picked ("DLF Cyber Hub") when its city and country match the box (`trusted_area`); otherwise the box names it.
 7. 139 tests pass. Deal screen walked locally at 1440 and 390 against the test login's own run: 14 of 14.
+8. Production re-walk on 7ff52c5 as the test login: deal screen 14 of 14 at both widths (waits for the yes on the 9:15 pm table); walk A 219 and 218, 0 failed; one real flights run 50 and 46, 0 failed. Routings now: Qatar via Doha, Etihad via Abu Dhabi, Cathay via Hong Kong, Emirates via Dubai, Thai via Bangkok, Singapore Airlines nonstop. No page errors, no failed requests.
