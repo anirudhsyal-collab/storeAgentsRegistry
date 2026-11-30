@@ -449,3 +449,4 @@
 10. Real-agent categories: the right pane shows who the agent is, where it sells and why; answers are stamped with their time; the last answer stays when you come back. The hotel demo no longer shows under your own dinner run.
 11. Removed: the model-written rules field (`in_short`). 136 tests pass.
 12. Proof: local walks at 1440 and 402 (`own.js`, `own2.js`, `own4.js`), plus one real local dinner run in Connaught Place (free test model): area named by the server, 0 fit, came-back card shown, rules from settings.
+13. Production proof (9e5f1a1): `own.js` and `own2.js` pass at 1440 and 402, no errors. One real dinner run in Connaught Place: area named by the server, 30 read, 1 fit, brief says only the settings, rules are the settings, hotel demo absent.
