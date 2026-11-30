@@ -859,8 +859,8 @@ async def flights_stream(request: Request, body: dict):
 
 def flight_key(request: Request) -> Optional[str]:
     """Each login's own last flight run, keyed like dinner's; no login, nothing kept or returned."""
-    who = session_email(request) or session_name(request)
-    return "flight:last:" + " ".join(who.lower().split())[:80] if who and who.strip() else None
+    mail, name = session_email(request), " ".join((session_name(request) or "").lower().split())[:60]
+    return f"flight:last:email:{mail.lower()}" if mail else f"flight:last:name:{name}" if name else None
 
 
 @app.get("/api/flights/last")
