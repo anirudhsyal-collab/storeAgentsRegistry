@@ -433,3 +433,4 @@
 7. Locations fixed: each category offers only the places its agent really covers (checked live): Hotels = test hotel, Zahara de los Atunes, Atlanterra; Food = Old Town Bangkok, Samut Prakan, Phrae; Restaurants = Austin, Seattle, New York, Chicago, San Francisco (+ typed). The old "Sevilla, Barcelona" hint returned nothing.
 8. Food keeps a delivering shop that matched by name; its price reads "on its menu". 132 tests pass.
 9. Production: Restaurants and Business services failed (card not loaded / ConnectError) because pinning took an IPv6 address first and Vercel has no IPv6 route out. Pinning now prefers IPv4 (guard test). 133 pass.
+10. Dish Directory blocks requests from our host (card and messages come back empty on Vercel, fine elsewhere). No fallback that shows an empty conversation; Restaurants says plainly why it cannot reach it.
