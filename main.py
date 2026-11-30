@@ -19,6 +19,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from agents import run_merchant_agent_turn
 import journey
+import journey_flights
 import realagents
 import httpx
 import google_auth
@@ -820,6 +821,47 @@ async def journey_stream(request: Request, body: dict):
     return StreamingResponse(gen(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
+@app.post("/api/flights/stream")
+async def flights_stream(request: Request, body: dict):
+    """A live flight run: real reads from FlightLogic (a public A2A agent), simulated airline offers, your settings in code."""
+    check_daily_cap()
+    if store.spend_on(today()) + journey.RUN_CAP_USD > DAILY_CAP_USD:
+        raise HTTPException(status_code=429, detail="Today's spend limit is nearly used up. It resets at midnight India time.")
+    try:
+        trip = journey_flights.clean_trip(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    first = ((session_name(request) or "you").split() or ["you"])[0]
+    name = first[:1].upper() + first[1:]
+    owner_key = "flight:last:" + " ".join((session_name(request) or "").lower().split())[:60]
+    if not store.try_lock("journey", SCAN_TTL_S):
+        raise HTTPException(status_code=409, detail="Another live run is going. Try again in about two minutes.")
+    record(request, session_name(request) or "", "shop", category="flights", area=f"{trip['from']['name']} to {trip['to']['name']}")
+
+    async def gen():
+        meter = SpendMeter()
+        try:
+            async for ev in journey_flights.run(trip, body.get("passport"), name, meter):
+                if ev["type"] == "result":
+                    store.put(owner_key, {"flight": ev["flight"], "by": name, "at": now_iso()})
+                yield sse_event(ev["type"], ev)
+        except SpendCapReached as exc:
+            yield sse_event("error", {"type": "error", "message": f"{exc} Your agent stopped; nothing was paid."})
+        except Exception as exc:
+            log.exception("live flight run failed")
+            yield sse_event("error", {"type": "error", "message": journey_failure(exc)})
+        finally:
+            store.add_spend(today(), meter.dollars)
+            store.unlock("journey")
+
+    return StreamingResponse(gen(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+@app.get("/api/flights/last")
+async def flights_last(request: Request):
+    return store.get("flight:last:" + " ".join((session_name(request) or "").lower().split())[:60]) or {}
+
+
 def journey_failure(exc: Exception) -> str:
     """A plain reason for a stopped live run, without internal detail."""
     name = type(exc).__name__.lower()
@@ -827,6 +869,8 @@ def journey_failure(exc: Exception) -> str:
         why = "a model call took too long to answer"
     elif "ratelimit" in name or "overloaded" in name:
         why = "the model service was busy"
+    elif "FlightLogic" in str(exc):
+        why = str(exc)
     elif "http" in name or "connect" in name:
         why = "a listing or review source didn't answer"
     else:

@@ -362,3 +362,14 @@
 5. Step 5 ends with Side by side: our 6 created agents vs the real agent, its real answer.
 6. 112 tests, 3 new.
 7. Security review: card fetches now connect only to the address that was checked (no DNS rebinding) and stop reading at 128 KB within a time limit. 114 tests.
+
+## 2026-11-30 — Flights, slice 1 (real reads + simulated airlines)
+
+1. New `journey_flights.py`: FlightLogic answers airports at both ends, 28 airline ratings, disruptions, live.
+2. Fares and terms are simulated per airline, seeded by route, so an airline keeps its offer.
+3. Passport settings act as for dinner: On price weights, Deciding talk count, Negotiating rounds.
+4. Deal-breakers (non-refundable, overnight layover) and the pay limit are held in code.
+5. Routes `/api/flights/stream` and `/api/flights/last`; same caps and lock as dinner.
+6. Step 2: Flights chip, From/To city search, route on the map, budget set from distance until moved.
+7. Result: ticket, your yes when over the limit, real and simulated side by side, settings at work, every airline's reason.
+8. Tests: 3 new in `tests/test_flights.py`; 117 pass. Walked locally at 1440 and 402 on the free test model.

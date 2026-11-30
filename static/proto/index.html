@@ -387,8 +387,8 @@
   .draft{margin-top:12px;padding:14px;border:1px solid var(--line-2);border-radius:12px;font-size:13px;line-height:1.6;color:var(--ink-2);white-space:pre-wrap;background:var(--bg-2)}
   .feedT{display:none}
   .where{margin-top:18px} .where .mono{display:block;margin:14px 0 8px}
-  .where input#placeQ{all:unset;box-sizing:border-box;width:100%;border:1px solid var(--line-2);border-radius:12px;padding:11px 14px;font-size:14.5px;color:var(--ink);background:var(--bg-2)}
-  .where input#placeQ:focus{border-color:var(--accent)}
+  .where input#placeQ,.where input.flyq{all:unset;box-sizing:border-box;width:100%;border:1px solid var(--line-2);border-radius:12px;padding:11px 14px;font-size:14.5px;color:var(--ink);background:var(--bg-2)}
+  .where input#placeQ:focus,.where input.flyq:focus{border-color:var(--accent)}
   .placebox{position:relative} .sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;background:var(--bg-2);border:1px solid var(--line-2);border-radius:12px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.5)}
   .sugg button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 14px;cursor:pointer;font-size:14px;color:var(--ink);border-bottom:1px solid var(--line)}
   .sugg button small{display:block;font-size:12px;color:var(--ink-3);margin-top:2px} .sugg button:hover,.sugg button:focus{background:var(--blue-tint)}
@@ -431,7 +431,7 @@
     /* phone: every control is a thumb's width */
     .brand{padding:12px 4px} .brand .short{padding:0}
     .pick{min-height:44px;box-sizing:border-box;padding:0 16px;font-size:14px;margin:0 8px 8px 0}
-    .where input#placeQ{min-height:48px;font-size:16px}
+    .where input#placeQ,.where input.flyq{min-height:48px;font-size:16px}
     input[type=range]{-webkit-appearance:none;appearance:none;height:44px;background:transparent}
     input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent),rgba(142,166,255,.25))}
     input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--accent);border:3px solid #07090f;box-shadow:0 0 0 1px var(--accent),0 0 16px rgba(142,166,255,.5)}
@@ -471,6 +471,7 @@
       <div class="pane" id="discPane"></div>
       <div class="pane" id="talkPane"></div>
       <div class="pane" id="dealPane"></div>
+      <div class="pane" id="flightPane"></div>
       <div class="pane" id="bizPane"></div>
     </section>
   </main>
@@ -561,6 +562,8 @@
   if (!Array.isArray(ME.breakers)) ME.breakers = [...(P.breakers || ["cash only", "full prepayment"])];
   const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), party: PARTY, ...(kept?.plan || {}) };
   PLAN.party = Math.max(1, Math.min(8, +PLAN.party || 2));
+  PLAN.cat = PLAN.cat === "flights" ? "flights" : "dinner";
+  PLAN.fly = { from: null, to: null, day: "Friday", travellers: 1, budget: 600, breakers: ["non-refundable", "overnight layover"], ...(PLAN.fly || {}) };
   const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN })); } catch {} };
   let mine = false;  // true once the person starts setting up their own agent after the guided run
   const edited = () => { if (mine) return true; const { wallet, breakers, ...rest } = ME;
@@ -974,9 +977,12 @@
 
   const cuisines = () => (ME.loves.Food || []).filter((x) => !/street|vegetarian|vegan/i.test(x)).join(" or ") || "any cuisine";
   const vegMe = () => (ME.loves.Food || []).some((x) => /vegetarian|vegan/i.test(x));
-  SIDES[2] = () => side(`${story("02 · Where and what", `Dinner, <em>anywhere</em>`, `Any city in the world. Prices follow the place.`)}
-      <div class="buy"><span class="mono">What should it buy?</span><div><button class="pick" aria-pressed="true">Dinner out</button>${["Groceries", "Gadgets", "Movie tickets", "Travel"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}</div>
-</div>
+  const FLYING = () => PLAN.cat === "flights" && mine;
+  const buyChips = () => `<div class="buy"><span class="mono">What should it buy?</span><div><button class="pick" data-cat="dinner" aria-pressed="${!FLYING()}">Dinner out</button><button class="pick" data-cat="flights" aria-pressed="${FLYING()}">Flights</button>${["Groceries", "Gadgets", "Movie tickets"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}</div>
+</div>`;
+  SIDES[2] = () => FLYING() ? side(`${story("02 · Where and what", `Flights, <em>anywhere</em>`, `Pick two cities. Your agent asks a real flight agent, then talks to the airlines.`)}${buyChips()}${flyForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
+    : side(`${story("02 · Where and what", `Dinner, <em>anywhere</em>`, `Any city in the world. Prices follow the place.`)}
+      ${buyChips()}
       <div class="where"><div class="placebox"><input id="placeQ" placeholder="Any area: Indiranagar, Bengaluru · DLF Phase 4, Gurgaon · Bondi, Sydney" value="${esc(PLAN.area)}" aria-label="Where" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>
         <span class="mono">When</span><div>${["Tonight", "Friday", "Saturday"].map((x) => `<button class="pick" data-plan="day|${x}" aria-pressed="${PLAN.day === x}">${x}</button>`).join("")}</div>
           <div class="times">${["7 pm", "8 pm", "9 pm"].map((x) => `<button class="pick" data-plan="time|${x}" aria-pressed="${PLAN.time === x}">${x}</button>`).join("")}</div>
@@ -995,6 +1001,7 @@
       else PLAN[k] = v; keep(); SIDES[2](); }
     if (e.target.closest("#goLive")) { const q = $("#placeQ")?.value.trim(); if (q && q !== PLAN.area) { PLAN.area = q; keep(); } liveRun(); } });
   PANES[2] = async () => {
+    flyMap(); if (FLYING()) return;
     $("#mapnote").textContent = mine && !LIVE ? (PLAN.area && PLAN.area !== scan.area ? `${PLAN.area} · prices in the local currency` : `Search any area in the world, or drag a box`) : `${scan.area} · ${scan.country} · prices in ${CUR}`;
     setPins(() => played.has(3) ? "in" : "");
     labelBox(played.has(3) ? `Scanned · ${shops.length} restaurants read` : "Your agent scans this box next · restaurants appear in the scan");
@@ -1049,6 +1056,153 @@
   }
   const fitScan = (bb) => { map.invalidateSize(); map.fitBounds(bb, { maxZoom: 16, ...(innerWidth < 900 ? { paddingTopLeft: [20, 20], paddingBottomRight: [20, $("#mapPane").clientHeight * .38 + 20] } : { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] }) }); };
   const lcounts = (f, r, w, l) => `<div class="counts"><div><b>${f}</b><span>Found</span></div><div><b>${r}</b><span>Reviews read</span></div><div><b>${w}</b><span>Websites</span></div><div><b>${l}</b><span>Top 100 locally</span></div></div>`;
+  /* ---------- flights: real reads from a live public agent (FlightLogic), simulated airline offers, your settings in code ---------- */
+  const FLY_BREAKERS = ["non-refundable", "overnight layover"], cap1 = (x) => x[0].toUpperCase() + x.slice(1);
+  const flyLayer = L.layerGroup().addTo(map);
+  const kmBetween = (a, b) => { const r = Math.PI / 180, h = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+  const city = (p) => (p?.name || "").split(",")[0];
+  function flyMap() {
+    flyLayer.clearLayers(); const on = FLYING(), f = PLAN.fly;
+    [shade, boxLayer].forEach((l) => on ? map.removeLayer(l) : (map.hasLayer(l) || l.addTo(map)));
+    if (on && map.hasLayer(boxLbl)) map.removeLayer(boxLbl);
+    if (!on) return;
+    const ends = [f.from, f.to].filter(Boolean), pts = ends.map((p) => [p.lat, p.lon]);
+    ends.forEach((p, i) => L.circleMarker(pts[i], { radius: 7, color: "#8ea6ff", fillColor: "#8ea6ff", fillOpacity: 1 }).addTo(flyLayer).bindTooltip(esc(city(p)), { permanent: true, direction: "top", className: "boxlbl" }));
+    map.invalidateSize();
+    if (pts.length === 2) { L.polyline(Array.from({ length: 33 }, (_, i) => [pts[0][0] + (pts[1][0] - pts[0][0]) * i / 32, pts[0][1] + (pts[1][1] - pts[0][1]) * i / 32]), { color: "#8ea6ff", weight: 2, dashArray: "6 8" }).addTo(flyLayer);
+      map.flyToBounds(L.latLngBounds(pts), { padding: [90, 90], duration: 1.6 }); }
+    else if (pts.length) map.flyTo(pts[0], 5, { duration: 1.4 });
+    $("#mapnote").textContent = pts.length === 2 ? `${city(f.from)} to ${city(f.to)} · about ${Math.round(kmBetween(pts[0], pts[1])).toLocaleString()} km` : "Pick where you fly from and to";
+  }
+  const flyGuess = () => { const f = PLAN.fly; if (f.budgetSet || !f.from || !f.to) return;
+    f.budget = Math.min(5000, Math.max(100, Math.round((60 + 0.085 * kmBetween([f.from.lat, f.from.lon], [f.to.lat, f.to.lon])) * 1.3 * f.travellers / 50) * 50)); };
+  function flyForm() {
+    const f = PLAN.fly, who = f.travellers === 1 ? "one" : `all ${f.travellers}`, both = f.from && f.to;
+    const box = (k, ph) => `<div class="placebox"><input class="flyq" data-fly="${k}" placeholder="${ph}" value="${esc(f[k]?.name || "")}" autocomplete="off" aria-label="Fly ${k}"><div class="sugg" data-sugg-for="${k}" hidden></div></div>`;
+    return `<div class="where"><span class="mono">From</span>${box("from", "A city: Gurgaon, Delhi, Mumbai…")}
+        <span class="mono">To</span>${box("to", "A city: Singapore, Sydney, London…")}
+        <span class="mono">When</span><div>${["Friday", "Saturday", "Sunday"].map((x) => `<button class="pick" data-fly-set="day|${x}" aria-pressed="${f.day === x}">${x}</button>`).join("")}</div>
+        <span class="mono">Travellers</span><div>${[1, 2, 3, 4].map((n) => `<button class="pick" data-fly-set="travellers|${n}" aria-pressed="${f.travellers === n}">${n === 1 ? "Just me" : n}</button>`).join("")}</div>
+        <span class="mono" id="flyBudgetL">Budget for ${who} · ${f.budget} SI coins${f.budgetSet || !both ? "" : " · set from the distance"}</span><input type="range" min="100" max="5000" step="50" value="${f.budget}" id="flyBudget" aria-label="Flight budget">
+        <span class="mono">Never book if</span><div>${FLY_BREAKERS.map((b) => `<button class="pick" data-fly-brk="${b}" aria-pressed="${f.breakers.includes(b)}">${cap1(b)}</button>`).join("")}</div></div>
+      <div class="readback">Your agent reads this as <b>flights</b> · <b>${both ? `${esc(city(f.from))} to ${esc(city(f.to))}` : "pick both cities"}</b> · <b>${f.day}</b> · <b>${f.travellers === 1 ? "just you" : `${f.travellers} travellers`}</b> · up to <b id="flyBudgetR">${f.budget} SI coins</b>, about USD ${f.budget} · it pays alone up to <b>${ME.limit} SI coins</b>
+        <div class="chips">${f.breakers.map((b) => `<span class="chip bad">never ${esc(b)}</span>`).join("")}</div></div>
+      <div class="cta"><button class="btn primary" id="goFly"${both ? "" : " disabled"}>Send my agent to book flights</button></div>
+      <p class="quiet" style="margin-top:10px">A live run, about a minute. <b>Real:</b> airports, airline ratings and disruptions, from FlightLogic, a live public agent. <b>Simulated:</b> fares and booking terms, because no airline lets an outside agent book yet.</p>
+      <button class="btn ghost sm" data-fly-last style="margin-top:6px">See my last flight run</button>`;
+  }
+  let flyT, flyN = 0, FLYS = {};
+  async function flySuggest(k, q) {
+    const box = document.querySelector(`[data-sugg-for="${k}"]`); if (!box) return; if (q.length < 3) { box.hidden = true; return; }
+    const n = ++flyN;
+    try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": "en" } });
+      const hits = (await r.json()).filter((h) => !["country", "continent"].includes(h.addresstype)); if (n !== flyN) return; FLYS[k] = hits;
+      box.innerHTML = hits.length ? hits.map((h, i) => `<button data-fly-pick="${k}|${i}">${esc(placeName(h))}<small>${esc(h.display_name.split(",").slice(0, 4).join(","))}</small></button>`).join("") : `<p>No city found. Try another spelling.</p>`; box.hidden = false;
+    } catch { box.innerHTML = `<p>Search isn't answering. Try again in a moment.</p>`; box.hidden = false; }
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target.matches?.(".flyq")) { clearTimeout(flyT); const k = e.target.dataset.fly, q = e.target.value.trim(); flyT = setTimeout(() => flySuggest(k, q), 350); }
+    if (e.target.id === "flyBudget") { PLAN.fly.budget = +e.target.value; PLAN.fly.budgetSet = true; keep(); const who = PLAN.fly.travellers === 1 ? "one" : `all ${PLAN.fly.travellers}`;
+      $("#flyBudgetL").textContent = `Budget for ${who} · ${PLAN.fly.budget} SI coins`; $("#flyBudgetR").textContent = `${PLAN.fly.budget} SI coins`; } });
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-cat]"); if (c) { if (locked()) return lockedHint(); PLAN.cat = c.dataset.cat; keep(); SIDES[2](); PANES[2](); return; }
+    const st = e.target.closest("[data-fly-set]"); if (st) { const [k, v] = st.dataset.flySet.split("|"); PLAN.fly[k] = k === "travellers" ? +v : v; flyGuess(); keep(); SIDES[2](); return; }
+    const bk = e.target.closest("[data-fly-brk]"); if (bk) { const b = bk.dataset.flyBrk, xs = PLAN.fly.breakers; PLAN.fly.breakers = xs.includes(b) ? xs.filter((x) => x !== b) : [...xs, b]; keep(); SIDES[2](); return; }
+    const pk = e.target.closest("[data-fly-pick]"); if (pk) { const [k, i] = pk.dataset.flyPick.split("|"), h = FLYS[k][+i]; PLAN.fly[k] = { name: placeName(h), lat: +h.lat, lon: +h.lon }; flyGuess(); keep(); SIDES[2](); flyMap(); return; }
+    if (e.target.closest("#goFly")) return flyRun();
+    if (e.target.closest("[data-fly-last]")) return fetch("/api/flights/last").then((r) => r.json()).then((d) => { if (d?.flight) { FLY = { stages: [], msgs: 0, result: d.flight, at: d.at }; showFlight(); } else hint("No flight run yet. Send your agent first."); });
+    const fr = e.target.closest("[data-fly-row]"); if (fr) return flyDrawer(fr.dataset.flyRow);
+    const ch = e.target.closest("[data-fly-choice]"); if (ch) { FLY.choice = ch.dataset.flyChoice === "undo" ? null : ch.dataset.flyChoice; renderFlight(); return; }
+    if (!e.target.closest(".placebox")) $$("[data-sugg-for]").forEach((b) => { b.hidden = true; }); });
+
+  let FLY = null;
+  function showFlight() {
+    $$(".pane").forEach((p) => p.classList.toggle("on", p.id === "flightPane")); $("#feed").classList.remove("on"); $("#drawBtn").style.display = "none";
+    renderFlight(); }
+  async function flyRun() {
+    if (!WALKED) return lockedHint(); const f = PLAN.fly; if (!f.from || !f.to) return; if (auto) stop();
+    FLY = { stages: ["Starting your agent…"], msgs: 0, reads: null, result: null, error: null, live: true }; showFlight();
+    const on = (ev) => { if (ev.type === "stage") FLY.stages.push(ev.text); else if (ev.type === "reads") FLY.reads = ev.reads; else if (ev.type === "msg") FLY.msgs = ev.n;
+      else if (ev.type === "result") { FLY.result = ev.flight; FLY.live = false; } else if (ev.type === "error") { FLY.error = ev.message; FLY.live = false; } renderFlight(); };
+    try {
+      const res = await fetch("/api/flights/stream", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: f.from, to: f.to, day: f.day, travellers: f.travellers,
+        budget_coins: f.budget, breakers: f.breakers, passport: { persona: ME.persona, loves: ME.loves, style: ME.style, objective: ME.objective, contact: ME.contact, limit_coins: ME.limit } }) });
+      if (!res.ok) { const j = await res.json().catch(() => ({})); return on({ type: "error", message: typeof j.detail === "string" ? j.detail : "Your agent couldn't start." }); }
+      const rd = res.body.getReader(), dec8 = new TextDecoder(); let buf = "";
+      for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec8.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf("\n\n")) >= 0) { const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+          const line = chunk.split("\n").find((x) => x.startsWith("data:")); if (line) { try { on(JSON.parse(line.slice(5))); } catch {} } } }
+      if (FLY.live) on({ type: "error", message: "The connection closed before your agent finished. Try again." });
+    } catch { on({ type: "error", message: "The connection dropped. Try again." }); }
+  }
+  const usd = (n) => n == null ? "—" : `USD ${Math.round(n).toLocaleString("en-US")}`;
+  const legs = (o) => o.nonstop ? "nonstop" : `1 stop, ${o.layover_hours} h layover${o.overnight_layover ? " overnight" : ""}`;
+  function readsCard(r, n) {
+    return `<div class="col real"><span class="mono">Real · ${esc(r.agent || "FlightLogic")}, a live public agent</span>
+      <b>${esc(r.from.iata)} → ${esc(r.to.iata)}</b>${esc(r.from.name)} to ${esc(r.to.name)}. It answered ${(r.asked || []).length || 4} questions in ${(r.ms / 1000).toFixed(1)} s.
+      <div class="ans"><i>It answered</i><div>Nearest airports: ${esc(r.from.iata)} (${esc(r.from.city || r.from.name)}) and ${esc(r.to.iata)} (${esc(r.to.city || r.to.name)})</div>
+        <div>Airline ratings: ${n ? `${n} airlines rated` : "the full table"} on safety, service, punctuality and value</div>
+        <div>Disruptions near either airport: ${r.disruptions?.length ? r.disruptions.map((d) => esc(d.title)).join(", ") : "none open"}</div></div>
+      <div class="chips"><span class="chip ok">real conversation</span><span class="chip info">read-only</span></div></div>`;
+  }
+  function renderFlight() {
+    if (!FLY) return; const R = FLY.result, f = R?.trip || PLAN.fly;
+    if (!R) {
+      side(`${story("02 · Flights · live", `${esc(city(f.from))} to <em>${esc(city(f.to))}</em>`, FLY.error ? esc(FLY.error) : `Your agent is working. Real reads first, then the airlines.`,
+        `<button class="btn ghost" data-go="2">${FLY.error ? "Change the trip" : "Back to where and what"}</button>`)}`);
+      $("#flightPane").innerHTML = `<div class="deal"><div class="eyebrow">${FLY.error ? `<span class="chip bad">stopped</span>` : "Live"}</div>
+        <div style="margin-top:12px">${FLY.stages.map((t, i) => i === FLY.stages.length - 1 && !FLY.error ? stageL(esc(t)) : `<div class="quiet" style="padding:4px 0">✓ ${esc(t)}</div>`).join("")}</div>
+        <div class="realband"><div class="eyebrow">Side by side · real and simulated</div><div class="rb">${FLY.reads ? readsCard(FLY.reads, 0) : `<div class="col real"><span class="mono">Real</span><b>Asking FlightLogic…</b></div>`}
+          <div class="col sim"><span class="mono">Simulated · airline agents</span><b>${FLY.msgs ? `${FLY.msgs} messages so far` : "Waiting for the real reads"}</b>Created by us from each airline's real ratings. Fares and terms are simulated.</div></div></div></div>`;
+      return;
+    }
+    const D = R.decision, rows = R.airlines, talks = R.talks, tBy = Object.fromEntries(talks.map((t) => [t.id, t])), win = talks.find((t) => t.id === D.winner_id);
+    const S = R.settings, lim = D.held?.limit, over = D.needs_you, ok = !over || FLY.choice === "book", cut = (x) => esc(String(x || "").split(" (")[0]);
+    const wr = win && rows.find((r) => r.id === win.id);
+    const verdict = (r) => { const t = tBy[r.id];
+      if (win && r.id === win.id) return { tag: "YOUR AGENT'S PICK", tone: "ok", by: `Broke none of your rules; fit ${r.fit} of 100 for ${S.price}` };
+      if (!r.passed) return { tag: r.reasons[0], tone: "bad", by: /rated/.test(r.reasons[0]) ? "Quality floor: airlines rated 7 of 10 or more (FlightLogic, real)" : `Your budget: ${R.trip.budget_coins} SI coins` };
+      if (!t) return { tag: "not asked", tone: "", by: `Deciding: ${S.pace} talks to the top ${S.talk_to}` };
+      if (t.broke?.length) return { tag: t.broke.join(", "), tone: "bad", by: `Your rule: never book if ${t.broke.join(" or ")}` };
+      const o = (D.others || []).find((x) => x.name === r.name); return { tag: "a better match won", tone: "warn", by: o?.why_not || "Your agent weighed it against your passport" }; };
+    const brk = talks.filter((t) => t.broke?.length), nb = rows.filter((r) => r.reasons.some((x) => /over your/.test(x))).length, nr = rows.filter((r) => r.reasons.some((x) => /rated/.test(x))).length;
+    const setRows = [
+      ["Budget", `${R.trip.budget_coins} SI coins`, nb ? `${nb} dropped: fare over it` : "No airline priced over it", nb ? "bad" : ""],
+      ["On price", S.price, `Scored price ${S.weights.price_fit} and rating ${S.weights.rating} of 100 points, plus safety, nonstop and punctuality`, ""],
+      ["Deciding", S.pace, talks.length ? `Talked to the top ${talks.length} of the ${rows.filter((r) => r.passed).length} that fit` : "Talked to none: no airline fit", ""],
+      ["Negotiating", S.talk, S.talk === "Never haggles" ? "Took the asking fare; only checked the terms" : `${S.talk === "Haggles hard" ? "Pushed hard" : "Asked politely"}, up to ${S.rounds} round${S.rounds === 1 ? "" : "s"}${win ? win.came_down > 0 ? `; ${cut(win.name)} came down ${usd(win.came_down)}` : `; ${cut(win.name)} held its fare` : ""}`, win?.came_down > 0 ? "ok" : ""],
+      ["Never book if", esc(R.trip.breakers.join(" or ") || "nothing"), brk.length ? `${brk.length} ruled out: ${brk.map((t) => cut(t.name)).join(", ")}` : "No airline offered that", brk.length ? "bad" : ""],
+      ["Pays alone up to", `${lim} SI coins`, !win ? "Nothing to pay" : over ? `${usd(win.fare)} is over it: your agent asked you first` : `${usd(win.fare)} is within it: booked without asking`, !win ? "" : over ? "warn" : "ok"],
+      ["Quality floor", "7 of 10", nr ? `${nr} dropped: rated below it (FlightLogic, real)` : "No airline below it", nr ? "bad" : ""]];
+    side(`${story("02 · Flights", !win ? `Nothing <em>booked</em>` : over && !FLY.choice ? `Booked, with <em>one</em> question` : FLY.choice === "skip" ? `You said <em>no</em>` : `Booked <em>${cut(win.name)}</em>`, esc(D.why),
+      `<button class="btn ghost" data-go="2">Change the trip</button>`)}`);
+    $("#flightPane").innerHTML = `<div class="deal">
+      ${win ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Flight · ${esc(R.trip.day)} · ${esc(R.reads.from.iata)} → ${esc(R.reads.to.iata)}</span><span class="chip ${ok && FLY.choice !== "skip" ? "ok" : "warn"}">${FLY.choice === "skip" ? "not booked: your no" : ok ? (FLY.choice ? "booked on your yes" : "booked by your agent") : "waiting for your yes"}</span></div>
+        <div class="body"><div><div style="font-size:19px">${esc(win.name)}</div><div class="persona">Rated ${esc(wr.ratings.overall)} of 10 · safety ${esc(wr.ratings.safetyScore)} (FlightLogic, real)</div><div class="price">${usd(win.fare)}</div>
+          <div class="quiet" style="margin-top:6px">${R.trip.travellers === 1 ? "one traveller" : `${R.trip.travellers} travellers`} · departs ${esc(win.offer.departs)} · ${legs(win.offer)} · about ${win.offer.hours} h · ${win.offer.refundable ? "refundable" : "non-refundable"} · ${esc(win.offer.bags)} · fare and terms simulated</div>
+          <div class="wonwhy"><b>Why it won</b>It broke none of your rules and scored ${wr.fit} of 100 on fit for ${esc(S.price)}. ${over ? `At ${usd(win.fare)} it is over your ${lim}-coin limit, so it needs your yes.` : `At ${usd(win.fare)} it is inside your ${lim}-coin limit.`}</div></div></div></div>` : ""}
+      ${over && win ? `<div class="askc ${FLY.choice ? "settled" : ""}"><div class="mono" style="color:${FLY.choice ? "var(--ink-3)" : "var(--amber)"}">${FLY.choice ? "You answered" : "Your agent asks you"}</div><p class="q">${esc(D.ask_you)}</p>
+        <div class="cta">${FLY.choice ? `<button class="btn done">✓ ${FLY.choice === "book" ? "Booked" : "Not booked"}</button><button class="btn ghost sm" data-fly-choice="undo">Undo</button>` : `<button class="btn primary" data-fly-choice="book">Book it</button><button class="btn ghost" data-fly-choice="skip">Don't book</button>`}</div></div>` : ""}
+      <div class="realband"><div class="eyebrow">Side by side · real and simulated</div><div class="rb">${readsCard(R.reads, (R.reads.airlines || []).length)}
+        <div class="col sim"><span class="mono">Simulated · airline agents</span><b>${talks.length} airlines talked to</b>Which airlines fly this route: ${esc((R.carriers_from || "").toLowerCase())}. Each airline's agent was created by us from its real ratings; fares and terms are simulated.
+          <div class="chips"><span class="chip sim">fares simulated</span><span class="chip sim">booking simulated</span></div></div></div></div>
+      <div class="atwork"><div class="eyebrow">Your settings at work</div><h2 class="h2">What <em>your</em> passport decided</h2>
+        ${setRows.map(([k, v, e, tone], i) => `<div class="awr" style="--i:${i}"><span class="k">${k}</span><b>${v}</b><span class="e ${tone}">${e}</span></div>`).join("")}</div>
+      <div class="lost"><div class="eyebrow">Every airline · why it won or lost</div><h2 class="h2">${rows.length} airlines, <em>one</em> pick</h2><p class="sub">Tap one for its offer and conversation.</p>
+        ${rows.map((r, i) => { const v = verdict(r), o = r.offer;
+          return `<div class="lostrow" style="--i:${i};cursor:pointer;${v.tone === "ok" ? "border-left-color:var(--green);background:linear-gradient(90deg,rgba(82,201,143,.06),transparent 40%)" : ""}" data-fly-row="${esc(r.id)}" role="button" tabindex="0"><div class="top"><div class="nm"><b>${esc(r.name)}</b><span class="pp">rated ${esc(r.ratings.overall)}/10</span></div>
+            <div class="chips"><span class="chip ${v.tone || "info"}">${esc(v.tag)}</span></div></div>
+            <div class="quiet" style="margin-top:6px">${usd(tBy[r.id]?.fare ?? o.fare_total)} · ${legs(o)} · ${o.refundable ? "refundable" : "non-refundable"} · departs ${esc(o.departs)}</div>
+            <div class="cite"><span>Decided by</span>${esc(v.by)}</div></div>`; }).join("")}</div>
+      <p class="quiet" style="margin-top:18px">Took ${R.seconds} s${FLY.at ? ` · run ${new Date(FLY.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : " · just now"}</p></div>`;
+  }
+  function flyDrawer(id) {
+    const R = FLY?.result; if (!R) return; const r = R.airlines.find((x) => x.id === id), t = R.talks.find((x) => x.id === id), o = r.offer;
+    openDrawer(esc(r.name), `<p class="quiet" style="margin-top:0">Real ratings from FlightLogic: overall ${esc(r.ratings.overall)}, safety ${esc(r.ratings.safetyScore)}, service ${esc(r.ratings.service)}, punctuality ${esc(r.ratings.punctuality)}, value ${esc(r.ratings.value)}.</p>
+      <p class="quiet">Simulated offer: ${usd(o.fare_total)} · ${legs(o)} · ${o.refundable ? "refundable" : "non-refundable"} · departs ${esc(o.departs)} · ${esc(o.bags)}.</p>
+      <p class="quiet">Fit ${r.fit} of 100: ${Object.entries(r.parts).map(([k, v]) => `${k.replace("_", " ")} ${v}`).join(" · ")}.</p>
+      ${t ? t.log.map((m) => `<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg-2);${m.from === "you" ? "" : "border-left:2px solid var(--accent)"}"><i style="display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:var(--ink-3)">${m.from === "you" ? "Your agent" : esc(r.name)}${m.fare != null ? ` · ${usd(m.fare)}` : ""}</i>${esc(m.text)}</div>`).join("") : `<p class="quiet">Your agent didn't talk to this airline: ${esc(r.reasons[0] || `Deciding talks to the top ${R.settings.talk_to}`)}.</p>`}`);
+  }
   const stageL = (t) => `<div class="now"><span class="dots"><i></i><i></i><i></i></span><span>${t}</span></div>`;
   const feedToggle = (n) => `<button class="btn ghost sm feedT" id="feedT">Show all ${n}</button>`;
   document.addEventListener("click", (e) => { const b = e.target.closest("#feedT"); if (!b) return; const tall = $("#feed").classList.toggle("tall"); b.dataset.n = b.dataset.n || b.textContent; b.textContent = tall ? "Show the map" : b.dataset.n; });
