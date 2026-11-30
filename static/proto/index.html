@@ -578,10 +578,14 @@
   if (!Array.isArray(ME.breakers)) ME.breakers = [...(P.breakers || ["cash only", "full prepayment"])];
   const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), party: PARTY, ...(kept?.plan || {}) };
   PLAN.party = Math.max(1, Math.min(8, +PLAN.party || 2));
-  PLAN.cat = ["flights", "hotels", "products", "perfume"].includes(PLAN.cat) ? PLAN.cat : "dinner";
+  PLAN.cat = ["flights", "hotels", "stays", "food", "restaurants", "products", "perfume", "business"].includes(PLAN.cat) ? PLAN.cat : "dinner";
   const day60 = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10), sh = PLAN.shop || {};
   PLAN.shop = { hotels: { destination: "demo", checkin: day60, nights: 2, adults: 2, budget: 400, refundable_only: true, ...(sh.hotels || {}) },
-    products: { query: "soat", budget: 200000, ...(sh.products || {}) }, perfume: { query: "vanilla and tobacco", ...(sh.perfume || {}) } };
+    products: { query: "soat", budget: 200000, ...(sh.products || {}) }, perfume: { query: "vanilla and tobacco", ...(sh.perfume || {}) },
+    stays: { vibe: "quiet", checkin: new Date(Date.now() + 100 * 864e5).toISOString().slice(0, 10), nights: 2, adults: 2, budget: 600, ...(sh.stays || {}) },
+    food: { dish: "pad thai", area: "old-town", budget: 100, ...(sh.food || {}) }, restaurants: { cuisine: "Thai", city: "Austin", ...(sh.restaurants || {}) },
+    business: { flows: ["shopify-qbo"], budget: 300, ...(sh.business || {}) } };
+  if (PLAN.shop.stays.checkin < new Date(Date.now() + 864e5).toISOString().slice(0, 10)) PLAN.shop.stays.checkin = new Date(Date.now() + 100 * 864e5).toISOString().slice(0, 10);
   if (PLAN.shop.hotels.checkin < new Date(Date.now() + 864e5).toISOString().slice(0, 10)) PLAN.shop.hotels.checkin = day60;
   PLAN.fly = { from: null, to: null, day: "Friday", travellers: 1, budget: 600, limit: 800, breakers: ["non-refundable", "overnight layover"], ...(PLAN.fly || {}) };
   const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN })); } catch {} };
@@ -998,7 +1002,7 @@
   const cuisines = () => (ME.loves.Food || []).filter((x) => !/street|vegetarian|vegan/i.test(x)).join(" or ") || "any cuisine";
   const vegMe = () => (ME.loves.Food || []).some((x) => /vegetarian|vegan/i.test(x));
   const FLYING = () => PLAN.cat === "flights" && mine;
-  const buyChips = () => `<div class="buy"><span class="mono">What should it buy?</span><div>${[["dinner", "Dinner out"], ["flights", "Flights"], ["hotels", "Hotels"], ["products", "Products"], ["perfume", "Perfume"]].map(([k, l]) => `<button class="pick" data-cat="${k}" aria-pressed="${(mine ? PLAN.cat : "dinner") === k}">${l}</button>`).join("")}${["Groceries", "Movie tickets"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}</div>
+  const buyChips = () => `<div class="buy"><span class="mono">What should it buy?</span><div>${[["dinner", "Dinner out"], ["flights", "Flights"], ["hotels", "Hotels"], ["stays", "Stays"], ["food", "Food delivery"], ["restaurants", "Restaurants"], ["products", "Products"], ["perfume", "Perfume"], ["business", "Business services"]].map(([k, l]) => `<button class="pick" data-cat="${k}" aria-pressed="${(mine ? PLAN.cat : "dinner") === k}">${l}</button>`).join("")}${["Groceries", "Movie tickets"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}</div>
 </div>`;
   SIDES[2] = () => SHOPPING() ? side(`${story("02 · Where and what", `${SHOP_CATS[PLAN.cat].label}, from <em>real</em> agents`, `Your agent talks to the shop's own agent, live. Your passport picks.`)}${buyChips()}${shopForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
     : FLYING() ? side(`${story("02 · Where and what", `Flights, <em>anywhere</em>`, `Pick two cities. Your agent asks a real flight agent, then talks to the airlines.`)}${buyChips()}${flyForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
@@ -1137,13 +1141,24 @@
   /* ---------- shopping with real agents: Hotels (iQuota), Products (Birinchi Shop), Perfume (10ML and Scento). Free: no model. ---------- */
   const SHOP_CATS = { hotels: { label: "Hotels", agent: "iQuota Hotels", go: "Send my agent to find a hotel" },
     products: { label: "Products", agent: "Birinchi Shop", go: "Send my agent to shop" },
-    perfume: { label: "Perfume", agent: "10ML and Scento", go: "Send my agent to ask two perfume shops" } };
+    perfume: { label: "Perfume", agent: "10ML and Scento", go: "Send my agent to ask two perfume shops" },
+    stays: { label: "Stays", agent: "Visit Keswick", go: "Send my agent to find a stay" },
+    food: { label: "Food delivery", agent: "TripDeDee", go: "Send my agent to find food" },
+    restaurants: { label: "Restaurants", agent: "Dish Directory", go: "Send my agent to find restaurants" },
+    business: { label: "Business services", agent: "DataAutomation", go: "Send my agent for a quote" } };
+  const FOOD_AREAS = [["old-town", "Old Town"], ["sukhumvit", "Sukhumvit"], ["silom", "Silom"]], DISHES = ["pad thai", "khao man gai", "som tam", "tom yum"];
+  const FLOWS = [["shopify-qbo", "Shopify → QuickBooks"], ["shopify-katana", "Shopify → Katana"], ["shipstation-qbo", "ShipStation → QuickBooks"]];
+  const CURS = { THB: "฿", GBP: "£", USD: "$", EUR: "€" }, cmoney = (n, c) => `${CURS[c] || esc(String(c || "")) + " "}${Math.round(+n).toLocaleString("en-US")}`;
   const SHOPPING = () => !!SHOP_CATS[PLAN.cat] && mine;
   const uzs = (n) => `${Math.round(+n).toLocaleString("en-US")} UZS`;
   const PRODUCT_WORDS = [["soat", "Watches"], ["atir", "Perfume"], ["quloqchin", "Headphones"], ["sumka", "Bags"]], SCENTS = ["vanilla and tobacco", "oud", "fresh citrus", "rose"];
   function shopReads() {
     const c = PLAN.cat, s = PLAN.shop[c];
     if (c === "hotels") return `Your agent reads this as <b>a hotel</b> · <b>${s.destination === "demo" ? "its test hotel" : esc(s.destination)}</b> · <b>${s.nights} night${s.nights > 1 ? "s" : ""}</b> from <b>${esc(s.checkin)}</b> · <b>${s.adults === 1 ? "just you" : `${s.adults} guests`}</b> · up to <b>€${s.budget}</b> for the stay${s.refundable_only ? `<div class="chips"><span class="chip bad">never non-refundable</span></div>` : ""}`;
+    if (c === "stays") return `Your agent reads this as <b>a stay in Keswick</b> · <b>${esc(s.vibe)}</b> · <b>${s.nights} night${s.nights > 1 ? "s" : ""}</b> from <b>${esc(s.checkin)}</b> · <b>${s.adults} adult${s.adults > 1 ? "s" : ""}</b> · up to <b>£${s.budget}</b>`;
+    if (c === "food") return `Your agent reads this as <b>food delivery</b> · <b>${esc(s.dish)}</b> · near <b>${esc((FOOD_AREAS.find(([k]) => k === s.area) || ["", "Old Town"])[1])}, Bangkok</b> · up to <b>฿${s.budget}</b> a dish · must deliver`;
+    if (c === "restaurants") return `Your agent reads this as <b>restaurants</b> · <b>${esc(s.cuisine)}</b> · in <b>${esc(s.city)}</b> · listings only`;
+    if (c === "business") return `Your agent reads this as <b>a quote</b> · <b>${s.flows.map((f) => esc((FLOWS.find(([k]) => k === f) || ["", f])[1])).join(", ")}</b> · up to <b>$${s.budget}</b> a month`;
     if (c === "products") return `Your agent reads this as <b>a product</b> · <b>“${esc(s.query)}”</b> · in stock · up to <b>${uzs(s.budget)}</b> with delivery`;
     return `Your agent reads this as <b>a perfume</b> · <b>“${esc(s.query)}”</b> · asked of two shops' agents, answers compared`;
   }
@@ -1159,9 +1174,25 @@
         <span class="mono">Never book if</span><div>${set("refundable_only", s.refundable_only ? 0 : 1, "Non-refundable", s.refundable_only)}</div>`;
     else if (c === "products") rows = `<span class="mono">Looking for</span><div>${PRODUCT_WORDS.map(([q, l]) => set("query", q, l, s.query === q)).join("")}</div>${typed("query", "Or type it in Uzbek or Russian", PRODUCT_WORDS.some(([q]) => q === s.query) ? "" : s.query)}
         <span class="mono" id="shopBudgetL">Budget · ${uzs(s.budget)} with delivery</span><input type="range" min="50000" max="2000000" step="10000" value="${s.budget}" data-shop-range="budget" aria-label="Product budget">`;
+    else if (c === "stays") rows = `<span class="mono">A place that's</span><div>${["quiet", "dog-friendly", "family-friendly", "romantic"].map((v) => set("vibe", v, cap1(v), s.vibe === v)).join("")}</div>
+        <span class="mono">Check in</span>${typed("checkin", "Check in", s.checkin, "date")}
+        <span class="mono">Nights</span><div>${[1, 2, 3, 5].map((n) => set("nights", n, n, s.nights === n)).join("")}</div>
+        <span class="mono">Guests</span><div>${[1, 2, 3, 4].map((n) => set("adults", n, n === 1 ? "Just me" : n, s.adults === n)).join("")}</div>
+        <span class="mono" id="shopBudgetL">Budget · £${s.budget} for the stay</span><input type="range" min="100" max="3000" step="25" value="${s.budget}" data-shop-range="budget" aria-label="Stay budget">`;
+    else if (c === "food") rows = `<span class="mono">A dish</span><div>${DISHES.map((q) => set("dish", q, cap1(q), s.dish === q)).join("")}</div>${typed("dish", "Or any dish, in English or Thai", DISHES.includes(s.dish) ? "" : s.dish)}
+        <span class="mono">Deliver to</span><div>${FOOD_AREAS.map(([k, l]) => set("area", k, `${l}, Bangkok`, s.area === k)).join("")}</div>
+        <span class="mono" id="shopBudgetL">Budget · ฿${s.budget} a dish</span><input type="range" min="30" max="500" step="10" value="${s.budget}" data-shop-range="budget" aria-label="Dish budget">`;
+    else if (c === "restaurants") rows = `<span class="mono">Cuisine</span><div>${["Thai", "Italian", "Indian", "Mexican"].map((q) => set("cuisine", q, q, s.cuisine === q)).join("")}</div>
+        <span class="mono">City</span>${typed("city", "A city: Austin, Seattle, London…", s.city)}`;
+    else if (c === "business") rows = `<span class="mono">Connect</span><div>${FLOWS.map(([k, l]) => `<button class="pick" data-shop-flow="${k}" aria-pressed="${s.flows.includes(k)}">${l}</button>`).join("")}</div>
+        <span class="mono" id="shopBudgetL">Budget · $${s.budget} a month</span><input type="range" min="50" max="2000" step="50" value="${s.budget}" data-shop-range="budget" aria-label="Monthly budget">`;
     else rows = `<span class="mono">A scent with</span><div>${SCENTS.map((q) => set("query", q, cap1(q), s.query === q)).join("")}</div>${typed("query", "Or any notes, a house or a perfume", SCENTS.includes(s.query) ? "" : s.query)}`;
     const real = { hotels: `<b>Real:</b> iQuota Hotels' own agent, its rooms, rates and terms. It can book: you pay at the hotel, no card. <b>For now</b> only its test hotel books, after your yes.`,
       products: `<b>Real:</b> Birinchi Shop's own agent, a store in Uzbekistan: its stock, prices and delivery. It takes cash-on-delivery orders; <b>real orders stay off</b> for now.`,
+      stays: `<b>Real:</b> Visit Keswick's own agent: its members' cottages and inns in the Lake District, with live prices for your dates. It books by card through its own checkout; your agent opens its review page.`,
+      food: `<b>Real:</b> TripDeDee's own agent: Bangkok shops with live prices, distance and delivery. Ordering needs a TripDeDee sign-in, so your agent hands you its order page.`,
+      restaurants: `<b>Real:</b> Dish Directory's own agent: published restaurant listings by city. It lists; it doesn't book.`,
+      business: `<b>Real:</b> DataAutomation's own agent, a US company: its 22 services, prices and a live quote. Ordering sends you an order form; we stop at the quote.`,
       perfume: `<b>Real:</b> the agents of two perfume shops, 10ML and Scento. They answer from their catalogues; neither takes an order through its agent, so you buy on their site.` }[c];
     return `<div class="where">${rows}</div><div class="readback" id="shopRead">${shopReads()}</div>
       <div class="cta"><button class="btn primary" id="goShop">${SHOP_CATS[c].go}</button></div><p class="quiet" style="margin-top:10px">A live run, a few seconds, free. ${real}</p>`;
@@ -1199,7 +1230,8 @@
     if (!d.ok) { side(story(`02 · ${K.label}`, `It didn't <em>answer</em>`, `${esc(K.agent)}'s agent didn't answer: ${esc(d.why)}. Nothing here is made up.`, back));
       $("#flightPane").innerHTML = `<div class="deal"><p class="lede">Nothing to show: ${esc(d.why)}. Try again in a minute.</p></div>`; return; }
     const p = d.pick, B = SHOP.book;
-    const head = !p ? `Nothing <em>picked</em>` : c === "hotels" ? (B?.ok ? `Booked, <em>test</em> hotel` : `A room at <em>${esc(p.name.replace(/\s*\(\s*TEST\s*\)/i, ""))}</em>`) : c === "products" ? `Found a <em>match</em>` : `Found <em>${esc(p.name.split(" by ")[0])}</em>`;
+    const head = !p ? `Nothing <em>picked</em>` : c === "restaurants" ? `Found <em>${esc(String(d.total || d.listings.length))}</em> places` : c === "business" ? `A quote of <em>${cmoney(p.price, p.currency)}</em> a month`
+      : c === "stays" || c === "food" ? `Picked <em>${esc(p.name.split(" · ")[0])}</em>` : c === "hotels" ? (B?.ok ? `Booked, <em>test</em> hotel` : `A room at <em>${esc(p.name.replace(/\s*\(\s*TEST\s*\)/i, ""))}</em>`) : c === "products" ? `Found a <em>match</em>` : `Found <em>${esc(p.name.split(" by ")[0])}</em>`;
     side(story(`02 · ${K.label}`, head, esc(d.how), back));
     let card = "";
     if (p && c === "hotels") {
@@ -1216,6 +1248,22 @@
           <div class="quiet" style="margin-top:6px">With delivery. ${esc(p.terms)}</div>
           <div class="cta" style="margin-top:12px"><button class="btn primary" disabled>Order it</button>${p.url ? `<a class="btn ghost sm" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">See it on birinchishop.uz ↗</a>` : ""}</div>
           <p class="quiet" style="margin:8px 0 0">Real orders are off: an order sends a name and phone to a real shop, and a courier comes. Its agent would take one after your yes.</p></div></div></div>`;
+    } else if (p && c === "restaurants") {
+      card = `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Dish Directory · ${esc(d.ask.city)}</span><span class="chip info">listings only</span></div>
+        <div class="body"><div><div style="font-size:19px">${esc(p.name)}</div><div class="persona">${esc(p.line)}</div>
+          ${d.listings.map((x) => `<div class="awr" style="grid-template-columns:1fr auto;padding:8px 0"><span class="e">${esc(x.name)}<span class="quiet" style="display:block;font-size:12px">${esc(x.where)}</span></span>${x.url ? `<a class="btn ghost sm" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}</div>`).join("")}
+          <p class="quiet" style="margin:8px 0 0">${esc(p.terms)}</p></div></div></div>`;
+    } else if (p && ["stays", "food", "business"].includes(c)) {
+      const band = { stays: `Visit Keswick · ${esc(d.ask.checkin)} · ${d.ask.nights} night${d.ask.nights > 1 ? "s" : ""}`, food: "TripDeDee · Bangkok", business: "DataAutomation · quote" }[c];
+      const tag = c === "business" ? (p.over ? ["warn", "over your budget"] : ["ok", "within your budget"]) : ["warn", "needs your yes"];
+      const go = { stays: ["Review it on Visit Keswick", "Booking pays by card on Visit Keswick's own checkout; your agent stops here and hands you its page."],
+        food: ["Order it on TripDeDee", "Ordering through its agent needs a TripDeDee sign-in with LINE, so your agent hands you the shop's order page. Cash on delivery."],
+        business: ["See the service", "Ordering sends an order form you accept, then a payment link. Your agent stops at the quote."] }[c];
+      card = `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">${band}</span><span class="chip ${tag[0]}">${tag[1]}</span></div>
+        <div class="body"><div><div style="font-size:19px">${esc(p.name)}</div><div class="persona">${esc(p.line)}</div><div class="price">${cmoney(p.price, p.currency)}${c === "business" ? `<span class="quiet" style="font-size:14px"> a month</span>` : ""}</div>
+          <div class="quiet" style="margin-top:6px">${esc(p.terms)}</div>
+          <div class="cta" style="margin-top:12px">${p.url ? `<a class="btn primary" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${go[0]} ↗</a>` : ""}</div>
+          <p class="quiet" style="margin:8px 0 0">${go[1]}</p></div></div></div>`;
     } else if (p) {
       card = `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Perfume · two shops asked</span><span class="chip info">answers only</span></div>
         <div class="body"><div><div style="font-size:19px">${esc(p.name)}</div><div class="persona">${esc(p.line)}</div>
@@ -1229,13 +1277,14 @@
   document.addEventListener("click", (e) => {
     const st = e.target.closest("[data-shop-set]"); if (st) { if (locked()) return lockedHint(); const [k, v] = st.dataset.shopSet.split("|"), s = PLAN.shop[PLAN.cat];
       s[k] = ["nights", "adults"].includes(k) ? +v : k === "refundable_only" ? v === "1" : v; keep(); SIDES[2](); return; }
+    const fl = e.target.closest("[data-shop-flow]"); if (fl) { const s = PLAN.shop.business, k = fl.dataset.shopFlow; s.flows = s.flows.includes(k) ? (s.flows.length > 1 ? s.flows.filter((x) => x !== k) : s.flows) : [...s.flows, k]; keep(); SIDES[2](); return; }
     if (e.target.closest("#goShop")) return shopRun();
     if (e.target.closest("[data-shop-book]")) return shopBook(); });
   document.addEventListener("input", (e) => {
     const t = e.target; if (!SHOPPING() || !t.dataset || !(t.dataset.shop || t.dataset.shopRange)) return;
     const s = PLAN.shop[PLAN.cat];
-    if (t.dataset.shopRange) { s.budget = +t.value; $("#shopBudgetL").textContent = PLAN.cat === "hotels" ? `Budget · €${s.budget} for the stay` : `Budget · ${uzs(s.budget)} with delivery`; }
-    else { const v = t.value.trim(), k = t.dataset.shop; s[k] = v || (k === "destination" ? "demo" : k === "query" ? (PLAN.cat === "products" ? "soat" : "vanilla and tobacco") : s[k]); }
+    if (t.dataset.shopRange) { s.budget = +t.value; $("#shopBudgetL").textContent = { hotels: `Budget · €${s.budget} for the stay`, stays: `Budget · £${s.budget} for the stay`, food: `Budget · ฿${s.budget} a dish`, business: `Budget · $${s.budget} a month` }[PLAN.cat] || `Budget · ${uzs(s.budget)} with delivery`; }
+    else { const v = t.value.trim(), k = t.dataset.shop; s[k] = v || ({ destination: "demo", dish: "pad thai", city: "Austin" }[k] || (k === "query" ? (PLAN.cat === "products" ? "soat" : "vanilla and tobacco") : s[k])); }
     keep(); $("#shopRead").innerHTML = shopReads(); });
 
   /* ---------- flights: real reads from a live public agent (FlightLogic), simulated airline offers, your settings in code ---------- */
@@ -1290,7 +1339,8 @@
     if (e.target.id === "flyBudget") { PLAN.fly.budget = +e.target.value; PLAN.fly.budgetSet = true; keep(); const who = PLAN.fly.travellers === 1 ? "one" : `all ${PLAN.fly.travellers}`;
       $("#flyBudgetL").textContent = `Budget for ${who} · ${PLAN.fly.budget} SI coins`; $("#flyBudgetR").textContent = `${PLAN.fly.budget} SI coins`; } });
   document.addEventListener("click", (e) => {
-    const c = e.target.closest("[data-cat]"); if (c) { if (locked()) return lockedHint(); PLAN.cat = c.dataset.cat; keep(); SIDES[2](); PANES[2](); return; }
+    const c = e.target.closest("[data-cat]"); if (c) { if (auto || !WALKED) return lockedHint(); if (!mine) mine = true;  // picking what to buy starts your own agent
+      PLAN.cat = c.dataset.cat; keep(); SIDES[2](); PANES[2](); return; }
     const st = e.target.closest("[data-fly-set]"); if (st) { const [k, v] = st.dataset.flySet.split("|"); PLAN.fly[k] = k === "travellers" ? +v : v; flyGuess(); keep(); SIDES[2](); return; }
     const bk = e.target.closest("[data-fly-brk]"); if (bk) { const b = bk.dataset.flyBrk, xs = PLAN.fly.breakers; PLAN.fly.breakers = xs.includes(b) ? xs.filter((x) => x !== b) : [...xs, b]; keep(); SIDES[2](); return; }
     const pk = e.target.closest("[data-fly-pick]"); if (pk) { const [k, i] = pk.dataset.flyPick.split("|"), h = FLYS[k][+i]; PLAN.fly[k] = { name: placeName(h), lat: +h.lat, lon: +h.lon }; flyGuess(); keep(); SIDES[2](); flyMap(); return; }

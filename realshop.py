@@ -44,7 +44,9 @@ def _num(v) -> Optional[float]:
 def clean_ask(cat: str, body: dict) -> dict:
     """Only known values: a request is stored and shown back."""
     if cat not in AGENTS:
-        raise ValueError("Pick Hotels, Products or Perfume.")
+        raise ValueError("Pick one of the shopping categories.")
+    if cat in MORE_AGENTS:
+        return clean_more(cat, body)
     num = lambda v, lo, hi, d: max(lo, min(hi, int(v))) if isinstance(v, (int, float)) and not isinstance(v, bool) else d
     if cat == "hotels":
         try:
@@ -208,7 +210,7 @@ async def _perfume(http, ask, pp) -> dict:
 async def shop(http: httpx.AsyncClient, cat: str, ask: dict, pp: dict) -> dict:
     t0 = time.time()
     try:
-        res = await {"hotels": _hotels, "products": _products, "perfume": _perfume}[cat](http, ask, pp)
+        res = await {"hotels": _hotels, "products": _products, "perfume": _perfume, **MORE_RUNS}[cat](http, ask, pp)
     except (RuntimeError, UnsafeUrlError, httpx.HTTPError, OSError, ValueError) as exc:
         return {"ok": False, "cat": cat, "ask": ask, "why": str(exc) if isinstance(exc, RuntimeError) else f"the shop's agent didn't answer ({type(exc).__name__})"}
     return {"ok": True, "cat": cat, "ask": ask, "can_buy": CAN_BUY[cat], "real_orders": real_orders_on(),
@@ -227,3 +229,190 @@ async def book_test(http: httpx.AsyncClient, rate_key: str) -> dict:
     ok = bool(d.get("booked") or d.get("booking_reference") or str(d.get("status", "")).lower() == "confirmed")
     return {"ok": ok, "test": d.get("test") is not False, "text": t["text"], "reference": _txt(d.get("booking_reference") or (d.get("booking") or {}).get("reference"), 30),
             "turn": _turn(t, "You said yes: book it.", t["text"] or "No answer.")}
+
+
+# ---------- four more real businesses: Food (TripDeDee), Restaurants (Dish Directory), Stays (Visit Keswick), Business services (DataAutomation) ----------
+FOOD_AREAS = {"old-town": ("Old Town, Bangkok", 13.7563, 100.5018), "sukhumvit": ("Sukhumvit, Bangkok", 13.7373, 100.5600),
+              "silom": ("Silom, Bangkok", 13.7279, 100.5241)}
+FLOWS = {"shopify-qbo": ("Shopify", "QuickBooks Online", "orders"), "shopify-katana": ("Shopify", "Katana", "orders"),
+         "shipstation-qbo": ("ShipStation", "QuickBooks Online", "shipped orders and costs")}
+MORE_AGENTS = {
+    "food": {"name": "TripDeDee", "card": "https://tripdedee.com/.well-known/agent-card.json", "site": "tripdedee.com"},
+    "restaurants": {"name": "Dish Directory", "card": "https://dishdirectory.com/.well-known/agent-card.json", "site": "dishdirectory.com"},
+    "stays": {"name": "Visit Keswick", "card": "https://visitkeswick.com/.well-known/agent-card.json", "site": "visitkeswick.com", "v1": True},
+    "business": {"name": "DataAutomation", "card": "https://dataautomation.com/.well-known/agent-card.json", "site": "dataautomation.com"},
+}
+MORE_CAN_BUY = {"food": "Can order: needs a TripDeDee sign-in (LINE); cash on delivery",
+                "restaurants": "Lists only: no booking or ordering through its agent",
+                "stays": "Can book: card payment through its own checkout; we open its review page",
+                "business": "Can order: an order form you accept, then a payment link"}
+AGENTS.update({k: [v] for k, v in MORE_AGENTS.items()})
+CAN_BUY.update(MORE_CAN_BUY)
+
+
+def _site_url(v, site: str) -> Optional[str]:
+    u = v.get("url") if isinstance(v, dict) else v
+    return u if isinstance(u, str) and (u.startswith(f"https://{site}/") or u.startswith(f"https://www.{site}/")) else None
+
+
+def clean_more(cat: str, body: dict) -> dict:
+    num = lambda v, lo, hi, d: max(lo, min(hi, int(v))) if isinstance(v, (int, float)) and not isinstance(v, bool) else d
+    if cat == "food":
+        return {"dish": _txt(body.get("dish"), 40) or "pad thai", "area": body.get("area") if body.get("area") in FOOD_AREAS else "old-town",
+                "budget": num(body.get("budget"), 30, 1000, 100)}
+    if cat == "restaurants":
+        return {"cuisine": _txt(body.get("cuisine"), 30) or "Thai", "city": _txt(body.get("city"), 40) or "Austin"}
+    if cat == "stays":
+        try:
+            day = dt.date.fromisoformat(str(body.get("checkin")))
+        except ValueError:
+            day = dt.date.today() + dt.timedelta(days=100)
+        day = max(day, dt.date.today() + dt.timedelta(days=1))
+        nights = num(body.get("nights"), 1, 14, 2)
+        return {"vibe": _txt(body.get("vibe"), 30) or "quiet", "checkin": day.isoformat(), "checkout": (day + dt.timedelta(days=nights)).isoformat(),
+                "nights": nights, "adults": num(body.get("adults"), 1, 8, 2), "budget": num(body.get("budget"), 50, 20000, 600)}
+    flows = [f for f in (body.get("flows") or []) if f in FLOWS][:3] or ["shopify-qbo"]
+    return {"flows": flows, "budget": num(body.get("budget"), 50, 20000, 300)}
+
+
+def pick_dish(results: list, ask: dict, price: str):
+    out, keep = [], []
+    for r in results:
+        for it in [i for i in r.get("matchingItems") or [] if isinstance(i, dict)][:4]:
+            p = _num(it.get("price"))
+            why = []
+            if not r.get("deliverable"):
+                why.append("doesn't deliver to that area")
+            if p is None or p > ask["budget"]:
+                why.append(f"฿{p:.0f}, over your ฿{ask['budget']}" if p is not None else "no price")
+            row = {"shop": r, "item": it, "price": p, "why_not": ", ".join(why)}
+            (out if why else keep).append(row)
+    if not keep:
+        return None, "Nothing nearby fits your budget and delivers, so your agent picked none.", out
+    keep.sort(key=lambda x: (x["price"], _num(x["shop"].get("distanceKm")) or 99))
+    if price == "Cheapest":
+        return keep[0], "On price is Cheapest: the lowest price that delivers to you.", out
+    honest = [x for x in keep if x["shop"].get("honestShop")]
+    if price == "Best quality":
+        return (honest or keep)[-1], "On price is Best quality: an honest-price shop first, the fullest dish within your budget.", out
+    return (honest or keep)[0], "On price is Fair price: a shop TripDeDee checked as no dearer than other delivery apps, cheapest first.", out
+
+
+def pick_stay(results: list, ask: dict, price: str):
+    out, keep = [], []
+    for r in results[:20]:
+        av = r.get("availability") or {}
+        opts = [o for o in av.get("options") or [] if isinstance(o, dict) and o.get("bookable")]
+        p = min((_num((o.get("price") or {}).get("amount")) or 1e12 for o in opts), default=None)
+        why = []
+        if not av.get("available") or not opts:
+            why.append("not free on your dates")
+        elif p > ask["budget"]:
+            why.append(f"£{p:.0f}, over your £{ask['budget']}")
+        row = {"r": r, "price": p, "currency": ((opts[0].get("price") or {}).get("currency") if opts else None), "why_not": ", ".join(why)}
+        (out if why else keep).append(row)
+    if not keep:
+        return None, "Nothing free on your dates fits your budget, so your agent picked none.", out
+    if price == "Cheapest":
+        return min(keep, key=lambda x: x["price"]), "On price is Cheapest: the lowest price for your dates.", out
+    if price == "Best quality":
+        return max(keep, key=lambda x: x["price"]), "On price is Best quality: the best place within your budget.", out
+    return keep[0], "On price is Fair price: the place Visit Keswick ranked best for what you asked, within your budget.", out
+
+
+async def _food(http, ask, pp) -> dict:
+    a = MORE_AGENTS["food"]
+    card = await _card(http, a)
+    end, turns = card["endpoint"], []
+    nm, lat, lon = FOOD_AREAS[ask["area"]]
+    t = await ra.exchange(http, end, 1, f"{ask['dish']} near {lat},{lon}")
+    d = t["data"] or {}
+    results = [r for r in d.get("results") or [] if isinstance(r, dict)][:8]
+    turns.append(_turn(t, f"Where can I get {ask['dish']} near {nm}?", _txt(t["text"].split("To order in your AI")[0], 500) or "Nothing found."))
+    best, how, out = pick_dish(results, ask, journey.style_of(pp, "price"))
+    res = {"agent": {**a}, "card": card, "turns": turns, "how": how,
+           "ruled_out": [{"name": f"{_txt(o['item'].get('name'), 40)} · {_txt(o['shop'].get('name'), 40)}", "why": o["why_not"]} for o in out][:8]}
+    if not best:
+        return res
+    s = best["shop"]
+    t = await ra.exchange(http, end, 2, f"เมนูร้าน @{_txt(s.get('shop'), 12)}")
+    turns.append(_turn(t, f"Show me the menu of {_txt(s.get('name'), 60)}, and whether it delivers to me.", _txt(t["text"].split("To order in your AI")[0], 500) or "Answered."))
+    hours = (s.get("todayHours") or {}).get("open") or []
+    res["pick"] = {"name": f"{ask['dish'].capitalize()} · {_txt(best['item'].get('name'), 50)}", "line": f"{_txt(s.get('name'), 60)} · {s.get('distanceKm')} km · {'delivers' if s.get('deliverable') else 'no delivery'}"
+                   + (f" · open today {', '.join(map(str, hours[:2]))}" if hours else ""), "price": best["price"], "currency": "THB",
+                   "terms": ("Honest price: " + _txt(s.get("honestBasis"), 140) + ". " if s.get("honestShop") else "") + "Cash on delivery, by a rider.",
+                   "url": _site_url(s.get("orderUrl"), "tripdedee.com")}
+    return res
+
+
+async def _restaurants(http, ask, pp) -> dict:
+    a = MORE_AGENTS["restaurants"]
+    card = await _card(http, a)
+    end, turns = card["endpoint"], []
+    t = await ra.exchange(http, end, 1, "What can you tell me about restaurants?")
+    turns.append(_turn(t, "What do you cover?", _txt(t["text"], 400) or "Answered."))
+    t = await ra.exchange(http, end, 2, f"{ask['cuisine']} restaurants in {ask['city']}")
+    d = t["data"] or {}
+    ls = [x for x in d.get("listings") or [] if isinstance(x, dict)][:5]
+    turns.append(_turn(t, f"{ask['cuisine']} restaurants in {ask['city']}?", _txt(t["text"].split("Data from Dish")[0], 600) or "None found."))
+    rows = [{"name": _txt(x.get("name"), 60), "where": ", ".join(_txt(x.get(k), 30) for k in ("city", "region", "country") if x.get(k)),
+             "url": _site_url(x.get("url"), "dishdirectory.com")} for x in ls]
+    res = {"agent": a, "card": card, "turns": turns, "listings": rows, "total": d.get("total") if isinstance(d.get("total"), int) else None,
+           "how": "A directory lists; it doesn't rate or book. Your agent shows what it found and links each one."}
+    if rows:
+        res["pick"] = {"name": f"{res['total'] or len(rows)} {ask['cuisine']} restaurants in {ask['city']}", "line": "From Dish Directory's published listings.",
+                       "terms": "No booking or ordering through its agent: each opens its listing page."}
+    return res
+
+
+async def _stays(http, ask, pp) -> dict:
+    a = MORE_AGENTS["stays"]
+    card = await _card(http, a)
+    end, turns = card["endpoint"], []
+    d1, d2 = dt.date.fromisoformat(ask["checkin"]), dt.date.fromisoformat(ask["checkout"])
+    when = f"{d1.day} {d1:%B %Y} to {d2.day} {d2:%B %Y}"
+    t = await ra.exchange(http, end, 1, f"a {ask['vibe']} place to stay in Keswick for {ask['adults']} adults, {when}", v1=True)
+    d = t["data"] or {}
+    results = [r for r in d.get("results") or [] if isinstance(r, dict)]
+    turns.append(_turn(t, f"A {ask['vibe']} place in Keswick for {ask['adults']}, {when}?", _txt(t["text"].split(" The best")[0], 400) or "Nothing found."))
+    best, how, out = pick_stay(results, ask, journey.style_of(pp, "price"))
+    res = {"agent": a, "card": card, "turns": turns, "how": how,
+           "ruled_out": [{"name": _txt(o["r"].get("name"), 60), "why": o["why_not"]} for o in out][:8]}
+    if not best:
+        return res
+    r = best["r"]
+    t = await ra.exchange(http, end, 2, f"{_txt(r.get('name'), 60)} for {ask['adults']} adults, {when}", v1=True)
+    one = t["text"].split(" 1. ", 1)[-1].split(" 2. ")[0] if " 1. " in t["text"] else t["text"]
+    turns.append(_turn(t, f"Tell me everything about {_txt(r.get('name'), 60)} for those dates.", _txt(one, 500) or "Answered."))
+    why = next((_txt(x.get("text"), 120) for x in r.get("reasons") or [] if isinstance(x, dict) and x.get("text")), "")
+    res["pick"] = {"name": _txt(r.get("name"), 60), "line": _txt(r.get("shortDescription"), 160), "price": best["price"], "currency": _txt(best["currency"], 3) or "GBP",
+                   "terms": (f"Why it fits: {why}. " if why else "") + f"{ask['nights']} night{'s' if ask['nights'] > 1 else ''}, {ask['adults']} adults, live price for your dates.",
+                   "url": _site_url(r.get("handoff"), "visitkeswick.com") or _site_url(r.get("pageUrl"), "visitkeswick.com")}
+    return res
+
+
+async def _business(http, ask, pp) -> dict:
+    a = MORE_AGENTS["business"]
+    card = await _card(http, a)
+    end, turns = card["endpoint"], []
+    t = await ra.exchange(http, end, 1, {"skill": "list_services"}, as_data=True)
+    sv = [s for s in (t["data"] or {}).get("services") or [] if isinstance(s, dict)]
+    turns.append(_turn(t, "What do you offer, and what does it cost?", f"{len(sv)} services, each with a price. " + "; ".join(
+        f"{_txt(s.get('name'), 40)} ${(s.get('price') or {}).get('amount')} {_txt((s.get('price') or {}).get('unit'), 30)}" for s in sv[:4]) + "…"))
+    flows = [{"source": FLOWS[f][0], "destination": FLOWS[f][1], "data": FLOWS[f][2]} for f in ask["flows"]]
+    t = await ra.exchange(http, end, 2, {"skill": "get_quote", "service": "integration", "options": {"flows": flows}}, as_data=True)
+    q = t["data"] or {}
+    turns.append(_turn(t, "Quote me: " + "; ".join(f"{x['source']} to {x['destination']} ({x['data']})" for x in flows) + ".",
+                       f"{_txt(q.get('price_note'), 200)} {_txt(q.get('delivery'), 160)}".strip() or _txt(t["text"], 300)))
+    monthly = _num(q.get("monthly"))
+    over = monthly is not None and monthly > ask["budget"]
+    res = {"agent": a, "card": card, "turns": turns, "services": len(sv),
+           "how": f"Your agent asked for a quote on exactly your flows. ${monthly:.0f} a month is {'over' if over else 'within'} your ${ask['budget']} budget." if monthly is not None else "No quote came back."}
+    if monthly is not None:
+        res["pick"] = {"name": "Custom integration", "line": "; ".join(f"{x['source']} → {x['destination']}" for x in flows), "price": monthly, "currency": "USD",
+                       "terms": f"Per month, {('setup $' + str(int(_num(q.get('one_time')) or 0))) if _num(q.get('one_time')) else 'no setup fee'}. {_txt(q.get('delivery'), 160)}",
+                       "over": over, "url": "https://dataautomation.com/services/integrations/"}
+    return res
+
+
+MORE_RUNS = {"food": _food, "restaurants": _restaurants, "stays": _stays, "business": _business}

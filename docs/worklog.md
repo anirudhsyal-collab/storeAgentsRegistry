@@ -421,3 +421,12 @@
 5. "Hear them talk" on every conversation: the browser reads it aloud, your agent in one voice, theirs in another; live flight chats too.
 6. Walked locally at 1440 and 402: 3 categories ran live, test booking IQ-7UZYH9G confirmed, read-aloud queued 4–8 lines, no errors. 130 tests pass.
 7. Security review fix: a search never asks a real hotel to book; the "refused without your yes" demo runs on the test hotel only (guard test). 131 pass.
+
+## 2026-11-30 — Four more real businesses: Stays, Food delivery, Restaurants, Business services
+
+1. `realagents.exchange` speaks A2A 1.0 too (SendMessage + A2A-Version header); conversation replies may run to 1 MB (Keswick sends live offers).
+2. Stays: Visit Keswick, live cottages and prices for your dates; your agent hands you its review page (booking pays by card on its checkout).
+3. Food delivery: TripDeDee, Bangkok dishes with live prices, distance, honest-price badge; ordering needs a TripDeDee (LINE) sign-in, so we link its order page.
+4. Restaurants: Dish Directory listings by cuisine and city. Business services: DataAutomation price list and a live quote.
+5. Picking a category now starts your own agent (it was locked until setup).
+6. Walked locally at 1440 and 402: all four ran live, read-aloud queued 6 lines each, no errors. 131 tests pass.

@@ -18,6 +18,7 @@ from registry import UnsafeUrlError, _resolve_ips, assert_public_url
 CARD_PATH = "/.well-known/agent-card.json"   # where the A2A standard says a business publishes its agent
 MAX_BYTES = 128 * 1024
 TIMEOUT = 5.0
+TALK_BYTES = 1024 * 1024   # a business agent's answer (rooms with live offers) can run past 128 KB; still capped
 # Live public agents listed in open A2A directories. Only ones that answer without a login are kept here.
 PUBLIC_AGENTS = [{"card": "https://flightlogic.co.uk/.well-known/agent-card.json", "kind": "travel"}]
 
@@ -43,21 +44,24 @@ async def pin(url: str) -> tuple:
             {"Host": u.hostname}, {"sni_hostname": u.hostname})
 
 
-async def _fetch(http: httpx.AsyncClient, method: str, url: str, **kw) -> Optional[bytes]:
+async def _fetch(http: httpx.AsyncClient, method: str, url: str, extra_headers: Optional[dict] = None,
+                 max_bytes: int = MAX_BYTES, total: float = TIMEOUT * 2.5, **kw) -> Optional[bytes]:
     """At most MAX_BYTES, within a total time limit, from the checked address only."""
     target, headers, ext = await pin(url)
+    if extra_headers:
+        headers = {**headers, **extra_headers}
 
     async def go():
         async with http.stream(method, target, headers=headers, extensions=ext, follow_redirects=False, **kw) as r:
-            if r.status_code != 200 or int(r.headers.get("content-length") or 0) > MAX_BYTES:
+            if r.status_code != 200 or int(r.headers.get("content-length") or 0) > max_bytes:
                 return None
             got = bytearray()
             async for chunk in r.aiter_bytes():
                 got += chunk
-                if len(got) > MAX_BYTES:
+                if len(got) > max_bytes:
                     return None
             return bytes(got)
-    return await asyncio.wait_for(go(), timeout=TIMEOUT * 2.5)
+    return await asyncio.wait_for(go(), timeout=total)
 
 
 async def _get_json(http: httpx.AsyncClient, url: str) -> Optional[dict]:
@@ -184,11 +188,20 @@ def _tidy(x, depth=0):
     return x
 
 
-async def exchange(http: httpx.AsyncClient, endpoint: str, i: int, payload, as_data: bool = False) -> dict:
-    sent = _rpc(i, payload, as_data)
-    raw = await _fetch(http, "POST", endpoint, json=sent, timeout=15.0)
+def _rpc_v1(i: int, payload, as_data: bool = False) -> dict:
+    """The same message in A2A 1.0: SendMessage, ROLE_USER, parts without a kind."""
+    part = {"text": payload} if isinstance(payload, str) else {"data": payload} if as_data else {"text": json.dumps(payload)}
+    return {"jsonrpc": "2.0", "id": str(i), "method": "SendMessage",
+            "params": {"message": {"role": "ROLE_USER", "messageId": f"am-{int(time.time() * 1000)}-{i}", "parts": [part]}}}
+
+
+async def exchange(http: httpx.AsyncClient, endpoint: str, i: int, payload, as_data: bool = False, v1: bool = False) -> dict:
+    """One message each way. v1: the agent speaks A2A 1.0 (its card lists protocolVersion 1.0 only, or 0.3 is refused)."""
+    sent = _rpc_v1(i, payload, as_data) if v1 else _rpc(i, payload, as_data)
+    raw = await _fetch(http, "POST", endpoint, extra_headers={"A2A-Version": "1.0"} if v1 else None, max_bytes=TALK_BYTES, total=25.0, json=sent, timeout=20.0)
     body = json.loads(raw) if raw else {}
     res = body.get("result") or {}
+    res = res.get("message") or res.get("task") or res if isinstance(res, dict) else {}
     parts = res.get("parts") or ((res.get("status") or {}).get("message") or {}).get("parts") or [
         p for a in res.get("artifacts") or [] for p in a.get("parts") or []]
     text = " ".join(str(p.get("text"))[:600] for p in parts if isinstance(p.get("text"), str))
