@@ -156,7 +156,28 @@ def other_cuisine(place: dict, cuisines: list):
             or next((w for w in OTHER_CUISINES if hit(w, name) and w not in NAME_TOO_COMMON), None))
 
 
+# what it is for decides the price style it implies: a passport never says two opposite things
+OBJECTIVE_PRICE = {"Best price": "Cheapest", "Best quality": "Best quality"}
+
+
+def code_rules(pp: dict) -> list:
+    """The agent's rules are the person's own settings, read in code: never rewritten by a model."""
+    style = pp.get("style") or {}
+    out = []
+    for r in (pp.get("objective"), style.get("price"), style.get("talk")):
+        if r and r not in out:
+            out.append(r)
+    return out + [f"Pays alone up to {pp.get('limit_coins')} SI coins"]
+
+
 def clean_passport(raw) -> dict:
+    pp = _known_passport(raw)
+    if pp["objective"] in OBJECTIVE_PRICE:
+        pp["style"]["price"] = OBJECTIVE_PRICE[pp["objective"]]
+    return pp
+
+
+def _known_passport(raw) -> dict:
     """Keeps only known values: the passport is stored and shown to every viewer of the run."""
     raw = raw if isinstance(raw, dict) else {}
     pick = lambda v, ok, d: v if isinstance(v, str) and v in ok else d
@@ -221,11 +242,10 @@ def build_passport(given: dict, name: str, box, shops: list, area: str) -> tuple
 async def write_mandate(pp: dict, meter: SpendMeter) -> None:
     m = await ask_json("Distil this person's agent passport into the standing mandate their one personal shopping agent works to. "
                        f"mandate: one sentence, second person ('You buy for {pp['name']}...'), under 30 words, from their objective, "
-                       "persona and style. Name the person; never use he, she, his or her. in_short: three to four rules of 2-5 words "
-                       "each that the agent will hold to.",
-                       json.dumps({k: v for k, v in pp.items() if k not in ("home", "want", "must", "breakers")}),
+                       "persona and style, and nothing the passport does not say. Name the person; never use he, she, his or her.",
+                       json.dumps({k: v for k, v in pp.items() if k not in ("home", "want", "must", "breakers", "loves")}),
                        MANDATE, model=BUYER_MODEL, meter=meter, cap=RUN_CAP_USD, max_tokens=400)
-    pp["mandate"], pp["rules"] = no_pronoun(m["mandate"], pp["name"]), [no_pronoun(r, pp["name"]) for r in m["in_short"]]
+    pp["mandate"], pp["rules"] = no_pronoun(m["mandate"], pp["name"]), code_rules(pp)   # the sentence is the agent's; the rules are the person's settings
 
 
 
@@ -530,5 +550,4 @@ DECIDE = {"type": "object", "additionalProperties": False,
                                                        "missing must-have", "deal-breaker", "price", "no table",
                                                        "couldn't negotiate", "too slow", "tone", "missing information",
                                                        "rated lower", "a better match won"]}}}}}}
-MANDATE = {"type": "object", "additionalProperties": False, "required": ["mandate", "in_short"],
-           "properties": {"mandate": {"type": "string"}, "in_short": {"type": "array", "items": {"type": "string"}}}}
+MANDATE = {"type": "object", "additionalProperties": False, "required": ["mandate"], "properties": {"mandate": {"type": "string"}}}

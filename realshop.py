@@ -337,7 +337,7 @@ async def _food(http, ask, pp) -> dict:
     turns.append(_turn(t, f"Where can I get {ask['dish']} near {nm}?", _txt(t["text"].split("To order in your AI")[0], 500) or "Nothing found."))
     best, how, out = pick_dish(results, ask, journey.style_of(pp, "price"))
     res = {"agent": {**a}, "card": card, "turns": turns, "how": how,
-           "ruled_out": [{"name": f"{_txt(o['item'].get('name'), 40)} · {_txt(o['shop'].get('name'), 40)}", "why": o["why_not"]} for o in out][:8]}
+           "ruled_out": [{"name": f"{ask['dish'].capitalize()}: {_txt(o['item'].get('name'), 40)} · {_txt(o['shop'].get('name'), 40)}", "why": o["why_not"]} for o in out][:8]}
     if not best:
         return res
     s = best["shop"]

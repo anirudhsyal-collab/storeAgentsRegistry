@@ -434,3 +434,18 @@
 8. Food keeps a delivering shop that matched by name; its price reads "on its menu". 132 tests pass.
 9. Production: Restaurants and Business services failed (card not loaded / ConnectError) because pinning took an IPv6 address first and Vercel has no IPv6 route out. Pinning now prefers IPv4 (guard test). 133 pass.
 10. Dish Directory blocks requests from our host (card and messages come back empty on Vercel, fine elsewhere). No fallback that shows an empty conversation; Restaurants says plainly why it cannot reach it.
+
+## 2026-12-01 — The own-agent journey, fixed at the root (15 issues from his walk and Tarun's log)
+
+1. Evidence: Tarun's last run was labelled "Kloof, South Africa"; its box (1.28, 103.84) and its winner were in Singapore. Drawing a box never renamed the place.
+2. One place: name and box are set, kept and restored together (`setPlace`); a drawn or tapped box names itself; Send never renames from typed words.
+3. Server names every run from its box (`name_box`, one free reverse lookup); the typed name is ignored.
+4. Search: an exact country or city leads, then places near the map (or inside the picked country), then the world. A tap on the map moves the box. Map ground lighter, names brighter.
+5. Own journey: the guided run's bar, Play/Next and arrow keys are off in setup and Where & what; steps 3 to 7 are dimmed until your own run exists; header says whose run it is, never "prototype".
+6. Settings agree: "What it's for" and "On price" are linked in page and server (`OBJECTIVE_PRICE`), with a line and Undo.
+7. Rules are the person's settings (`code_rules`); the model writes only the brief sentence, without unrelated loves.
+8. Back and reload keep own mode and the setup step; "Create your agent" resumes where you were.
+9. Nothing fit: "Your agent came back to you" with counts and one-tap changes (any cuisine, raise budget, another area). Coins shown with USD and the local currency.
+10. Real-agent categories: the right pane shows who the agent is, where it sells and why; answers are stamped with their time; the last answer stays when you come back. The hotel demo no longer shows under your own dinner run.
+11. Removed: the model-written rules field (`in_short`). 136 tests pass.
+12. Proof: local walks at 1440 and 402 (`own.js`, `own2.js`, `own4.js`), plus one real local dinner run in Connaught Place (free test model): area named by the server, 0 fit, came-back card shown, rules from settings.

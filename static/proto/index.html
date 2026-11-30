@@ -21,6 +21,7 @@
   .steps{display:flex;gap:2px;align-items:center;flex:1;min-width:0;justify-content:center;overflow-x:auto;scrollbar-width:none}
   .st{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;color:var(--ink-3);font-size:13px;white-space:nowrap}
   .st:hover{color:var(--ink-2)}
+  .st.off{opacity:.36;cursor:not-allowed}
   .st i{font:500 10px var(--mono);width:21px;height:21px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-style:normal}
   .st.done{color:var(--ink-2)} .st.done i{border-color:var(--green);color:var(--green)}
   .st[aria-current="true"]{background:var(--blue-tint);color:var(--ink)} .st[aria-current="true"] i{background:var(--accent);color:#07090f;border-color:var(--accent)}
@@ -221,9 +222,8 @@
   .pin.drop{background:var(--ink-3);box-shadow:none;opacity:.45} .pin.pass{background:var(--green);box-shadow:0 0 12px rgba(82,201,143,.6)}
   .pin.win{background:var(--green);width:18px;height:18px;box-shadow:0 0 0 6px rgba(82,201,143,.25),0 0 26px rgba(82,201,143,.8)}
   .leaflet-container{background:#070a14;font-family:var(--sans)}
-  .tl-base{filter:grayscale(1) brightness(.52) contrast(1.45) sepia(.55) hue-rotate(188deg) saturate(2.4)}
-  .tl-ref{filter:grayscale(1) brightness(1.05) sepia(.35) hue-rotate(190deg) saturate(1.6);opacity:.8}
-  #mapPane::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;background:radial-gradient(120% 90% at 55% 50%,transparent 55%,rgba(4,6,12,.7))}
+  .tl-base{filter:grayscale(1) brightness(.95) contrast(1.25) sepia(.5) hue-rotate(188deg) saturate(2.2)}
+  .tl-ref{filter:grayscale(1) brightness(3.1) contrast(1.15);opacity:1}  #mapPane::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;background:radial-gradient(120% 90% at 55% 50%,transparent 55%,rgba(4,6,12,.7))}
   .leaflet-tooltip{background:var(--surface);color:var(--ink);border:1px solid var(--line-2);font:500 12px var(--sans);box-shadow:none}
   .leaflet-control-attribution{background:transparent!important;color:var(--ink-3)!important;font-size:9.5px;opacity:.6} .leaflet-control-attribution a{color:var(--ink-2)!important}
   .boxsel{position:absolute;border:1.5px dashed var(--accent);background:rgba(142,166,255,.08);z-index:460;pointer-events:none}
@@ -474,7 +474,7 @@
   <header class="top">
     <button class="brand" data-go="0" aria-label="Back to the start"><span class="long">AGENT PROTOCOL OPTIMIZATION</span><span class="short">APO</span></button>
     <nav class="steps" id="steps"></nav>
-    <div class="who"><span class="tag">PROTOTYPE · REAL DATA</span><span id="who"></span><button class="signout" id="signout">Sign out</button></div>
+    <div class="who"><span class="tag" id="runTag">Guided run · real data</span><span id="who"></span><button class="signout" id="signout">Sign out</button></div>
   </header>
   <main class="stage">
     <aside class="side" id="side"></aside>
@@ -526,6 +526,8 @@
   const NAME_COMMON = new Set(["vegan", "vegetarian", "bar", "pub", "cafe", "coffee", "tea", "juice", "brunch", "breakfast", "fusion", "asian", "european", "continental", "american", "noodle"]);
   const coins = (local) => RATE ? Math.round(local / RATE) : Math.round(local);
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
+  const moneyC = (n) => n == null ? "—" : RATE ? `${money(n)} · ${coins(n).toLocaleString("en-SG")} SI coins` : money(n);
+  const coinLine = () => `1 SI coin is about USD 1${RATE && CUR !== "USD" ? `, about ${CUR} ${RATE >= 10 ? Math.round(RATE) : RATE}` : ""}.`;
   const OWNER = cap(P.name), VIEWER = cap((me.name || "").split(" ")[0]) || OWNER;
   const IS_OWNER = VIEWER.toLowerCase() === OWNER.toLowerCase();
   if (me.name && /[?&]signin_error=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash);
@@ -543,7 +545,7 @@
   $("#who").textContent = me.name ? cap(me.name) : "";
   if (!me.name) $("#signout").remove();
   else document.addEventListener("click", async (e) => { const b = e.target.closest("#signout, [data-signout]"); if (!b) return; b.textContent = "Signing out…"; await fetch("/api/logout", { method: "POST" }).catch(() => {}); location.replace("/"); });
-  if (LIVE) { const tg = $(".who .tag"); tg.innerHTML = `Live · <a href="/proto">see the saved run</a>`; tg.title = `Your live run in ${scan.area}`; }
+  if (LIVE) { const tg = $(".who .tag"); tg.innerHTML = `Your live run · <a href="/proto">see the guided run</a>`; tg.title = `Your live run in ${scan.area}`; }
 
   /* ============ your agent: one state, drawn everywhere ============ */
   const PERSONAS = {
@@ -590,8 +592,20 @@
   if (PLAN.shop.stays.checkin < new Date(Date.now() + 864e5).toISOString().slice(0, 10)) PLAN.shop.stays.checkin = new Date(Date.now() + 100 * 864e5).toISOString().slice(0, 10);
   if (PLAN.shop.hotels.checkin < new Date(Date.now() + 864e5).toISOString().slice(0, 10)) PLAN.shop.hotels.checkin = day60;
   PLAN.fly = { from: null, to: null, day: "Friday", travellers: 1, budget: 600, limit: 800, breakers: ["non-refundable", "overnight layover"], ...(PLAN.fly || {}) };
-  const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN })); } catch {} };
+  const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN, sstep })); } catch {} };
+  const keptStep = () => { try { return Math.max(0, Math.min(5, +(JSON.parse(localStorage.getItem("am.me") || "{}").sstep) || 0)); } catch { return 0; } };
   let mine = false;  // true once the person starts setting up their own agent after the guided run
+  let sstep = 0, personaNote = null;
+  const setMine = (v) => { mine = v; try { v ? sessionStorage.setItem("am.mine", "1") : sessionStorage.removeItem("am.mine"); } catch {} };
+  try { if (!LIVE && WALKED && sessionStorage.getItem("am.mine") === "1") { mine = true; sstep = Math.max(0, Math.min(5, +(kept?.sstep) || 0)); } } catch {}
+  let liveOn = false;
+  // your own agent has no run to show until you send it: the guided run's later steps are not yours
+  const notYet = (n) => mine && !LIVE && !liveOn && n >= 3;
+  const OBJ_PRICE = { "Best price": "Cheapest", "Best quality": "Best quality" };   // the same link the server holds
+  const agree = () => { if (OBJ_PRICE[ME.objective]) ME.style.price = OBJ_PRICE[ME.objective]; };
+  let linkNote = null;
+  const linkLine = () => linkNote ? `<p class="quiet" style="margin-top:14px">${esc(linkNote.text)}<button class="linkb" data-undo-link>Undo</button></p>` : "";
+  if (kept?.me) agree();
   const edited = () => { if (mine) return true; const { wallet, breakers, ...rest } = ME;
     return JSON.stringify(rest) !== JSON.stringify(saved) || JSON.stringify(breakers) !== JSON.stringify(P.breakers || ["cash only", "full prepayment"]); };
   const mandate = () => {
@@ -629,7 +643,7 @@
   addEventListener("resize", () => { clearTimeout(fitBar.t); fitBar.t = setTimeout(fitBar, 80); });
   function steps() {
     requestAnimationFrame(fitBar);
-    $("#steps").innerHTML = SCENES.slice(1).map(([t], i) => `<button class="st ${i + 1 < cur ? "done" : ""}" data-go="${i + 1}" aria-current="${i + 1 === cur}"><i>${i + 1 < cur ? "✓" : String(i + 1).padStart(2, "0")}</i><span class="lg">${t}</span><span class="sh">${SHORT[i]}</span></button>`).join("");
+    $("#steps").innerHTML = SCENES.slice(1).map(([t], i) => `<button class="st ${i + 1 < cur ? "done" : ""}${notYet(i + 1) ? " off" : ""}" data-go="${i + 1}" aria-current="${i + 1 === cur}"${notYet(i + 1) ? ' title="Shows your agent\'s own run, after you send it"' : ""}><i>${i + 1 < cur ? "✓" : String(i + 1).padStart(2, "0")}</i><span class="lg">${t}</span><span class="sh">${SHORT[i]}</span></button>`).join("");
   }
   const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function countUp(root) {  // hero numbers count up on first view; the words around them stay put
@@ -650,6 +664,8 @@
     if (auto) stop(); popping = true; try { go(n); } finally { popping = false; } });
   function go(n) {
     if (n < 0 || n >= SCENES.length) return Promise.resolve();
+    if (notYet(n)) { hint(`<b>Your agent hasn't run yet.</b> Pick where and what, then send it. Its own run shows here.`); if (cur === 1 || cur === 2) return Promise.resolve(); n = 2; }
+    if (!LIVE && $("#runTag")) $("#runTag").textContent = mine ? "Your agent · real data" : "Guided run · real data";
     if (!popping && location.hash !== `#${n}`) history[auto || (!n && !location.hash) ? "replaceState" : "pushState"](null, "", location.pathname + location.search + `#${n}`);
     cur = n; $(".stage").dataset.scene = n; reached = Math.max(reached, n); steps(); closeDrawer(); showPlayer(); seenScenes.add(n);
     if (n === SCENES.length - 1 && SCENES.every((_, i) => i === 0 || seenScenes.has(i))) markWalked();
@@ -683,17 +699,17 @@
   const jump = (n) => auto ? play(n) : go(n);
   const seenScenes = new Set();
   function showPlayer() { const last = cur === SCENES.length - 1;  // the last scene's one action is "Back to the start"
-    $("#player").classList.toggle("on", cur > 0); $("#pPlay").textContent = auto ? "Pause" : "Play";
+    $("#player").classList.toggle("on", cur > 0 && !(mine && !auto && cur <= 2)); $("#pPlay").textContent = auto ? "Pause" : "Play";  // your own setup has its own buttons
     $("#pNext").hidden = last; $("#pPlay").hidden = (last && !auto) || (mine && !LIVE && !auto);  // setting up your own agent: Play would replay someone else's run
     $("#pStep").textContent = innerWidth < 900 ? `${cur}/${SCENES.length - 1}` : `${cur} of ${SCENES.length - 1} · ${SCENES[cur][0]}`; $("#pBar").style.width = (cur / (SCENES.length - 1) * 100) + "%"; }
   $("#pPlay").onclick = () => auto ? stop() : play(cur >= SCENES.length - 1 ? 1 : cur);
   $("#pBack").onclick = () => jump(cur - 1 < 1 ? 1 : cur - 1);
   $("#pNext").onclick = () => jump(Math.min(cur + 1, SCENES.length - 1));
-  document.addEventListener("click", (e) => { if (e.target.closest("[data-setup]")) { stop(); markWalked(); if (!IS_OWNER && !kept?.me) ME.loves = {}; mine = true; sstep = 0; personaNote = null; return go(1); }
-    if (e.target.closest("[data-play]")) { played.clear(); flown = false; speed = 1; sstep = 0; return play(1); }  // a replay plays live again, never pre-finished
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-setup]")) { stop(); markWalked(); if (!IS_OWNER && !kept?.me) ME.loves = {}; if (!mine) sstep = keptStep(); setMine(true); personaNote = null; agree(); return go(1); }   // you come back to where you were
+    if (e.target.closest("[data-play]")) { setMine(false); played.clear(); flown = false; speed = 1; sstep = 0; return play(1); }  // a replay plays live again, never pre-finished
     const g = e.target.closest("[data-go]"); if (!g) return; const n = +g.dataset.go; n === 0 ? (stop(), go(0)) : jump(n); });
   document.addEventListener("keydown", (e) => { if (e.target.closest("input")) return;
-    if (e.key === "Escape") closeDrawer(); if (e.key === "ArrowRight") jump(Math.min(cur + 1, SCENES.length - 1)); if (e.key === "ArrowLeft") jump(Math.max(cur - 1, 0));
+    if (e.key === "Escape") closeDrawer(); if (mine && !auto && cur <= 2) return; if (e.key === "ArrowRight") jump(Math.min(cur + 1, SCENES.length - 1)); if (e.key === "ArrowLeft") jump(Math.max(cur - 1, 0));
     if (e.key === " " && cur > 0) { e.preventDefault(); $("#pPlay").click(); } });
   const PHONE = () => matchMedia("(max-width:900px)").matches;
   function fold(root) {  // on a phone, long words show their first lines and a Show more
@@ -741,7 +757,7 @@
       test: (s) => CUIS(s), fail: (s) => OTHERC(s) ? `${s.type}, another cuisine` : "cuisine not stated", kind: (s) => OTHERC(s) ? "fit" : "missing" },
     VEG && { k: "veg", q: "Does it say it serves vegetarian food?", why: `${LIVE || IS_OWNER ? "You're" : `${esc(OWNER)} is`} vegetarian, so this is a must-have. <b>Unconfirmed means no:</b> your agent won't guess on your behalf.`,
       test: (s) => s.vegetarian === true, fail: (s) => s.vegetarian === false ? "says no vegetarian food" : "vegetarian not stated", kind: (s) => s.vegetarian === false ? "fit" : "missing" },
-    { k: "price", q: `Does it show a price within ${money(P.budget)} ${FORP}?`, why: `Your budget is ${money(P.budget)} ${FORP}. <b>No published price range means the budget can't be checked.</b>`,
+    { k: "price", q: `Does it show a price within ${money(P.budget)} ${FORP}?`, why: `Your budget is ${moneyC(P.budget)} ${FORP}. ${coinLine()} <b>No published price range means the budget can't be checked.</b>`,
       test: (s) => s.price_for_party != null && s.price_for_party <= P.budget, fail: (s) => s.price_for_party == null ? "no price range" : `from ${money(s.price_for_party)} ${FORP}`, kind: (s) => s.price_for_party == null ? "missing" : "fit" },
     { k: "dist", q: `Is it inside the area picked, within ${P.radius_km} km of its centre?`, why: `Dinner stays inside the neighbourhood that was picked.`,
       test: (s) => s.distance_km <= P.radius_km, fail: (s) => `${s.distance_km} km away`, kind: () => "fit" },
@@ -860,7 +876,6 @@
 
   /* ============ 1 your agent: guided, one step at a time ============ */
   const SETUP = ["Who you are", "What you love", "How you shop", "What it's for", "Money and reach"];
-  let sstep = 0, personaNote = null;
   SIDES[1] = () => side(`${idCard(true)}${story(IS_OWNER || mine ? "01 · Your agent" : `01 · ${esc(OWNER)}'s agent`,
       mine ? `Make it <em>yours</em>` : IS_OWNER ? `The agent that <em>ran</em>` : `${esc(OWNER)}'s <em>passport</em>`,
       mine ? `Its passport. It shops only inside these lines.` : `Fixed for this run. It shopped only inside these lines.`,
@@ -874,9 +889,9 @@
       () => `<h2>What do you <em>love</em>?</h2><p class="why">Your agent leads with these when it searches, and drops places that can't confirm them.</p>
         ${Object.entries(LOVES).map(([d, xs]) => `<div class="dom"><span class="mono">${d}</span>${xs.map((x) => `<button class="pick" data-love="${d}|${esc(x)}" aria-pressed="${(ME.loves[d] || []).includes(x)}">${esc(x)}</button>`).join("")}</div>`).join("")}`,
       () => `<h2>How do you <em>shop</em>?</h2><p class="why">This is how your agent talks and decides for you: how hard it pushes, how fast it settles.</p>
-        ${Object.entries(STYLE).map(([k, xs]) => `<div class="seg"><span>${STYLE_L[k]}${k === "new" ? `<i class="soont" title="Your agent has no history yet">Soon</i>` : ""}</span><div>${xs.map((x) => `<button class="pick" data-style="${k}|${esc(x)}" aria-pressed="${ME.style[k] === x}">${esc(x)}</button>`).join("")}</div></div>`).join("")}`,
+        ${Object.entries(STYLE).map(([k, xs]) => `<div class="seg"><span>${STYLE_L[k]}${k === "new" ? `<i class="soont" title="Your agent has no history yet">Soon</i>` : ""}</span><div>${xs.map((x) => `<button class="pick" data-style="${k}|${esc(x)}" aria-pressed="${ME.style[k] === x}">${esc(x)}</button>`).join("")}</div></div>`).join("")}${linkLine()}`,
       () => `<h2>What is it <em>for</em>?</h2><p class="why">The one thing it optimises when two options are close.</p>
-        <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.entries(OBJ).map(([k, v]) => `<button class="tile" data-obj="${esc(k)}" aria-pressed="${ME.objective === k}"><b>${esc(k)}</b><span>${esc(v)}</span></button>`).join("")}</div>`,
+        <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.entries(OBJ).map(([k, v]) => `<button class="tile" data-obj="${esc(k)}" aria-pressed="${ME.objective === k}"><b>${esc(k)}</b><span>${esc(v)}</span></button>`).join("")}</div>${linkLine()}`,
       () => `<h2>Money and <em>reach</em></h2><p class="why">Your agent pays from this wallet. Above the limit, it asks you first.</p>
         <div class="money"><div class="box"><div class="mono">Wallet · demo money</div><b class="big">${ME.wallet.toLocaleString()}</b><span class="quiet">SI coins · 1 coin is about 1 USD · nothing real moves</span>
           <div class="cta" style="margin-top:12px"><button class="btn ghost sm" id="addCoins">Add 500 SI coins</button></div></div>
@@ -914,12 +929,17 @@
       ME.persona = b.dataset.persona; const d = PERSONAS[ME.persona]; ME.objective = d.objective; ME.style = { ...d.style }; }
     else if (b.hasAttribute("data-undo-persona")) { Object.assign(ME, personaNote); personaNote = null; }
     else if (b.dataset.love) { const [d, x] = b.dataset.love.split("|"); const a = ME.loves[d] = ME.loves[d] || []; a.includes(x) ? a.splice(a.indexOf(x), 1) : a.push(x); if (!a.length) delete ME.loves[d]; }
-    else if (b.dataset.style) { const [k, x] = b.dataset.style.split("|"); ME.style[k] = x; }
-    else if (b.dataset.obj) ME.objective = b.dataset.obj;
+    else if (b.dataset.style) { const [k, x] = b.dataset.style.split("|"), was = { objective: ME.objective, price: ME.style.price }; ME.style[k] = x; linkNote = null;
+      if (k === "price" && OBJ_PRICE[ME.objective] && OBJ_PRICE[ME.objective] !== x) {   // a price style that fights what it's for moves what it's for
+        ME.objective = x === "Cheapest" ? "Best price" : x === "Best quality" ? "Best quality" : "Save my time";
+        linkNote = { was, text: `Also set what it's for to ${ME.objective}, so the two agree. ` }; } }
+    else if (b.dataset.obj) { const x = b.dataset.obj, was = { objective: ME.objective, price: ME.style.price }; ME.objective = x; linkNote = null;
+      if (OBJ_PRICE[x] && ME.style.price !== OBJ_PRICE[x]) { ME.style.price = OBJ_PRICE[x]; linkNote = { was, text: `Also set On price to ${OBJ_PRICE[x]}, so its style matches what it's for. ` }; } }
+    else if (b.hasAttribute("data-undo-link")) { if (linkNote) { ME.objective = linkNote.was.objective; ME.style.price = linkNote.was.price; } linkNote = null; }
     else if (b.dataset.contact) ME.contact = b.dataset.contact;
     else if (b.dataset.breaker) { const x = b.dataset.breaker; ME.breakers = ME.breakers.includes(x) ? ME.breakers.filter((y) => y !== x) : [...ME.breakers, x]; }
     else if (b.id === "addCoins") ME.wallet += 500;
-    else if (b.id === "snext") { if (auto) return; sstep++; personaNote = null;
+    else if (b.id === "snext") { if (auto) return; sstep++; personaNote = null; linkNote = null;
       if (sstep === SETUP.length) fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "agent", persona: ME.persona }) }).catch(() => {}); }  // while playing, the run advances itself
     else if (b.dataset.edit) sstep = +b.dataset.edit;
     else return;
@@ -933,8 +953,7 @@
   const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
   // the base map is tinted into the page's navy in CSS (.tl-base); labels stay crisp on their own layer
   L.tileLayer(esri + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors", maxNativeZoom: 16, maxZoom: 18, className: "tl-base" }).addTo(map);
-  L.tileLayer(esri + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 16, maxZoom: 18, pane: "overlayPane", className: "tl-ref" }).addTo(map);
-  const [s0, w0, n0, e0] = scan.box, BOX = [[s0, w0], [n0, e0]];
+  L.tileLayer(esri + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 16, maxZoom: 18, pane: "overlayPane", className: "tl-ref" }).addTo(map);  const [s0, w0, n0, e0] = scan.box, BOX = [[s0, w0], [n0, e0]];
   // everything outside the box sits in shadow, so the eye lands on where the agent works
   const WORLD = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
   const ring = (b) => [[b.getSouth(), b.getWest()], [b.getNorth(), b.getWest()], [b.getNorth(), b.getEast()], [b.getSouth(), b.getEast()]];
@@ -957,23 +976,52 @@
     Object.assign(sel.style, { left: Math.min(x, startPt[0]) + "px", top: Math.min(y, startPt[1]) + "px", width: Math.abs(x - startPt[0]) + "px", height: Math.abs(y - startPt[1]) + "px" }); });
   $("#map").addEventListener("pointerup", (e) => { if (!startPt) return; const bb = L.latLngBounds(map.containerPointToLatLng(startPt), map.containerPointToLatLng(mp(e)));
     sel.remove(); startPt = null; drawing = false; map.dragging.enable(); $("#drawBtn").textContent = "Draw a box";
-    if (bb.getNorth() - bb.getSouth() < .002) return;
-    setBox(bb); });
+    drewAt = Date.now(); if (bb.getNorth() - bb.getSouth() < .002) return;
+    moveBox(bb); });
+  let drewAt = 0;
+  map.on("click", (e) => {   // tap a sector: the box moves there, same size, and names itself
+    if (cur !== 2 || drawing || Date.now() - drewAt < 500 || auto || !WALKED || liveOn || FLYING() || SHOPPING()) return;
+    const b = boxLayer.getBounds(), dy = Math.min(.012, Math.max(.004, (b.getNorth() - b.getSouth()) / 2)), dx = Math.min(.014, Math.max(.0045, (b.getEast() - b.getWest()) / 2));
+    if (!mine) setMine(true);
+    moveBox(L.latLngBounds([e.latlng.lat - dy, e.latlng.lng - dx], [e.latlng.lat + dy, e.latlng.lng + dx])); });
   const boxNote = () => { const b = boxLayer.getBounds(), big = b.getNorth() - b.getSouth() > .06 || b.getEast() - b.getWest() > .06;
     $("#mapnote").innerHTML = big ? `<span class="livebad">This box is too big. Draw one of a few streets, up to about 6 km across.</span>` : `Your agent will scan this box · ${esc(PLAN.area)}`; return !big; };
   const boxLbl = L.tooltip({ permanent: true, direction: "top", className: "boxlbl", offset: [0, -4] });
   const labelBox = (text) => { const b = boxLayer.getBounds(); boxLbl.setLatLng([b.getNorth(), (b.getWest() + b.getEast()) / 2]).setContent(text); if (!map.hasLayer(boxLbl)) boxLbl.addTo(map); };
+  // one place: the name and the box are set together, kept together and restored together. Nothing else names a place.
+  const boxArr = () => { const b = boxLayer.getBounds(); return [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()]; };
+  function setPlace(bb, name, cc) { setBox(bb); PLAN.area = name; PLAN.cc = cc || ""; PLAN.place = { name, box: boxArr(), cc: PLAN.cc }; keep();
+    const q = $("#placeQ"); if (q && document.activeElement !== q) q.value = name;
+    if (cur === 2 && boxNote()) $("#mapnote").textContent = `${name} · tap the map to move the box`; }
+  let nameN = 0;
+  async function moveBox(bb) {   // a drawn or tapped box names itself from where it is
+    const n = ++nameN, c = bb.getCenter(); setPlace(bb, "The area you picked", "");
+    try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&lat=${c.lat.toFixed(5)}&lon=${c.lng.toFixed(5)}`, { headers: { "Accept-Language": "en" } });
+      const h = await r.json(); if (n === nameN && h?.address) { setPlace(bb, placeName({ address: h.address, name: "" }) || "The area you picked", (h.address.country_code || "").toUpperCase()); if (cur === 2) SIDES[2](); } } catch {}
+  }
   const setBox = (bb) => { boxLayer.setBounds(bb); shade.setLatLngs([WORLD, ring(boxLayer.getBounds())]); boxNote(); if (cur === 2) labelBox("Your agent scans this box next"); };
-  // search as you type: up to five places anywhere; a country or state asks for an area inside it
+  { const kp = PLAN.place, okBox = kp && Array.isArray(kp.box) && kp.box.length === 4 && kp.box.every(Number.isFinite) && kp.box[0] < kp.box[2] && kp.box[1] < kp.box[3];
+    if (!LIVE && okBox && kp.name) { setBox(L.latLngBounds([kp.box[0], kp.box[1]], [kp.box[2], kp.box[3]])); PLAN.area = kp.name; PLAN.cc = kp.cc || ""; }
+    else { PLAN.area = scan.area; PLAN.cc = ""; PLAN.place = { name: scan.area, box: boxArr(), cc: "" }; } }
+  // search as you type: up to five places, nearest the map first; a country or state narrows the search to itself
   const BIG = new Set(["country", "state", "region", "province", "continent"]);
   let suggT, suggN = 0, SUGG = [];
   const placeName = (h) => { const a = h.address || {}; const local = h.name || a.suburb || a.neighbourhood || "";   // the place as typed, then its city and country, no repeats
     const city = a.city || a.town || a.village || a.county || a.state || ""; return [...new Set([local, city, a.country].filter(Boolean))].join(", "); };
+  // local first: a picked country limits the search to it; otherwise places near what the map shows rank first
+  const nearby = () => { if (SCOPE) return `&countrycodes=${SCOPE.cc}`; if (cur !== 2 || map.getZoom() < 8) return "";
+    const c = map.getCenter(), d = .45;   // about 50 km around what the map shows: only places inside it
+    return `&bounded=1&viewbox=${(c.lng - d).toFixed(3)},${(c.lat + d).toFixed(3)},${(c.lng + d).toFixed(3)},${(c.lat - d).toFixed(3)}`; };
+  let SCOPE = null;
   async function suggest(q) {
     const box = $("#sugg"); if (!box) return; if (q.length < 3) { box.hidden = true; return; }
     const n = ++suggN;
-    try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": "en" } });
-      const hits = await r.json(); if (n !== suggN) return; SUGG = hits;
+    try { const ask = async (extra) => (await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(q)}${extra}`, { headers: { "Accept-Language": "en" } })).json();
+      // a country or city typed by its own name leads; then places near the map (or inside the picked country); then the rest of the world
+      const near = nearby(), [local, world] = await Promise.all([near ? ask(near) : [], ask("")]), same = (h) => (h.name || "").toLowerCase() === q.toLowerCase();
+      const named = world.filter((h) => same(h) && (BIG.has(h.addresstype) || ["city", "town", "municipality"].includes(h.addresstype)));
+      const seen = new Set(), hits = [...named, ...local, ...world].filter((h) => !seen.has(h.place_id) && seen.add(h.place_id)).slice(0, 5);
+      if (n !== suggN) return; SUGG = hits;
       box.innerHTML = hits.length ? hits.map((h, i) => `<button data-sugg="${i}">${esc(placeName(h))}<small>${esc(BIG.has(h.addresstype) ? `A whole ${h.addresstype}: pick an area inside it` : h.display_name.split(",").slice(0, 4).join(","))}</small></button>`).join("")
         : `<p>No place found. Try an area and city.</p>`; box.hidden = false;
     } catch { box.innerHTML = `<p>Search isn't answering. Drag a box on the map instead.</p>`; box.hidden = false; }
@@ -983,20 +1031,21 @@
     if (!e.target.closest(".placebox")) { const s = $("#sugg"); if (s) s.hidden = true; } });
   function pickPlace(hit) {
     const s = $("#sugg"); if (s) s.hidden = true;
-    if (BIG.has(hit.addresstype)) { const q = $("#placeQ"); q.value = ""; q.placeholder = `An area in ${hit.name}: e.g. a neighbourhood and city`; q.focus();
+    if (BIG.has(hit.addresstype)) { const q = $("#placeQ"), cc = (hit.address?.country_code || "").toLowerCase(); SCOPE = hit.addresstype === "country" && cc ? { cc, name: hit.name } : null;
+      q.value = ""; q.placeholder = `Now an area in ${hit.name}: a neighbourhood, a street, a mall`; q.focus();
       map.flyToBounds(L.latLngBounds([+hit.boundingbox[0], +hit.boundingbox[2]], [+hit.boundingbox[1], +hit.boundingbox[3]]), { duration: 1.6 });
-      $("#mapnote").textContent = `${hit.name} · pick an area inside it, or drag a box`; return; }
+      $("#mapnote").textContent = `${hit.name} · type an area inside it, or zoom in and tap the map`; return; }
     const c = [+hit.lat, +hit.lon], d = .0055, bb = L.latLngBounds([c[0] - d, c[1] - d * 1.1], [c[0] + d, c[1] + d * 1.1]);
-    PLAN.area = placeName(hit); PLAN.cc = (hit.address?.country_code || "").toUpperCase(); keep();
-    map.flyToBounds(bb, { padding: [60, 60], duration: 2 }); setBox(bb); SIDES[2]();
-    $("#mapnote").textContent = `${PLAN.area} · prices in the local currency`;
+    SCOPE = null; if (!mine && WALKED && !auto) setMine(true);
+    setPlace(bb, placeName(hit), (hit.address?.country_code || "").toUpperCase());
+    map.flyToBounds(bb, { padding: [60, 60], duration: 2 }); SIDES[2]();
   }
-  async function findPlace(q) {   // Enter: the best match, through the same path as a tap
+  async function findPlace(q, told) {   // Enter: the best match, through the same path as a tap
     $("#mapnote").textContent = `Finding ${q}…`;
     try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": "en" } });
       const [hit] = await r.json();
       if (!hit) { $("#mapnote").innerHTML = `<span class="livebad">Couldn't find ${esc(q)}. Try an area and city.</span>`; return; }
-      pickPlace(hit);
+      pickPlace(hit); if (told && !BIG.has(hit.addresstype)) hint(`<b>Moved the box to ${esc(PLAN.area)}.</b> Check it on the map, then send your agent.`);
     } catch { $("#mapnote").innerHTML = `<span class="livebad">The place search didn't answer. Drag a box on the map instead.</span>`; }
   }
 
@@ -1014,7 +1063,7 @@
         <span class="mono">When</span><div>${["Tonight", "Friday", "Saturday"].map((x) => `<button class="pick" data-plan="day|${x}" aria-pressed="${PLAN.day === x}">${x}</button>`).join("")}</div>
           <div class="times">${["7 pm", "8 pm", "9 pm"].map((x) => `<button class="pick" data-plan="time|${x}" aria-pressed="${PLAN.time === x}">${x}</button>`).join("")}</div>
         <span class="mono">How many</span><div>${[1, 2, 3, 4, 6, 8].map((n) => `<button class="pick" data-plan="party|${n}" aria-pressed="${PLAN.party === n}">${n === 1 ? "Just me" : n}</button>`).join("")}</div>
-        <span class="mono" id="budgetL">Budget ${forParty(PLAN.party)} · ${PLAN.budget} SI coins</span><input type="range" min="10" max="${Math.max(200, PLAN.party * 100)}" step="4" value="${PLAN.budget}" id="budget" aria-label="Budget ${forParty(PLAN.party)}"></div>
+        <span class="mono" id="budgetL">Budget ${forParty(PLAN.party)} · ${PLAN.budget} SI coins · about USD ${PLAN.budget}</span><input type="range" min="10" max="${Math.max(200, PLAN.party * 100)}" step="4" value="${PLAN.budget}" id="budget" aria-label="Budget ${forParty(PLAN.party)}"></div>
       <div class="readback">Your agent reads this as <b>restaurants</b> · <b>${PLAN.party === 1 ? "just you" : `party of ${PLAN.party}`}</b> · <b>${esc(PLAN.day)} ${esc(PLAN.time)}</b> · <b>${esc(cuisines())}</b> from what you love · up to <b id="budgetR">${PLAN.budget} SI coins ${forParty(PLAN.party)}</b>, paid in the local currency.
         <div class="chips">${vegMe() ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for ${PLAN.party} at ${esc(PLAN.time)}</span>${ME.breakers.map((m) => `<span class="chip bad">never ${esc(m)}</span>`).join("")}</div></div>
       <div class="cta"><button class="btn primary" id="goLive">Send my agent here</button></div>
@@ -1022,14 +1071,16 @@
       <div style="margin-top:22px">${idCard(false)}</div>`);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "placeQ" && e.target.value.trim()) findPlace(e.target.value.trim()); });
   document.addEventListener("input", (e) => { if (e.target.id === "budget") { PLAN.budget = +e.target.value; keep();
-    $("#budgetL").textContent = `Budget ${forParty(PLAN.party)} · ${PLAN.budget} SI coins`; $("#budgetR").textContent = `${PLAN.budget} SI coins ${forParty(PLAN.party)}`; } });
+    $("#budgetL").textContent = `Budget ${forParty(PLAN.party)} · ${PLAN.budget} SI coins · about USD ${PLAN.budget}`; $("#budgetR").textContent = `${PLAN.budget} SI coins ${forParty(PLAN.party)}`; } });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-plan]"); if (b) { const [k, v] = b.dataset.plan.split("|");
       if (k === "party") { const n = +v; PLAN.budget = Math.max(10, Math.min(1200, Math.round(PLAN.budget * n / PLAN.party / 4) * 4)); PLAN.party = n; }  // the budget follows the table size
       else PLAN[k] = v; keep(); SIDES[2](); }
-    if (e.target.closest("#goLive")) { const q = $("#placeQ")?.value.trim(); if (q && q !== PLAN.area) { PLAN.area = q; keep(); } liveRun(); } });
+    if (e.target.closest("#goLive")) { const q = $("#placeQ")?.value.trim(); if (q && q !== PLAN.area) return findPlace(q, true); liveRun(); } });
   PANES[2] = async () => {
-    flyMap(); if (FLYING() || SHOPPING()) return;
-    $("#mapnote").textContent = mine && !LIVE ? (PLAN.area && PLAN.area !== scan.area ? `${PLAN.area} · prices in the local currency` : `Search any area in the world, or drag a box`) : `${scan.area} · ${scan.country} · prices in ${CUR}`;
+    flyMap(); if (SHOPPING()) return SHOP?.cat === PLAN.cat && SHOP.result ? showShop() : shopIntro();   // your last answer stays; otherwise who it will talk to
+    if (cur === 2 && !$("#mapPane").classList.contains("on")) { $$(".pane").forEach((x) => x.classList.toggle("on", x.id === "mapPane")); $("#drawBtn").style.display = ""; map.invalidateSize(); }  // back from a real-agent category: the map returns
+    if (FLYING()) return;
+    $("#mapnote").textContent = mine && !LIVE ? `${PLAN.area} · tap the map to move the box, or search` : `${scan.area} · ${scan.country} · prices in ${CUR}`;
     setPins(() => played.has(3) ? "in" : "");
     labelBox(played.has(3) ? `Scanned · ${shops.length} restaurants read` : "Your agent scans this box next · restaurants appear in the scan");
     map.invalidateSize(); const land = () => map.fitBounds(boxLayer.getBounds(), { padding: [40, 40], maxZoom: 16 });
@@ -1153,6 +1204,24 @@
   const FLOWS = [["shopify-qbo", "Shopify → QuickBooks"], ["shopify-katana", "Shopify → Katana"], ["shipstation-qbo", "ShipStation → QuickBooks"]];
   const CURS = { THB: "฿", GBP: "£", USD: "$", EUR: "€" }, cmoney = (n, c) => `${CURS[c] || esc(String(c || "")) + " "}${Math.round(+n).toLocaleString("en-US")}`;
   const SHOPPING = () => !!SHOP_CATS[PLAN.cat] && mine;
+  const SHOP_INFO = {
+    hotels: ["iQuota Hotels (iquota.io) is a booking service for independent hotels and holiday homes in Spain. Its agent answers any other agent, with no login.", "Zahara de los Atunes and Atlanterra, on Spain's Cádiz coast, plus its test hotel", "Yes, after your yes. For now only its test hotel books", "At the hotel. No card is sent"],
+    stays: ["Visit Keswick (visitkeswick.com) is the tourism site of Keswick, a town in England's Lake District. Its agent lists its members' cottages and inns with live prices.", "Keswick and the Lake District, England", "It takes a card on its own checkout; your agent opens its review page for you", "By card, on Visit Keswick"],
+    food: ["TripDeDee (tripdedee.com) is a Thai marketplace for local restaurants and shops, delivered by riders. It is the only food-delivery business we found whose agent answers other agents: that is why Food delivery is in Thailand.", "Old Town Bangkok, Samut Prakan and Phrae, in Thailand", "Ordering needs a TripDeDee sign-in, so your agent hands you the shop's order page", "Cash to the rider"],
+    restaurants: ["Dish Directory (dishdirectory.com) is a directory of restaurants and menus, mostly in US cities. Its agent lists; it doesn't rate or book.", "Mostly US cities", "No: it lists and links each restaurant", "Nothing to pay"],
+    products: ["Birinchi Shop (birinchishop.uz) is an online store in Uzbekistan. Its agent searches the catalogue and takes cash-on-delivery orders.", "Delivers across Uzbekistan", "Yes, cash on delivery. Real orders stay off for now", "Cash to the courier"],
+    perfume: ["10ML (10ml.com) and Scento (scento.com) are two online perfume shops. Their agents answer from their catalogues.", "Online", "No: they answer, and you buy on their site", "On the shop's own site"],
+    business: ["DataAutomation (dataautomation.com) is a US company that builds integrations and automation for businesses. Its agent lists 22 services and quotes live.", "Online, based in the United States", "Yes: an order form you accept, then a payment link. Your agent stops at the quote", "By payment link, after you accept"],
+  };
+  function shopIntro() {
+    const c = PLAN.cat, K = SHOP_CATS[c], [who, where, buy, pay] = SHOP_INFO[c];
+    $$(".pane").forEach((x) => x.classList.toggle("on", x.id === "flightPane")); $("#feed").classList.remove("on"); $("#drawBtn").style.display = "none";
+    $("#flightPane").innerHTML = `<div class="deal" id="shopIntro"><div class="eyebrow">Who your agent will talk to</div><h2 class="h2">${esc(K.agent)}: a <em>real</em> business agent</h2>
+      <p class="lede">${esc(who)}</p>
+      <div class="atwork" style="margin-top:8px">${[["Where it sells", where], ["Can your agent buy?", buy], ["How you'd pay", pay]].map(([k, v]) => `<div class="awr" style="grid-template-columns:150px 1fr"><span class="k">${k}</span><span class="e">${esc(v)}</span></div>`).join("")}</div>
+      <p class="quiet" style="margin-top:14px"><b>Why here?</b> Only a handful of businesses in the world run an agent that other agents can talk to today. Each category goes where its agent is, not where your dinner map is.</p>
+      <p class="quiet" style="margin-top:6px"><b>Live, not kept.</b> Your agent asks it fresh each time you send it, and shows every message with the time it took.</p></div>`;
+  }
   const uzs = (n) => `${Math.round(+n).toLocaleString("en-US")} UZS`;
   const PRODUCT_WORDS = [["soat", "Watches"], ["atir", "Perfume"], ["quloqchin", "Headphones"], ["sumka", "Bags"]], SCENTS = ["vanilla and tobacco", "oud", "fresh citrus", "rose"];
   function shopReads() {
@@ -1208,7 +1277,7 @@
     try { const r = await fetch(`/api/shop/${c}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...PLAN.shop[c], passport: { persona: ME.persona, loves: ME.loves, style: ME.style, objective: ME.objective, contact: ME.contact, limit_coins: ME.limit } }) });
       d = await r.json().catch(() => null); if (!r.ok) d = { ok: false, why: typeof d?.detail === "string" ? d.detail : "your agent couldn't start" }; }
     catch { d = { ok: false, why: "the connection dropped" }; }
-    if (SHOP?.cat !== c) return; SHOP.result = d; renderShop(); }
+    if (SHOP?.cat !== c) return; SHOP.result = d; SHOP.at = new Date(); renderShop(); }
   async function shopBook() {
     const p = SHOP?.result?.pick; if (!p?.rate_key || SHOP.booking) return; SHOP.booking = true; renderShop(); let b;
     try { const r = await fetch("/api/shop/hotels/book-test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rate_key: p.rate_key }) });
@@ -1222,12 +1291,12 @@
     d.turns.forEach((t, i) => rows.push(tTurn(i + 1, `${tSay(nm(t), "you", `<span class="q">Asks:</span> ${esc(t.ask)}`)}${t.raw_sent ? rawBox("Show the message your agent sent", t.raw_sent) : ""}
       ${tSay(nm(t), "them", `${esc(t.said)}${t.refused ? `<div class="chips"><span class="chip ok">refused: needs your yes</span></div>` : ""}${t.price_changed ? `<div class="chips"><span class="chip warn">price changed</span></div>` : ""}`)}${t.raw_got ? rawBox("Show its reply", t.raw_got) : ""}`)));
     return `<div class="htalk"><div class="eyebrow">Real agents · live</div><h2 class="h2">Every word between your agent and <em>${esc(d.agent.name)}</em></h2>${hearBtn()}
-      <p class="lede">Real messages, both ways, in ${(d.ms / 1000).toFixed(1)} s. Every answer below is the shop's own agent.</p>${rows.join("")}
+      <p class="lede">Asked live${SHOP?.at ? ` at ${SHOP.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : ""}: real messages, both ways, answered in ${(d.ms / 1000).toFixed(1)} s. Nothing is kept from an earlier run. Every answer below is the shop's own agent.</p>${rows.join("")}
       <div class="chips" style="margin-top:4px"><span class="chip ok">real conversation</span><span class="chip info">no login</span><span class="chip ${d.cat === "perfume" ? "warn" : "info"}">${esc(d.can_buy)}</span></div>
       <button class="btn ghost sm" data-markets style="margin-top:12px">See where agents meet: every marketplace, checked today</button></div>`;
   }
   function renderShop() {
-    if (!SHOP) return; const c = SHOP.cat, K = SHOP_CATS[c], d = SHOP.result, back = `<button class="btn ghost" data-go="2">Change what to buy</button>`;
+    if (!SHOP) return; const c = SHOP.cat, K = SHOP_CATS[c], d = SHOP.result, back = `<button class="btn ghost" data-shop-clear>Change what to buy</button>`;
     if (!d) { side(story(`02 · ${K.label} · live`, `Talking to <em>${esc(K.agent)}</em>`, `Your agent is reading its card and asking it now. Real messages, a few seconds.`, back));
       $("#flightPane").innerHTML = `<div class="deal">${stageL(`Your agent is talking to ${esc(K.agent)}'s agent…`)}</div>`; return; }
     if (!d.ok) { side(story(`02 · ${K.label}`, `It didn't <em>answer</em>`, `${esc(K.agent)}'s agent didn't answer: ${esc(d.why)}. Nothing here is made up.`, back));
@@ -1281,6 +1350,7 @@
     const st = e.target.closest("[data-shop-set]"); if (st) { if (locked()) return lockedHint(); const [k, v] = st.dataset.shopSet.split("|"), s = PLAN.shop[PLAN.cat];
       s[k] = ["nights", "adults"].includes(k) ? +v : k === "refundable_only" ? v === "1" : v; keep(); SIDES[2](); return; }
     const fl = e.target.closest("[data-shop-flow]"); if (fl) { const s = PLAN.shop.business, k = fl.dataset.shopFlow; s.flows = s.flows.includes(k) ? (s.flows.length > 1 ? s.flows.filter((x) => x !== k) : s.flows) : [...s.flows, k]; keep(); SIDES[2](); return; }
+    if (e.target.closest("[data-shop-clear]")) { SHOP = null; hearStop(); SIDES[2](); PANES[2](); return; }
     if (e.target.closest("#goShop")) return shopRun();
     if (e.target.closest("[data-shop-book]")) return shopBook(); });
   document.addEventListener("input", (e) => {
@@ -1342,7 +1412,7 @@
     if (e.target.id === "flyBudget") { PLAN.fly.budget = +e.target.value; PLAN.fly.budgetSet = true; keep(); const who = PLAN.fly.travellers === 1 ? "one" : `all ${PLAN.fly.travellers}`;
       $("#flyBudgetL").textContent = `Budget for ${who} · ${PLAN.fly.budget} SI coins`; $("#flyBudgetR").textContent = `${PLAN.fly.budget} SI coins`; } });
   document.addEventListener("click", (e) => {
-    const c = e.target.closest("[data-cat]"); if (c) { if (auto || !WALKED) return lockedHint(); if (!mine) mine = true;  // picking what to buy starts your own agent
+    const c = e.target.closest("[data-cat]"); if (c) { if (auto || !WALKED) return lockedHint(); if (!mine) setMine(true);  // picking what to buy starts your own agent
       PLAN.cat = c.dataset.cat; keep(); SIDES[2](); PANES[2](); return; }
     const st = e.target.closest("[data-fly-set]"); if (st) { const [k, v] = st.dataset.flySet.split("|"); PLAN.fly[k] = k === "travellers" ? +v : v; flyGuess(); keep(); SIDES[2](); return; }
     const bk = e.target.closest("[data-fly-brk]"); if (bk) { const b = bk.dataset.flyBrk, xs = PLAN.fly.breakers; PLAN.fly.breakers = xs.includes(b) ? xs.filter((x) => x !== b) : [...xs, b]; keep(); SIDES[2](); return; }
@@ -1486,7 +1556,6 @@
   const stageL = (t) => `<div class="now"><span class="dots"><i></i><i></i><i></i></span><span>${t}</span></div>`;
   const feedToggle = (n) => `<button class="btn ghost sm feedT" id="feedT">Show all ${n}</button>`;
   document.addEventListener("click", (e) => { const b = e.target.closest("#feedT"); if (!b) return; const tall = $("#feed").classList.toggle("tall"); b.dataset.n = b.dataset.n || b.textContent; b.textContent = tall ? "Show the map" : b.dataset.n; });
-  let liveOn = false;
   async function liveRun() {
     if (!WALKED) return lockedHint();
     if (!boxNote()) return;
@@ -1569,13 +1638,28 @@
 
   /* ============ 4 discovery: five checks in order, every drop with its reason ============ */
   const PARTS = [["agent_ready", "Agent-ready", 1], ["rating", "Rating", .78], ["price_fit", "Price fit", .58], ["cuisine", "Your cuisine", .4], ["distance", "Close to home", .24]];
+  function cameBack() {
+    if (passed.length || !gated.length) return "";
+    const drop = (...ks) => gated.filter((g) => ks.includes(g.first?.k)).length, nf = drop("cuisine", "veg"), nb = drop("price"), other = gated.length - nf - nb;
+    const why = [nf && `${nf} of ${gated.length} don't serve ${esc(P.cuisine && P.cuisine !== "any" ? P.cuisine : "what you asked for")}${VEG ? " (vegetarian)" : ""}, or don't say so`,
+      nb && `${nb} ${nb === 1 ? "is" : "are"} over your budget of ${moneyC(P.budget)} ${FORP}, or publish no price`, other > 0 && `${other} failed another check`].filter(Boolean).join("; ");
+    return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div>
+      <p class="q">It read ${gated.length} restaurants in ${esc(scan.area)} and none fit: ${why}. ${coinLine()} Change one thing and it goes again.</p>
+      <div class="cta">${nf ? `<button class="btn primary" data-again="cuisine">Try any cuisine</button>` : ""}${nb ? `<button class="btn ${nf ? "ghost" : "primary"}" data-again="budget">Raise the budget</button>` : ""}<button class="btn ${nf || nb ? "ghost" : "primary"}" data-again="area">Pick another area</button></div></div>`;
+  }
+  document.addEventListener("click", (e) => { const a = e.target.closest("[data-again]"); if (!a) return; if (auto) stop(); if (!WALKED) return lockedHint();
+    const k = a.dataset.again; setMine(true); sstep = 5; agree();
+    if (k === "cuisine") { const diet = (ME.loves.Food || []).filter((x) => /vegetarian|vegan/i.test(x)); if (diet.length) ME.loves.Food = diet; else delete ME.loves.Food; }
+    if (k === "budget") PLAN.budget = Math.min(Math.max(200, PLAN.party * 100), Math.round(PLAN.budget * 1.5 / 4) * 4);
+    PLAN.cat = "dinner"; keep(); go(2);
+    hint(k === "cuisine" ? `<b>Any cuisine now.</b> Check the place, then send your agent again.` : k === "budget" ? `<b>Budget raised to ${PLAN.budget} SI coins.</b> Check it, then send your agent again.` : `<b>Pick another area</b>: search, or tap the map.`); });
   SIDES[4] = () => side(`${idCard(false)}${story("04 · Discovery", `${gated.length} read. <em>${passed.length}</em> fit.`, `Each one drops at the first check it fails.`,
       `<button class="btn primary" data-go="5">Talk to the top ${talked.length}</button>`)}`);
   PANES[4] = async () => {
     let left = gated.slice();
     const rows = GATES.map((g, i) => { const out = left.filter((d) => d.first === g); left = left.filter((d) => d.first !== g); return { g, i, out, remain: left.length }; });
     const top = passed.slice(0, 2), diff = top.length === 2 ? PARTS.map(([k, n]) => [n, top[0].parts[k] - top[1].parts[k]]).filter(([, x]) => x) : [];
-    $("#discPane").innerHTML = `<div class="disc"><div class="eyebrow">${gated.length} restaurants in ${esc(scan.area)} · one square each</div>
+    $("#discPane").innerHTML = `<div class="disc">${cameBack()}<div class="eyebrow"${cameBack() ? ' style="margin-top:22px"' : ""}>${gated.length} restaurants in ${esc(scan.area)} · one square each</div>
       <div class="top30" id="top30">${gated.map((d) => `<i data-id="${d.id}" title="${esc(d.name)}"></i>`).join("")}</div>
       <div class="flow"><span class="dot"></span>${rows.map(({ g, i, out, remain }) => `<div class="gate ${out.length ? "" : "fold"}" data-n="${i + 1}" id="gate${i}">
         <div><h3>${esc(g.q)}</h3><div class="say">${g.why}</div></div>
@@ -1606,9 +1690,9 @@
   let talkRun = 0, focusId = talked[0]?.id, speed = 1;
   SIDES[5] = () => side(`${idCard(false)}${story("05 · The conversation", `${talked.length} agents, <em>one</em> table`, `Same questions to every agent. Each answers in its own voice.`,
       `<button class="btn primary" data-go="6">See the deal</button>`)}`);
-  PANES[5] = async () => { realGet(); hotelGet(); setTimeout(() => { realBand(); hotelTalk(); }, 0); return talkPane(); };
+  PANES[5] = async () => { realGet(); if (!LIVE) hotelGet(); setTimeout(() => { realBand(); if (!LIVE) hotelTalk(); }, 0); return talkPane(); };
   const talkPane = async () => {
-    if (!talked.length) { $("#talkPane").innerHTML = `<div class="deal"><h2 class="h2">No restaurant <em>fit</em>, so no conversations</h2><p class="quiet">Every place was dropped at Discovery. Each one's reason is there.</p></div>`; return; }
+    if (!talked.length) { $("#talkPane").innerHTML = `<div class="deal"><h2 class="h2">No restaurant <em>fit</em>, so no conversations</h2><p class="quiet">Every place was dropped at Discovery. Each one's reason is there.</p>${cameBack()}</div>`; return; }
     const run = ++talkRun, W = 820, H = 690, cx = W / 2, cy = 335, R = 215;
     const pos = talked.map((t, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / talked.length; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
     const state = Object.fromEntries(talked.map((t) => [t.id, { n: 0, done: false }]));
@@ -1720,13 +1804,13 @@
     const total = price != null ? allIn(price) : null, over = total != null && total > P.auto_approve, nf = drop("cuisine", "veg"), nb = drop("price");
     const rows = [
       ["Food you love", esc(P.cuisine || "any") + (VEG ? " · vegetarian" : ""), nf ? `${nf} of ${shops.length} dropped: they don't serve it, or don't say so` : "No one dropped for it", nf ? "bad" : ""],
-      ["Budget", money(P.budget) + " " + FORP, nb ? `${nb} dropped: priced over it` : "No one priced over it", nb ? "bad" : ""],
+      ["Budget", moneyC(P.budget) + " " + FORP, nb ? `${nb} dropped: priced over it` : "No one priced over it", nb ? "bad" : ""],
       ["On price", sty("price"), `Scored price ${w.price_fit} and rating ${w.rating} of 100 points for each restaurant`, ""],
       ["Deciding", sty("pace"), `Talked to the top ${talked.length} of the ${passed.length} that fit`, ""],
       ["Negotiating", sty("talk"), sty("talk") === "Never haggles" ? "Took the asking price; only checked the terms"
         : `${sty("talk") === "Haggles hard" ? "Pushed hard for a lower price" : "Asked politely for a better price"}${b ? came > 0 ? `; ${esc(short(b.name))} came down ${money(came)}` : `; ${esc(short(b.name))} held its price` : ""}`, came > 0 ? "ok" : ""],
       ["Never book if", esc((P.breakers || []).join(" or ") || "nothing"), brk.length ? `${brk.length} ruled out: ${brk.map((t) => esc(short(t.name))).join(", ")}` : "No one asked for it", brk.length ? "bad" : ""],
-      ["Pays alone up to", money(P.auto_approve), !b ? "Nothing to pay" : over ? `${money(total)} all-in is over it: your agent asked you first` : `${money(total)} all-in is within it: booked without asking`, !b ? "" : over ? "warn" : "ok"],
+      ["Pays alone up to", moneyC(P.auto_approve), !b ? "Nothing to pay" : over ? `${money(total)} all-in is over it: your agent asked you first` : `${money(total)} all-in is within it: booked without asking`, !b ? "" : over ? "warn" : "ok"],
       ["New places", esc((P.style || {}).new || sty("new")), "Soon: your agent has no history yet", "soon"],
       ["Reach me on", esc(P.contact || "WhatsApp"), "Soon: for now your agent asks you on screen", "soon"]];
     return `<div class="atwork"><div class="eyebrow">Your settings at work</div><h2 class="h2">What <em>your</em> passport decided</h2>
@@ -1831,7 +1915,7 @@
   };
 
   const at = +location.hash.slice(1);
-  if (at > 0 && at < SCENES.length) { played.add(3); sstep = SETUP.length; LIVE ? play(at) : go(at); } else go(0);  // a fresh live result plays on
+  if (at > 0 && at < SCENES.length) { played.add(3); if (!mine) sstep = SETUP.length; LIVE ? play(at) : go(at); } else go(0);  // a fresh live result plays on
 })();
 </script>
 </body>

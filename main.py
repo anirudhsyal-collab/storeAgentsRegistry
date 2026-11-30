@@ -783,6 +783,31 @@ def sheet_rows() -> dict:
     return {pid: {**r, "at": saved.get("at")} for pid, r in (saved.get("rows") or {}).items()}
 
 
+async def name_box(box) -> str:
+    """The name of the area a box covers, from one free reverse lookup of its centre. The box decides what is scanned,
+    so the box also decides the name: a typed place can never label a run somewhere else."""
+    lat, lon = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    try:
+        async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (area name)", "Accept-Language": "en"}) as http:
+            r = await http.get("https://nominatim.openstreetmap.org/reverse", timeout=6.0,
+                               params={"format": "jsonv2", "lat": f"{lat:.5f}", "lon": f"{lon:.5f}", "zoom": 14, "addressdetails": 1})
+            a = (r.json() or {}).get("address") or {}
+    except (httpx.HTTPError, ValueError, OSError):
+        return ""
+    return area_name(a)
+
+
+def area_name(a: dict) -> str:
+    local = a.get("suburb") or a.get("neighbourhood") or a.get("quarter") or a.get("city_district") or ""
+    city = a.get("city") or a.get("town") or a.get("village") or a.get("county") or a.get("state") or ""
+    out = []
+    for part in (local, city, a.get("country") or ""):
+        part = " ".join(str(part).split())[:40]
+        if part and part not in out:
+            out.append(part)
+    return ", ".join(out)[:80]
+
+
 @app.post("/api/journey/stream")
 async def journey_stream(request: Request, body: dict):
     """A live run of the personal-agent journey in any box: real reads and model turns, simulated terms."""
@@ -795,7 +820,7 @@ async def journey_stream(request: Request, body: dict):
         assert box[2] - box[0] <= 0.06 and box[3] - box[1] <= 0.06
     except Exception:
         raise HTTPException(status_code=400, detail="Draw a box of a few streets, up to about 6 km across.")
-    area = " ".join(str(body.get("area") or "").split())[:80] or "the area you drew"
+    area = await name_box(box) or "the area you drew"   # named from the box itself: typed words never name a run
     given = journey.clean_passport(body.get("passport"))
     first = ((session_name(request) or "you").split() or ["you"])[0]
     name = first[:1].upper() + first[1:]
