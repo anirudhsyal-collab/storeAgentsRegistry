@@ -551,3 +551,12 @@ async def test_the_activity_log_counts_each_person_and_shows_only_to_the_owner(a
     async with client() as c:
         c.cookies.set("a2a_session", m.make_cookie("Boss", email="boss@singleinterface.com"))
         assert (await c.get("/api/activity")).status_code == 403
+
+
+async def test_the_old_screen_is_gone(app_env, monkeypatch):
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    async with client() as c:
+        await c.post("/api/login", json={"name": "Bibi", "passcode": "open-sesame"})
+        assert (await c.get("/classic")).status_code == 404
+        assert (await c.get("/app.js")).status_code == 404
+        assert (await c.get("/")).status_code == 200

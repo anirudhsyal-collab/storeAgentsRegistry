@@ -145,9 +145,6 @@ def sse_event(event_type: str, payload: dict) -> str:
 # 0. SERVE COMMAND CENTER UI & HEALTH CHECK
 # ==============================================================================
 
-@app.get("/app.js")
-async def serve_js():
-    return FileResponse(STATIC_DIR / "app.js", media_type="application/javascript")
 
 
 @app.get("/si-design.css")
@@ -175,15 +172,6 @@ async def serve_proto_file(name: str):
 async def serve_home():
     """Home is the personal-agent experience (the former /proto)."""
     return FileResponse(STATIC_DIR / "proto" / "index.html")
-
-
-@app.get("/classic")
-async def serve_ui():
-    """The first Agent Market screen, kept reachable while its parts move into the new home."""
-    index_file = STATIC_DIR / "index.html"
-    if not index_file.exists():
-        raise HTTPException(status_code=404, detail="static/index.html not found.")
-    return FileResponse(index_file)
 
 
 @app.get("/health")
@@ -564,7 +552,7 @@ async def gate(request: Request, call_next):
         return await call_next(request)
     if path.startswith("/agents/") and hmac.compare_digest(request.headers.get("x-agent-key", ""), agent_key()):
         return await call_next(request)
-    pages = ("/", "/proto", "/classic", "/leads")
+    pages = ("/", "/proto", "/leads")
     if session_name(request):
         res = await call_next(request)
         if path in pages:  # the same address shows sign-in or the page: never let a browser reuse the other one
@@ -619,7 +607,7 @@ def google_callback_url(request: Request) -> str:
     return f"{scheme}://{host}/auth/google/callback"
 
 
-SAFE_NEXT = {"/", "/proto", "/classic", "/leads"}
+SAFE_NEXT = {"/", "/proto", "/leads"}
 
 
 @app.get("/auth/google")

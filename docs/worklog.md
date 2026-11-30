@@ -331,3 +331,7 @@
 1. The tester link's session carries a signed tester mark; with it the activity log opens, so every owner-only screen is walkable without his sign-in. Typing the name Tester grants nothing.
 2. Review the run has its own colour (green tint, play mark) so it is not missed beside Create your agent.
 3. Tester sessions carry a mark tied to the current TEST_KEY: replacing the key ends them at once.
+
+## 2026-11-30 — Old screen removed
+1. /classic and its script (static/index.html, static/app.js) deleted; both now 404. The experience at / is the only screen.
+2. Left in place: the APIs only that screen called (agent, market, run and scan streams, sheet); no page reaches them.
