@@ -508,6 +508,7 @@ async def test_the_tester_link_signs_in_fresh_without_a_form(app_env, monkeypatc
         assert r.status_code == 303 and r.headers["location"] == "/?fresh=1"
         me = (await c.get("/api/me")).json()
         assert me["name"] == "Tester" and me["walked"] is False
+        assert me["log"] is True and (await c.get("/api/activity")).status_code == 200   # the test login checks the owner's log too
         assert (await c.post("/api/walked")).json() == {"walked": True}
         await c.get("/test?key=" + "k" * 32)                                  # every visit is a first visit
         assert (await c.get("/api/me")).json()["walked"] is False
@@ -530,6 +531,8 @@ async def test_the_activity_log_counts_each_person_and_shows_only_to_the_owner(a
         assert (await c.post("/api/activity", json={"kind": "hack"})).status_code == 400
         assert (await c.get("/api/activity")).status_code == 403                     # a guest never sees the log
         await c.post("/api/login", json={"name": "QA Walker", "passcode": "open-sesame"})  # our test ids stay out
+        await c.post("/api/login", json={"name": "Tester", "passcode": "open-sesame"})     # the name alone grants nothing
+        assert (await c.get("/api/activity")).status_code == 403
     m.store.put("journey:last:bibi rao", {"by": "Bibi", "at": "2026-11-29T10:00:00+00:00", "scan": {"area": "Indiranagar"}, "talk": {}})
     async with client() as c:
         c.cookies.set("a2a_session", m.make_cookie("Boss", email="boss@singleinterface.com"))

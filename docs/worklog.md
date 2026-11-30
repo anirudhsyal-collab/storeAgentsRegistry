@@ -326,3 +326,6 @@
 2. Before the walk: Play the run, with Create your agent shown locked. After: exactly two actions, Create your agent (primary) and Review the run.
 3. One name everywhere: "Create your agent" (the simulated run's step 1, step 7, the lock message).
 4. Both journeys walked end to end: Review the run (step 1 "The agent that ran", fixed, through to 7, back home) and Create your agent (five parts, ready, where & what, Send my agent here). The card beside a run's results is that run's agent.
+
+## 2026-11-30 — The test login checks everything
+1. The tester link's session carries a signed tester mark; with it the activity log opens, so every owner-only screen is walkable without his sign-in. Typing the name Tester grants nothing.

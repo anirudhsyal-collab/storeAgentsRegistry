@@ -507,8 +507,8 @@ def agent_key() -> str:
     return hmac.new(_secret(), b"agents", hashlib.sha256).hexdigest() if os.getenv("DEMO_PASSCODE") else ""
 
 
-def make_cookie(name: str, days: int = 7, email: str = "") -> str:
-    data = {"n": name, "e": int(time.time()) + days * 86400, **({"m": email} if email else {})}
+def make_cookie(name: str, days: int = 7, email: str = "", tester: bool = False) -> str:
+    data = {"n": name, "e": int(time.time()) + days * 86400, **({"m": email} if email else {}), **({"t": 1} if tester else {})}
     body = base64.urlsafe_b64encode(json.dumps(data).encode()).decode()
     sig = hmac.new(_secret(), body.encode(), hashlib.sha256).hexdigest()
     return f"{body}.{sig}"
@@ -678,6 +678,8 @@ def record(request: Request, name: str, kind: str, **extra) -> None:
 def log_viewer(request: Request) -> bool:
     """Only the owner's verified Google login: on LOG_VIEWERS. Unset means nobody, never everybody."""
     allowed = {e.strip().lower() for e in os.getenv("LOG_VIEWERS", "").split(",") if e.strip()}
+    if (session_data(request) or {}).get("t") and len(os.getenv("TEST_KEY", "")) >= 24 and os.getenv("SESSION_SECRET"):
+        return True  # the standing test login (signed in only by the secret tester link) checks everything the owner sees
     return team_member(request) and session_email(request).lower() in allowed
 
 
@@ -790,7 +792,7 @@ async def tester_entry(request: Request, key: str = ""):
     store.delete(walk_key(TESTER))
     res = RedirectResponse("/?fresh=1", status_code=303)
     res.headers["Cache-Control"] = "no-store"
-    res.set_cookie("a2a_session", make_cookie(TESTER), max_age=7 * 86400, httponly=True, samesite="lax",
+    res.set_cookie("a2a_session", make_cookie(TESTER, tester=True), max_age=7 * 86400, httponly=True, samesite="lax",
                    secure=request.url.scheme == "https" or bool(os.getenv("VERCEL")))
     return res
 
