@@ -833,7 +833,7 @@ async def flights_stream(request: Request, body: dict):
         raise HTTPException(status_code=400, detail=str(exc))
     first = ((session_name(request) or "you").split() or ["you"])[0]
     name = first[:1].upper() + first[1:]
-    owner_key = "flight:last:" + " ".join((session_name(request) or "").lower().split())[:60]
+    owner_key = flight_key(request)
     if not store.try_lock("journey", SCAN_TTL_S):
         raise HTTPException(status_code=409, detail="Another live run is going. Try again in about two minutes.")
     record(request, session_name(request) or "", "shop", category="flights", area=f"{trip['from']['name']} to {trip['to']['name']}")
@@ -842,7 +842,7 @@ async def flights_stream(request: Request, body: dict):
         meter = SpendMeter()
         try:
             async for ev in journey_flights.run(trip, body.get("passport"), name, meter):
-                if ev["type"] == "result":
+                if ev["type"] == "result" and owner_key:
                     store.put(owner_key, {"flight": ev["flight"], "by": name, "at": now_iso()})
                 yield sse_event(ev["type"], ev)
         except SpendCapReached as exc:
@@ -857,9 +857,16 @@ async def flights_stream(request: Request, body: dict):
     return StreamingResponse(gen(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
+def flight_key(request: Request) -> Optional[str]:
+    """Each login's own last flight run, keyed like dinner's; no login, nothing kept or returned."""
+    who = session_email(request) or session_name(request)
+    return "flight:last:" + " ".join(who.lower().split())[:80] if who and who.strip() else None
+
+
 @app.get("/api/flights/last")
 async def flights_last(request: Request):
-    return store.get("flight:last:" + " ".join((session_name(request) or "").lower().split())[:60]) or {}
+    key = flight_key(request)
+    return (store.get(key) or {}) if key else {}
 
 
 def journey_failure(exc: Exception) -> str:

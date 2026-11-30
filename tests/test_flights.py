@@ -47,3 +47,10 @@ def test_rules_and_the_pay_limit_are_held_in_code(monkeypatch):
     assert dec["winner"] == "Singapore Airlines"                     # the model named a rule-breaker it was never offered
     assert any(o["name"] == "Budget Air" and "non-refundable" in o["why_not"] for o in dec["others"])
     assert dec["needs_you"] is True and "USD 420" in dec["ask_you"] and dec["held"]["over_limit"] is True
+
+
+def test_no_login_keeps_and_returns_no_flight_run():
+    from starlette.requests import Request
+    import main
+    req = Request({"type": "http", "headers": [], "method": "GET", "path": "/"})
+    assert main.flight_key(req) is None

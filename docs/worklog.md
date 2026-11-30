@@ -373,3 +373,4 @@
 6. Step 2: Flights chip, From/To city search, route on the map, budget set from distance until moved.
 7. Result: ticket, your yes when over the limit, real and simulated side by side, settings at work, every airline's reason.
 8. Tests: 3 new in `tests/test_flights.py`; 117 pass. Walked locally at 1440 and 402 on the free test model.
+9. Security review: last flight run keyed by verified email (else login name); no login keeps and returns nothing. 118 pass.
