@@ -1,0 +1,54 @@
+"""Real agent checks: a card is found only where one is published, private addresses are never called, answers are data."""
+import asyncio
+import httpx
+import pytest
+
+import realagents as ra
+
+CARD = {"name": "Corner Bistro agent", "description": "Books tables", "url": "https://bistro.example/a2a",
+        "skills": [{"id": "book", "name": "Book a table"}]}
+
+
+def client(routes):
+    def handler(req):
+        fn = routes.get(str(req.url))
+        return fn(req) if fn else httpx.Response(404)
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+@pytest.fixture(autouse=True)
+def public(monkeypatch):
+    async def ok(url):  # the network check is tested on its own below
+        if "10.0.0.1" in url:
+            raise ra.UnsafeUrlError("private")
+        return url
+    monkeypatch.setattr(ra, "assert_public_url", ok)
+
+
+def test_a_published_card_is_found_and_a_missing_one_is_not():
+    async def go():
+        async with client({"https://bistro.example/.well-known/agent-card.json": lambda r: httpx.Response(200, json=CARD)}) as h:
+            return await ra.check_all(h, ["https://bistro.example/menu?x=1", "https://plain.example/", "", "http://10.0.0.1/"])
+    got = asyncio.run(go())
+    assert got[0]["found"] and got[0]["card"]["name"] == "Corner Bistro agent" and got[0]["checked"] == "https://bistro.example/.well-known/agent-card.json"
+    assert [g["why"] for g in got[1:]] == ["no agent card", "no website", "no answer"]
+
+
+def test_a_page_that_is_not_a_card_does_not_count():
+    async def go():
+        async with client({"https://shop.example/.well-known/agent-card.json": lambda r: httpx.Response(200, json={"hello": "world"})}) as h:
+            return await ra.check_site(h, "https://shop.example")
+    assert asyncio.run(go())["found"] is False
+
+
+def test_the_public_agent_answer_is_read_as_data():
+    answer = {"jsonrpc": "2.0", "id": "1", "result": {"status": {"state": "completed"}, "artifacts": [{"parts": [
+        {"kind": "text", "text": '{"ok": true, "results": [{"name": "Singapore Changi Airport", "iata": "SIN", "distanceMi": 11.2}]}'}]}]}}
+    pub = ra.PUBLIC_AGENTS[0]["card"]
+    async def go():
+        async with client({pub: lambda r: httpx.Response(200, json={**CARD, "name": "FlightLogic", "url": "https://flights.example/a2a"}),
+                           "https://flights.example/a2a": lambda r: httpx.Response(200, json=answer)}) as h:
+            return await ra.talk_public(h, 1.28, 103.84)
+    got = asyncio.run(go())
+    assert got["ok"] and got["airports"] == [{"name": "Singapore Changi Airport", "iata": "SIN", "km": 18}]
+    assert got["asked"]["skillId"] == "find_nearest_airports"

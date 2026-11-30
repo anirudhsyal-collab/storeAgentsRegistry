@@ -353,3 +353,11 @@
 6. Step 6 shows Your settings at work, Why it won, and Decided by on every loss.
 7. New places and Reach me on marked Soon; the run card reads the run settings (talk.json pace corrected to Weighs it up: it talked to all 6).
 8. 109 tests, 4 new.
+
+## 2026-11-30 — Real agents, side by side
+1. realagents.py: checks each business website for /.well-known/agent-card.json, live, no model, SSRF-guarded.
+2. Real A2A conversation with FlightLogic, a live public agent: nearest airports to the run area.
+3. /api/real-agents (demo or live run), cached 10 min.
+4. Step 3 row 02 now reports the live check instead of a fixed sentence; tap opens every check.
+5. Step 5 ends with Side by side: our 6 created agents vs the real agent, its real answer.
+6. 112 tests, 3 new.

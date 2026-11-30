@@ -1,0 +1,123 @@
+"""Real agents on the open web: does each business publish an A2A agent card, and a real conversation with a live public agent.
+
+Everything read here is outside data: shown, never obeyed. No model is called, so this costs nothing.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from typing import Optional
+from urllib.parse import urlparse
+
+import httpx
+
+from registry import UnsafeUrlError, assert_public_url
+
+CARD_PATH = "/.well-known/agent-card.json"   # where the A2A standard says a business publishes its agent
+MAX_BYTES = 128 * 1024
+TIMEOUT = 5.0
+# Live public agents listed in open A2A directories. Only ones that answer without a login are kept here.
+PUBLIC_AGENTS = [{"card": "https://flightlogic.co.uk/.well-known/agent-card.json", "kind": "travel"}]
+
+
+def card_url_for(site: str) -> Optional[str]:
+    u = urlparse((site or "").strip())
+    if u.scheme not in ("http", "https") or not u.hostname:
+        return None
+    return f"https://{u.hostname}{CARD_PATH}"
+
+
+async def _get_json(http: httpx.AsyncClient, url: str) -> Optional[dict]:
+    await assert_public_url(url)
+    r = await http.get(url, follow_redirects=False, timeout=TIMEOUT)
+    if r.status_code != 200 or len(r.content) > MAX_BYTES:
+        return None
+    try:
+        data = r.json()
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def read_card(card: dict) -> Optional[dict]:
+    """The parts of a card we show, or None if it isn't an agent card."""
+    if not isinstance(card.get("name"), str) or not isinstance(card.get("skills"), list):
+        return None
+    end = card.get("url") or next((i.get("url") for i in card.get("supportedInterfaces") or [] if isinstance(i, dict)), None)
+    return {"name": card["name"][:80], "about": str(card.get("description") or "")[:240],
+            "endpoint": end if isinstance(end, str) and end.startswith("https://") else None,
+            "skills": [str(s.get("name") or s.get("id"))[:60] for s in card["skills"][:12] if isinstance(s, dict)],
+            "login": bool(card.get("security"))}
+
+
+async def check_site(http: httpx.AsyncClient, site: str) -> dict:
+    url = card_url_for(site)
+    if not url:
+        return {"site": site, "checked": None, "found": False, "why": "no website"}
+    try:
+        card = await _get_json(http, url)
+    except (UnsafeUrlError, httpx.HTTPError, OSError):
+        return {"site": site, "checked": url, "found": False, "why": "no answer"}
+    got = read_card(card) if card else None
+    return {"site": site, "checked": url, "found": bool(got), "why": None if got else "no agent card", **({"card": got} if got else {})}
+
+
+async def check_all(http: httpx.AsyncClient, sites: list) -> list:
+    gate = asyncio.Semaphore(10)
+
+    async def one(s):
+        async with gate:
+            return await check_site(http, s)
+    return await asyncio.gather(*(one(s) for s in sites))
+
+
+async def send(http: httpx.AsyncClient, endpoint: str, data: dict) -> dict:
+    """One A2A message/send with a data part; returns the agent's answer as text or data."""
+    await assert_public_url(endpoint)
+    rpc = {"jsonrpc": "2.0", "id": "1", "method": "message/send",
+           "params": {"message": {"role": "user", "messageId": f"am-{int(time.time() * 1000)}", "kind": "message",
+                                  "parts": [{"kind": "data", "data": data}]}}}
+    r = await http.post(endpoint, json=rpc, follow_redirects=False, timeout=12.0)
+    body = r.json() if len(r.content) <= MAX_BYTES else {}
+    if body.get("error"):
+        return {"ok": False, "error": str(body["error"].get("message") or "error")[:200]}
+    res = body.get("result") or {}
+    parts = [p for a in res.get("artifacts") or [] for p in a.get("parts") or []] or ((res.get("status") or {}).get("message") or {}).get("parts") or []
+    out = []
+    for p in parts:
+        if p.get("kind") == "data" or "data" in p:
+            out.append(p.get("data"))
+        elif isinstance(p.get("text"), str):
+            try:
+                out.append(json.loads(p["text"]))
+            except ValueError:
+                out.append(p["text"][:600])
+    return {"ok": True, "state": (res.get("status") or {}).get("state"), "answer": out[0] if len(out) == 1 else out}
+
+
+def nearest_airports(answer) -> list:
+    found = answer if isinstance(answer, dict) else next((x for x in answer or [] if isinstance(x, dict) and "results" in x), {})
+    keep = []
+    for a in (found.get("results") or found.get("airports") or [])[:3]:
+        if isinstance(a, dict):
+            km = a.get("distanceKm") if isinstance(a.get("distanceKm"), (int, float)) else (a["distanceMi"] * 1.609 if isinstance(a.get("distanceMi"), (int, float)) else None)
+            keep.append({"name": str(a.get("name") or "")[:80], "iata": str(a.get("iata") or "")[:4], "km": round(km) if km is not None else None})
+    return keep
+
+
+async def talk_public(http: httpx.AsyncClient, lat: float, lon: float) -> dict:
+    """A real conversation with a live public agent: your agent asks which airports are nearest the area it shopped."""
+    a = PUBLIC_AGENTS[0]
+    t0 = time.time()
+    try:
+        card = read_card(await _get_json(http, a["card"]) or {})
+        if not card or not card["endpoint"]:
+            return {"ok": False, "card": a["card"], "why": "its card did not load"}
+        ask = {"skillId": "find_nearest_airports", "lat": round(lat, 4), "lon": round(lon, 4)}
+        ans = await send(http, card["endpoint"], ask)
+    except (UnsafeUrlError, httpx.HTTPError, OSError, ValueError) as exc:
+        return {"ok": False, "card": a["card"], "why": f"it did not answer ({type(exc).__name__})"}
+    return {"ok": ans.get("ok", False), "card": a["card"], "agent": card, "asked": ask,
+            "airports": nearest_airports(ans.get("answer")) if ans.get("ok") else [], "error": ans.get("error"),
+            "ms": round((time.time() - t0) * 1000)}

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -18,6 +19,8 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from agents import run_merchant_agent_turn
 import journey
+import realagents
+import httpx
 import google_auth
 import secrets
 import sheet
@@ -839,6 +842,31 @@ def last_key(name: str) -> str:
 @app.get("/api/journey/last")
 async def journey_last(request: Request):
     return store.get(last_key(session_name(request) or "")) or {}
+
+
+@app.get("/api/real-agents")
+async def real_agents(request: Request, run: str = "demo"):
+    """Free, no model: does each business in the run publish an agent card, and one real talk with a live public agent."""
+    if run == "live":
+        sc = (store.get(last_key(session_name(request) or "")) or {}).get("scan") or {}
+        key = "realagents:live:" + " ".join((session_name(request) or "").lower().split())[:60]
+    else:
+        sc = json.loads((STATIC_DIR / "proto" / "scan.json").read_text())
+        key = "realagents:demo"
+    shops, box = sc.get("shops") or [], sc.get("box") or []
+    if not shops or len(box) != 4:
+        return {"checked": [], "talk": None}
+    kept = store.get(key)
+    if kept and kept.get("box") == box and time.time() - kept.get("t", 0) < 600:   # a fresh answer is reused, never re-asked
+        return kept
+    sites = [(s["place"]["place_id"], s["place"]["name"], (s.get("website") or {}).get("url") or s["place"].get("website")) for s in shops]
+    async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (agent card check)"}) as http:
+        checks, talk = await asyncio.gather(realagents.check_all(http, [x[2] for x in sites]),
+                                            realagents.talk_public(http, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2))
+    out = {"box": box, "t": time.time(), "at": now_iso(),
+           "checked": [{"id": pid, "name": nm, **c} for (pid, nm, _), c in zip(sites, checks)], "talk": talk}
+    store.put(key, out)
+    return out
 
 
 # ---------------------------------------------------------------- runs
