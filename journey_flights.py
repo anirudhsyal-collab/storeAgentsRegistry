@@ -16,7 +16,7 @@ import httpx
 
 import journey
 import realagents
-from llm import BUYER_MODEL, WORKER_MODEL, SpendMeter, ask_json
+from llm import BUYER_MODEL, WORKER_MODEL, ModelError, SpendMeter, ask_json
 
 FLIGHT_BREAKERS = ["non-refundable", "overnight layover"]
 FLY_DAYS = ["Friday", "Saturday", "Sunday"]
@@ -122,18 +122,21 @@ async def carriers(reads: dict, meter: SpendMeter) -> tuple[list, str]:
     """Which rated airlines fly the route: from the model's general knowledge, not a live schedule; named as such."""
     table = {r["iata"]: r for r in reads["airlines"]}
     src, dst = reads["from"], reads["to"]
-    out = await ask_json("You know airline networks. Answer only from the list given; never add an airline.",
-                         f"Which of these airlines run scheduled passenger flights between {src['name']} ({src['iata']}) and "
-                         f"{dst['name']} ({dst['iata']}), nonstop or with one connection? List: "
-                         + json.dumps([{"iata": k, "name": v["name"]} for k, v in table.items()]),
-                         {"type": "object", "additionalProperties": False, "required": ["codes"],
-                          "properties": {"codes": {"type": "array", "items": {"type": "string"}}}},
-                         model=WORKER_MODEL, meter=meter, cap=journey.RUN_CAP_USD, max_tokens=400)
+    try:
+        out = await ask_json("You know airline networks. Answer only from the list given; never add an airline.",
+                             f"Which of these airlines run scheduled passenger flights between {src['name']} ({src['iata']}) and "
+                             f"{dst['name']} ({dst['iata']}), nonstop or with one connection? List: "
+                             + json.dumps([{"iata": k, "name": v["name"]} for k, v in table.items()]),
+                             {"type": "object", "additionalProperties": False, "required": ["codes"],
+                              "properties": {"codes": {"type": "array", "items": {"type": "string"}}}},
+                             model=WORKER_MODEL, meter=meter, cap=journey.RUN_CAP_USD, max_tokens=1500)
+    except ModelError:
+        out = {}
     codes = [c for c in dict.fromkeys(out.get("codes") or []) if c in table][:8]
     if codes:
         return codes, "The model's general knowledge of airline networks, not a live schedule"
     best = sorted(table, key=lambda c: -rating(table[c]))[:5]
-    return best, "The model named none, so your agent asked the five best-rated airlines"
+    return best, "The model named none it could vouch for, so your agent asked the five best-rated airlines"
 
 
 def discover(codes: list, reads: dict, trip: dict, pp: dict) -> list:
@@ -193,7 +196,7 @@ async def talk(row: dict, reads: dict, trip: dict, pp: dict, meter: SpendMeter, 
     for _ in range(rounds):
         ask = await ask_json(buyer, f"Airline: {row['name']}. Conversation so far: {json.dumps(log)}. "
                              f"{'Open the conversation.' if not log else 'Your next message.'}", ASK,
-                             model=BUYER_MODEL, meter=meter, cap=journey.RUN_CAP_USD, max_tokens=600)
+                             model=BUYER_MODEL, meter=meter, cap=journey.RUN_CAP_USD, max_tokens=800)
         log.append({"from": "you", "text": ask.get("text") or "", "offer": ask.get("offer_total")})
         if on_msg:
             await on_msg(row["id"], log[-1])
@@ -201,7 +204,7 @@ async def talk(row: dict, reads: dict, trip: dict, pp: dict, meter: SpendMeter, 
             break
         rep = await ask_json(seller, f"Conversation so far: {json.dumps(log[:-1])}. Traveller's agent now says: {ask.get('text')} "
                              f"(offer: {ask.get('offer_total')}). Reply, consistent with what you already said.", REPLY,
-                             model=WORKER_MODEL, meter=meter, cap=journey.RUN_CAP_USD, max_tokens=600)
+                             model=WORKER_MODEL, meter=meter, cap=journey.RUN_CAP_USD, max_tokens=800)
         if isinstance(rep.get("fare_total"), int):
             fare = max(floor, min(o["fare_total"], rep["fare_total"]))   # code holds the airline's limits
         log.append({"from": "airline", "text": rep.get("text") or "", "fare": fare, "wait": o["reply_seconds"]})
@@ -234,7 +237,7 @@ async def settle(pp: dict, trip: dict, talks: list, rows: dict, meter: SpendMete
                              json.dumps({"passport": pp, "offers": [{"airline": t["name"], "fare_total": t["fare"], "fit": rows[t["id"]]["fit"],
                                                                      "ratings": rows[t["id"]]["ratings"], **{k: t["offer"][k] for k in ("nonstop", "layover_hours", "hours", "refundable", "departs", "bags")}}
                                                                     for t in clean]}),
-                             DECIDE, model=BUYER_MODEL, meter=meter, cap=journey.RUN_CAP_USD, max_tokens=1200)
+                             DECIDE, model=BUYER_MODEL, meter=meter, cap=journey.RUN_CAP_USD, max_tokens=2000)
     win = next((t for t in clean if dec.get("winner") and t["name"].lower() == str(dec["winner"]).lower()), None)
     if clean and not win:   # the model named nothing, or something it was not offered: code picks the best fit instead
         win = max(clean, key=lambda t: rows[t["id"]]["fit"], default=None)

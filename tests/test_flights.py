@@ -54,3 +54,11 @@ def test_no_login_keeps_and_returns_no_flight_run():
     import main
     req = Request({"type": "http", "headers": [], "method": "GET", "path": "/"})
     assert main.flight_key(req) is None
+
+
+def test_a_failed_route_question_falls_back_to_the_best_rated(monkeypatch):
+    async def cut_off(*a, **k):
+        raise jf.ModelError("reply was not valid JSON (stop: max_tokens)")
+    monkeypatch.setattr(jf, "ask_json", cut_off)
+    codes, how = asyncio.run(jf.carriers(READS, None))
+    assert codes[0] == "SQ" and "best-rated" in how

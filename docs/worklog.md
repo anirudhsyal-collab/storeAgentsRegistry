@@ -374,3 +374,4 @@
 7. Result: ticket, your yes when over the limit, real and simulated side by side, settings at work, every airline's reason.
 8. Tests: 3 new in `tests/test_flights.py`; 117 pass. Walked locally at 1440 and 402 on the free test model.
 9. Security review: last flight run keyed by type, email:<verified> or name:<login>; no login keeps and returns nothing. 118 pass.
+10. Prod run stopped: route question hit 400 tokens. Raised to 1500 (talks 800, decision 2000, as dinner); a failed route question falls back to the five best-rated, labelled. 119 pass.
