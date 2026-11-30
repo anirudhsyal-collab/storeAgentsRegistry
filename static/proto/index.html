@@ -137,6 +137,7 @@
   .htalk .no{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font:500 11px var(--mono);color:var(--ink-3)}
   .htalk .bub{padding:10px 14px;border-radius:12px;background:var(--bg-2);font-size:13.5px;color:var(--ink);margin-bottom:8px;max-width:680px}
   .htalk .bub i{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:var(--ink-3);margin-bottom:4px}
+  .htalk .bub.speaking{box-shadow:0 0 0 1px var(--accent),0 0 18px -6px var(--accent)} .htalk [data-hear],.htalk [data-hear-live]{margin:-4px 0 12px}
   .htalk .bub.them{border-left:2px solid var(--green)} .htalk .bub .q{color:var(--ink-2)}
   .htalk .opts div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid var(--line)} .htalk .opts div:last-child{border:0}
   .htalk.live .turn{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i) * .5s)}
@@ -577,7 +578,11 @@
   if (!Array.isArray(ME.breakers)) ME.breakers = [...(P.breakers || ["cash only", "full prepayment"])];
   const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), party: PARTY, ...(kept?.plan || {}) };
   PLAN.party = Math.max(1, Math.min(8, +PLAN.party || 2));
-  PLAN.cat = PLAN.cat === "flights" ? "flights" : "dinner";
+  PLAN.cat = ["flights", "hotels", "products", "perfume"].includes(PLAN.cat) ? PLAN.cat : "dinner";
+  const day60 = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10), sh = PLAN.shop || {};
+  PLAN.shop = { hotels: { destination: "demo", checkin: day60, nights: 2, adults: 2, budget: 400, refundable_only: true, ...(sh.hotels || {}) },
+    products: { query: "soat", budget: 200000, ...(sh.products || {}) }, perfume: { query: "vanilla and tobacco", ...(sh.perfume || {}) } };
+  if (PLAN.shop.hotels.checkin < new Date(Date.now() + 864e5).toISOString().slice(0, 10)) PLAN.shop.hotels.checkin = day60;
   PLAN.fly = { from: null, to: null, day: "Friday", travellers: 1, budget: 600, limit: 800, breakers: ["non-refundable", "overnight layover"], ...(PLAN.fly || {}) };
   const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN })); } catch {} };
   let mine = false;  // true once the person starts setting up their own agent after the guided run
@@ -993,9 +998,10 @@
   const cuisines = () => (ME.loves.Food || []).filter((x) => !/street|vegetarian|vegan/i.test(x)).join(" or ") || "any cuisine";
   const vegMe = () => (ME.loves.Food || []).some((x) => /vegetarian|vegan/i.test(x));
   const FLYING = () => PLAN.cat === "flights" && mine;
-  const buyChips = () => `<div class="buy"><span class="mono">What should it buy?</span><div><button class="pick" data-cat="dinner" aria-pressed="${!FLYING()}">Dinner out</button><button class="pick" data-cat="flights" aria-pressed="${FLYING()}">Flights</button>${["Groceries", "Gadgets", "Movie tickets"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}</div>
+  const buyChips = () => `<div class="buy"><span class="mono">What should it buy?</span><div>${[["dinner", "Dinner out"], ["flights", "Flights"], ["hotels", "Hotels"], ["products", "Products"], ["perfume", "Perfume"]].map(([k, l]) => `<button class="pick" data-cat="${k}" aria-pressed="${(mine ? PLAN.cat : "dinner") === k}">${l}</button>`).join("")}${["Groceries", "Movie tickets"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}</div>
 </div>`;
-  SIDES[2] = () => FLYING() ? side(`${story("02 · Where and what", `Flights, <em>anywhere</em>`, `Pick two cities. Your agent asks a real flight agent, then talks to the airlines.`)}${buyChips()}${flyForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
+  SIDES[2] = () => SHOPPING() ? side(`${story("02 · Where and what", `${SHOP_CATS[PLAN.cat].label}, from <em>real</em> agents`, `Your agent talks to the shop's own agent, live. Your passport picks.`)}${buyChips()}${shopForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
+    : FLYING() ? side(`${story("02 · Where and what", `Flights, <em>anywhere</em>`, `Pick two cities. Your agent asks a real flight agent, then talks to the airlines.`)}${buyChips()}${flyForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
     : side(`${story("02 · Where and what", `Dinner, <em>anywhere</em>`, `Any city in the world. Prices follow the place.`)}
       ${buyChips()}
       <div class="where"><div class="placebox"><input id="placeQ" placeholder="Any area: Indiranagar, Bengaluru · DLF Phase 4, Gurgaon · Bondi, Sydney" value="${esc(PLAN.area)}" aria-label="Where" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>
@@ -1016,7 +1022,7 @@
       else PLAN[k] = v; keep(); SIDES[2](); }
     if (e.target.closest("#goLive")) { const q = $("#placeQ")?.value.trim(); if (q && q !== PLAN.area) { PLAN.area = q; keep(); } liveRun(); } });
   PANES[2] = async () => {
-    flyMap(); if (FLYING()) return;
+    flyMap(); if (FLYING() || SHOPPING()) return;
     $("#mapnote").textContent = mine && !LIVE ? (PLAN.area && PLAN.area !== scan.area ? `${PLAN.area} · prices in the local currency` : `Search any area in the world, or drag a box`) : `${scan.area} · ${scan.country} · prices in ${CUR}`;
     setPins(() => played.has(3) ? "in" : "");
     labelBox(played.has(3) ? `Scanned · ${shops.length} restaurants read` : "Your agent scans this box next · restaurants appear in the scan");
@@ -1080,7 +1086,7 @@
   function hotelTalk() {
     const host = $("#talkPane"); if (!host || cur !== 5) return;
     let el = $("#hotelTalk"); if (!el) { el = document.createElement("div"); el.id = "hotelTalk"; el.className = "htalk"; host.appendChild(el); }
-    const d = HOTEL, head = `<div class="eyebrow">Watch two agents talk · live</div><h2 class="h2">How agents <em>actually</em> talk</h2>`;
+    const d = HOTEL, head = `<div class="eyebrow">Watch two agents talk · live</div><h2 class="h2">How agents <em>actually</em> talk</h2>${d?.ok ? hearBtn() : ""}`;
     if (!d) { el.innerHTML = `${head}${stageL("Your agent is finding a real hotel agent and starting a conversation…")}`; return; }
     if (!d.ok) { el.innerHTML = `${head}<p class="lede">The hotel agent didn't answer just now: ${esc(d.why || "no reply")}. Nothing here is made up; its real words show when it answers.</p>`; return; }
     const T = d.turns, o = d.options || [], top = o[0], h = d.hotel || {};
@@ -1100,16 +1106,148 @@
   }
   const fitScan = (bb) => { map.invalidateSize(); map.fitBounds(bb, { maxZoom: 16, ...(innerWidth < 900 ? { paddingTopLeft: [20, 20], paddingBottomRight: [20, $("#mapPane").clientHeight * .38 + 20] } : { paddingTopLeft: [30, 30], paddingBottomRight: [440, 30] }) }); };
   const lcounts = (f, r, w, l) => `<div class="counts"><div><b>${f}</b><span>Found</span></div><div><b>${r}</b><span>Reviews read</span></div><div><b>${w}</b><span>Websites</span></div><div><b>${l}</b><span>Top 100 locally</span></div></div>`;
+  /* ---------- hear them talk: the browser reads each conversation aloud, your agent in one voice, theirs in another ---------- */
+  const CAN_SPEAK = "speechSynthesis" in window, VO = { live: false };
+  if (CAN_SPEAK) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+  const hearBtn = () => CAN_SPEAK ? `<button class="btn ghost sm" data-hear>Hear them talk</button>` : `<button class="btn ghost sm" disabled title="This browser can't read aloud">Hear them talk · not in this browser</button>`;
+  function voiceFor(who, name) {
+    const all = speechSynthesis.getVoices(), en = all.filter((v) => /^en/i.test(v.lang)), v = en.length ? en : all; if (!v.length) return null;
+    if (who === "you") return v[0]; let h = 7; for (const ch of name || "") h = (h * 31 + ch.charCodeAt(0)) | 0;
+    return v.length > 1 ? v[1 + (Math.abs(h) % (v.length - 1))] : v[0]; }
+  function utter(b) {
+    const who = b.classList.contains("them") ? "them" : "you", name = (b.querySelector("i")?.textContent || "").replace(/'s agent$/i, "");
+    const t = b.cloneNode(true); t.querySelectorAll("i, details").forEach((x) => x.remove());
+    const text = t.textContent.replace(/https?:\/\/\S+/g, "a link").replace(/\S+\.well-known\/\S+/g, "its address").replace(/\s+/g, " ").trim().slice(0, 700); if (!text) return null;
+    const u = new SpeechSynthesisUtterance(text), v = voiceFor(who, name); if (v) { u.voice = v; u.lang = v.lang; }
+    u.pitch = who === "you" ? 1.05 : 0.85; u.rate = 1.05;
+    u.onstart = () => { $$(".bub.speaking").forEach((x) => x.classList.remove("speaking")); b.classList.add("speaking"); b.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+    u.onend = () => b.classList.remove("speaking"); return u; }
+  function hearStop() { if (CAN_SPEAK) speechSynthesis.cancel(); VO.live = false; $$(".bub.speaking").forEach((x) => x.classList.remove("speaking"));
+    $$("[data-hear]").forEach((x) => { x.textContent = "Hear them talk"; }); $$("[data-hear-live]").forEach((x) => { x.setAttribute("aria-pressed", "false"); x.textContent = "Hear them as they talk"; }); }
+  function hearAll(btn) {
+    const playing = btn.textContent.startsWith("Stop"); hearStop(); if (playing) return;
+    const us = [...btn.closest(".htalk").querySelectorAll(".bub")].map(utter).filter(Boolean); if (!us.length) return;
+    btn.textContent = "Stop reading"; const last = us[us.length - 1], end = last.onend; last.onend = () => { end(); btn.textContent = "Hear them talk"; };
+    us.forEach((u) => speechSynthesis.speak(u)); }
+  document.addEventListener("click", (e) => {
+    const h = e.target.closest("[data-hear]"); if (h) return hearAll(h);
+    const l = e.target.closest("[data-hear-live]"); if (l) { const on = !VO.live; hearStop(); VO.live = on; l.setAttribute("aria-pressed", String(on)); l.textContent = on ? "Reading aloud as they talk · stop" : "Hear them as they talk"; } });
+  window.addEventListener("pagehide", hearStop);
+
+  /* ---------- shopping with real agents: Hotels (iQuota), Products (Birinchi Shop), Perfume (10ML and Scento). Free: no model. ---------- */
+  const SHOP_CATS = { hotels: { label: "Hotels", agent: "iQuota Hotels", go: "Send my agent to find a hotel" },
+    products: { label: "Products", agent: "Birinchi Shop", go: "Send my agent to shop" },
+    perfume: { label: "Perfume", agent: "10ML and Scento", go: "Send my agent to ask two perfume shops" } };
+  const SHOPPING = () => !!SHOP_CATS[PLAN.cat] && mine;
+  const uzs = (n) => `${Math.round(+n).toLocaleString("en-US")} UZS`;
+  const PRODUCT_WORDS = [["soat", "Watches"], ["atir", "Perfume"], ["quloqchin", "Headphones"], ["sumka", "Bags"]], SCENTS = ["vanilla and tobacco", "oud", "fresh citrus", "rose"];
+  function shopReads() {
+    const c = PLAN.cat, s = PLAN.shop[c];
+    if (c === "hotels") return `Your agent reads this as <b>a hotel</b> · <b>${s.destination === "demo" ? "its test hotel" : esc(s.destination)}</b> · <b>${s.nights} night${s.nights > 1 ? "s" : ""}</b> from <b>${esc(s.checkin)}</b> · <b>${s.adults === 1 ? "just you" : `${s.adults} guests`}</b> · up to <b>€${s.budget}</b> for the stay${s.refundable_only ? `<div class="chips"><span class="chip bad">never non-refundable</span></div>` : ""}`;
+    if (c === "products") return `Your agent reads this as <b>a product</b> · <b>“${esc(s.query)}”</b> · in stock · up to <b>${uzs(s.budget)}</b> with delivery`;
+    return `Your agent reads this as <b>a perfume</b> · <b>“${esc(s.query)}”</b> · asked of two shops' agents, answers compared`;
+  }
+  function shopForm() {
+    const c = PLAN.cat, s = PLAN.shop[c], set = (k, v, label, on) => `<button class="pick" data-shop-set="${k}|${v}" aria-pressed="${on}">${label}</button>`;
+    const typed = (k, ph, v, type) => `<div class="placebox"><input class="flyq" ${type ? `type="${type}"` : ""} data-shop="${k}" placeholder="${ph}" value="${esc(v)}" autocomplete="off" aria-label="${ph}"></div>`;
+    let rows;
+    if (c === "hotels") rows = `<span class="mono">Where</span><div>${set("destination", "demo", "Its test hotel", s.destination === "demo")}</div>${typed("destination", "Or a city it lists: Sevilla, Barcelona…", s.destination === "demo" ? "" : s.destination)}
+        <span class="mono">Check in</span>${typed("checkin", "Check in", s.checkin, "date")}
+        <span class="mono">Nights</span><div>${[1, 2, 3, 5].map((n) => set("nights", n, n, s.nights === n)).join("")}</div>
+        <span class="mono">Guests</span><div>${[1, 2, 3, 4].map((n) => set("adults", n, n === 1 ? "Just me" : n, s.adults === n)).join("")}</div>
+        <span class="mono" id="shopBudgetL">Budget · €${s.budget} for the stay</span><input type="range" min="50" max="3000" step="25" value="${s.budget}" data-shop-range="budget" aria-label="Hotel budget">
+        <span class="mono">Never book if</span><div>${set("refundable_only", s.refundable_only ? 0 : 1, "Non-refundable", s.refundable_only)}</div>`;
+    else if (c === "products") rows = `<span class="mono">Looking for</span><div>${PRODUCT_WORDS.map(([q, l]) => set("query", q, l, s.query === q)).join("")}</div>${typed("query", "Or type it in Uzbek or Russian", PRODUCT_WORDS.some(([q]) => q === s.query) ? "" : s.query)}
+        <span class="mono" id="shopBudgetL">Budget · ${uzs(s.budget)} with delivery</span><input type="range" min="50000" max="2000000" step="10000" value="${s.budget}" data-shop-range="budget" aria-label="Product budget">`;
+    else rows = `<span class="mono">A scent with</span><div>${SCENTS.map((q) => set("query", q, cap1(q), s.query === q)).join("")}</div>${typed("query", "Or any notes, a house or a perfume", SCENTS.includes(s.query) ? "" : s.query)}`;
+    const real = { hotels: `<b>Real:</b> iQuota Hotels' own agent, its rooms, rates and terms. It can book: you pay at the hotel, no card. <b>For now</b> only its test hotel books, after your yes.`,
+      products: `<b>Real:</b> Birinchi Shop's own agent, a store in Uzbekistan: its stock, prices and delivery. It takes cash-on-delivery orders; <b>real orders stay off</b> for now.`,
+      perfume: `<b>Real:</b> the agents of two perfume shops, 10ML and Scento. They answer from their catalogues; neither takes an order through its agent, so you buy on their site.` }[c];
+    return `<div class="where">${rows}</div><div class="readback" id="shopRead">${shopReads()}</div>
+      <div class="cta"><button class="btn primary" id="goShop">${SHOP_CATS[c].go}</button></div><p class="quiet" style="margin-top:10px">A live run, a few seconds, free. ${real}</p>`;
+  }
+  let SHOP = null;
+  function showShop() { $$(".pane").forEach((p) => p.classList.toggle("on", p.id === "flightPane")); $("#feed").classList.remove("on"); $("#drawBtn").style.display = "none"; renderShop(); }
+  async function shopRun() {
+    if (!WALKED) return lockedHint(); const c = PLAN.cat; if (auto) stop(); hearStop();
+    SHOP = { cat: c, result: null }; showShop(); let d;
+    try { const r = await fetch(`/api/shop/${c}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...PLAN.shop[c], passport: { persona: ME.persona, loves: ME.loves, style: ME.style, objective: ME.objective, contact: ME.contact, limit_coins: ME.limit } }) });
+      d = await r.json().catch(() => null); if (!r.ok) d = { ok: false, why: typeof d?.detail === "string" ? d.detail : "your agent couldn't start" }; }
+    catch { d = { ok: false, why: "the connection dropped" }; }
+    if (SHOP?.cat !== c) return; SHOP.result = d; renderShop(); }
+  async function shopBook() {
+    const p = SHOP?.result?.pick; if (!p?.rate_key || SHOP.booking) return; SHOP.booking = true; renderShop(); let b;
+    try { const r = await fetch("/api/shop/hotels/book-test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rate_key: p.rate_key }) });
+      b = await r.json().catch(() => null); if (!r.ok || !b) b = { ok: false, why: typeof b?.detail === "string" ? b.detail : "the booking didn't go through" }; }
+    catch { b = { ok: false, why: "the connection dropped. Nothing was booked" }; }
+    SHOP.booking = false; SHOP.book = b; if (b.turn) SHOP.result.turns.push(b.turn); renderShop(); }
+  function shopTalk(d) {
+    const rows = [], nm = (t) => t.shop || d.agent.name;
+    if (d.card) rows.push(tTurn(0, `${tSay(d.agent.name, "you", `<span class="q">Reads its public card at</span> ${esc(String(d.agent.card || "").replace("https://", ""))}`)}
+      ${tSay(d.agent.name, "them", `<b style="font-weight:400">${esc(d.card.name)}</b>. Skills: ${(d.card.skills || []).map(esc).join(", ")}. No login.`)}`));
+    d.turns.forEach((t, i) => rows.push(tTurn(i + 1, `${tSay(nm(t), "you", `<span class="q">Asks:</span> ${esc(t.ask)}`)}${t.raw_sent ? rawBox("Show the message your agent sent", t.raw_sent) : ""}
+      ${tSay(nm(t), "them", `${esc(t.said)}${t.refused ? `<div class="chips"><span class="chip ok">refused: needs your yes</span></div>` : ""}${t.price_changed ? `<div class="chips"><span class="chip warn">price changed</span></div>` : ""}`)}${t.raw_got ? rawBox("Show its reply", t.raw_got) : ""}`)));
+    return `<div class="htalk"><div class="eyebrow">Real agents · live</div><h2 class="h2">Every word between your agent and <em>${esc(d.agent.name)}</em></h2>${hearBtn()}
+      <p class="lede">Real messages, both ways, in ${(d.ms / 1000).toFixed(1)} s. Every answer below is the shop's own agent.</p>${rows.join("")}
+      <div class="chips" style="margin-top:4px"><span class="chip ok">real conversation</span><span class="chip info">no login</span><span class="chip ${d.cat === "perfume" ? "warn" : "info"}">${esc(d.can_buy)}</span></div>
+      <button class="btn ghost sm" data-markets style="margin-top:12px">See where agents meet: every marketplace, checked today</button></div>`;
+  }
+  function renderShop() {
+    if (!SHOP) return; const c = SHOP.cat, K = SHOP_CATS[c], d = SHOP.result, back = `<button class="btn ghost" data-go="2">Change what to buy</button>`;
+    if (!d) { side(story(`02 · ${K.label} · live`, `Talking to <em>${esc(K.agent)}</em>`, `Your agent is reading its card and asking it now. Real messages, a few seconds.`, back));
+      $("#flightPane").innerHTML = `<div class="deal">${stageL(`Your agent is talking to ${esc(K.agent)}'s agent…`)}</div>`; return; }
+    if (!d.ok) { side(story(`02 · ${K.label}`, `It didn't <em>answer</em>`, `${esc(K.agent)}'s agent didn't answer: ${esc(d.why)}. Nothing here is made up.`, back));
+      $("#flightPane").innerHTML = `<div class="deal"><p class="lede">Nothing to show: ${esc(d.why)}. Try again in a minute.</p></div>`; return; }
+    const p = d.pick, B = SHOP.book;
+    const head = !p ? `Nothing <em>picked</em>` : c === "hotels" ? (B?.ok ? `Booked, <em>test</em> hotel` : `A room at <em>${esc(p.name.replace(/\s*\(\s*TEST\s*\)/i, ""))}</em>`) : c === "products" ? `Found a <em>match</em>` : `Found <em>${esc(p.name.split(" by ")[0])}</em>`;
+    side(story(`02 · ${K.label}`, head, esc(d.how), back));
+    let card = "";
+    if (p && c === "hotels") {
+      const act = B?.ok ? `<button class="btn done">✓ Booked · ${esc(B.reference || "test")}</button><p class="quiet" style="margin:8px 0 0">A TEST booking on its test hotel: no stay, no email. The hotel's agent confirmed it in its own words below.</p>`
+        : B ? `<p class="quiet" style="margin:0">${esc(B.why || B.text || "Nothing was booked.")}</p>`
+        : p.test ? `<button class="btn primary" data-shop-book${SHOP.booking ? " disabled" : ""}>${SHOP.booking ? "Booking…" : "Book it: test hotel, no stay"}</button>`
+        : `<button class="btn primary" disabled>Book it</button><p class="quiet" style="margin:8px 0 0">Real bookings are off for now: they send your name and email to the hotel. Only its test hotel books.</p>`;
+      card = `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Hotel · ${esc(d.ask.checkin)} · ${d.ask.nights} night${d.ask.nights > 1 ? "s" : ""}</span><span class="chip ${B?.ok ? "ok" : "warn"}">${B?.ok ? "booked · test" : "needs your yes"}</span></div>
+        <div class="body"><div><div style="font-size:19px">${esc(p.name)}</div><div class="persona">${esc(p.line)}</div><div class="price">${p.price != null ? hmoney(p.price, p.currency) : ""}</div>
+          <div class="quiet" style="margin-top:6px">${esc(p.terms)} ${esc(p.pay)}</div>${B?.ok ? "" : `<div class="wonwhy"><b>Your agent asks you</b>Book this for ${p.price != null ? hmoney(p.price, p.currency) : "this price"}, on these terms?</div>`}<div class="cta" style="margin-top:12px">${act}</div></div></div></div>`;
+    } else if (p && c === "products") {
+      card = `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Birinchi Shop · Uzbekistan</span><span class="chip warn">not ordered</span></div>
+        <div class="body"><div><div style="font-size:19px">${esc(p.name)}</div><div class="persona">${esc(p.line)}</div><div class="price">${uzs(p.price)}</div>
+          <div class="quiet" style="margin-top:6px">With delivery. ${esc(p.terms)}</div>
+          <div class="cta" style="margin-top:12px"><button class="btn primary" disabled>Order it</button>${p.url ? `<a class="btn ghost sm" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">See it on birinchishop.uz ↗</a>` : ""}</div>
+          <p class="quiet" style="margin:8px 0 0">Real orders are off: an order sends a name and phone to a real shop, and a courier comes. Its agent would take one after your yes.</p></div></div></div>`;
+    } else if (p) {
+      card = `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Perfume · two shops asked</span><span class="chip info">answers only</span></div>
+        <div class="body"><div><div style="font-size:19px">${esc(p.name)}</div><div class="persona">${esc(p.line)}</div>
+          ${(d.shops || []).map((s) => `<div class="quiet" style="margin-top:6px">${esc(s.shop)}'s agent: ${s.top ? `${esc(s.top.name)}${s.top.house ? ` by ${esc(s.top.house)}` : ""}` : "no match"}${s.total != null ? ` · ${Number(s.total).toLocaleString("en-US")} matches` : ""}</div>`).join("")}
+          <div class="cta" style="margin-top:12px">${(p.links || []).map((l) => `<a class="btn ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">See it on ${esc(l.shop)} ↗</a>`).join("")}</div>
+          <p class="quiet" style="margin:8px 0 0">${esc(p.terms)}</p></div></div></div>`;
+    }
+    const out = (d.ruled_out || []).length ? `<div class="atwork"><div class="eyebrow">Your settings at work</div><h2 class="h2">What <em>your</em> rules ruled out</h2>${d.ruled_out.map((r) => `<div class="awr" style="grid-template-columns:1fr auto"><span class="e">${esc(r.name)}</span><span class="chip bad">${esc(r.why)}</span></div>`).join("")}</div>` : "";
+    $("#flightPane").innerHTML = `<div class="deal">${card}${out}${shopTalk(d)}</div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const st = e.target.closest("[data-shop-set]"); if (st) { if (locked()) return lockedHint(); const [k, v] = st.dataset.shopSet.split("|"), s = PLAN.shop[PLAN.cat];
+      s[k] = ["nights", "adults"].includes(k) ? +v : k === "refundable_only" ? v === "1" : v; keep(); SIDES[2](); return; }
+    if (e.target.closest("#goShop")) return shopRun();
+    if (e.target.closest("[data-shop-book]")) return shopBook(); });
+  document.addEventListener("input", (e) => {
+    const t = e.target; if (!SHOPPING() || !t.dataset || !(t.dataset.shop || t.dataset.shopRange)) return;
+    const s = PLAN.shop[PLAN.cat];
+    if (t.dataset.shopRange) { s.budget = +t.value; $("#shopBudgetL").textContent = PLAN.cat === "hotels" ? `Budget · €${s.budget} for the stay` : `Budget · ${uzs(s.budget)} with delivery`; }
+    else { const v = t.value.trim(), k = t.dataset.shop; s[k] = v || (k === "destination" ? "demo" : k === "query" ? (PLAN.cat === "products" ? "soat" : "vanilla and tobacco") : s[k]); }
+    keep(); $("#shopRead").innerHTML = shopReads(); });
+
   /* ---------- flights: real reads from a live public agent (FlightLogic), simulated airline offers, your settings in code ---------- */
   const FLY_BREAKERS = ["non-refundable", "overnight layover"], cap1 = (x) => x[0].toUpperCase() + x.slice(1);
   const flyLayer = L.layerGroup().addTo(map);
   const kmBetween = (a, b) => { const r = Math.PI / 180, h = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
   const city = (p) => (p?.name || "").split(",")[0];
   function flyMap() {
-    flyLayer.clearLayers(); const on = FLYING(), f = PLAN.fly;
+    flyLayer.clearLayers(); const on = FLYING() || SHOPPING(), f = PLAN.fly;
     [shade, boxLayer].forEach((l) => on ? map.removeLayer(l) : (map.hasLayer(l) || l.addTo(map)));
     if (on && map.hasLayer(boxLbl)) map.removeLayer(boxLbl);
-    if (!on) return;
+    if (!on || !FLYING()) return;
     const ends = [f.from, f.to].filter(Boolean), pts = ends.map((p) => [p.lat, p.lon]);
     ends.forEach((p, i) => L.circleMarker(pts[i], { radius: 7, color: "#8ea6ff", fillColor: "#8ea6ff", fillOpacity: 1 }).addTo(flyLayer).bindTooltip(esc(city(p)), { permanent: true, direction: "top", className: "boxlbl" }));
     map.invalidateSize();
@@ -1199,6 +1337,7 @@
     const money = ev.from === "you" ? (ev.offer != null ? `<div class="quiet" style="margin-top:4px">Offers USD ${Math.round(+ev.offer).toLocaleString("en-US")}</div>` : "")
       : (ev.fare != null ? `<div class="quiet" style="margin-top:4px">Fare now USD ${Math.round(+ev.fare).toLocaleString("en-US")}</div>` : "");
     g.querySelector(".msgs").insertAdjacentHTML("beforeend", `<div class="pop">${tSay(ev.name, ev.from === "you" ? "you" : "them", `${esc(ev.text)}${money}`)}</div>`);
+    if (VO.live && CAN_SPEAK) { const u = utter(g.querySelector(".msgs").lastElementChild.querySelector(".bub")); if (u) speechSynthesis.speak(u); }
     if ($("#flyStages .now span:last-child")) $("#flyStages .now span:last-child").textContent = `Agents talking: ${ev.n} messages so far, real model turns on both sides…`;
   }
   async function agentMarkets() {
@@ -1221,7 +1360,7 @@
       ${say("them", `<b style="font-weight:400">${esc(r.agent)}</b>. Skills: ${(r.skills || []).map(esc).join(", ")}. Talks at ${esc((r.endpoint || "").replace("https://", ""))}. No login.`)}`)];
     r.turns.forEach((t, i) => rows.push(tTurn(i + 1, `${say("you", `<span class="q">Asks:</span> ${esc(t.ask)}`)}${t.raw_sent ? rawBox("Show the message your agent sent", t.raw_sent) : ""}
       ${say("them", `${esc(t.said)}${t.pick ? `<div class="quiet" style="margin-top:6px">${esc(t.pick)}</div>` : ""}`)}${t.raw_got ? rawBox("Show its reply", t.raw_got) : ""}`)));
-    return `<div class="htalk${live ? " live" : ""}"><div class="eyebrow">Watch two agents talk · live</div><h2 class="h2">How your agent <em>asked</em> a real flight agent</h2>
+    return `<div class="htalk${live ? " live" : ""}"><div class="eyebrow">Watch two agents talk · live</div><h2 class="h2">How your agent <em>asked</em> a real flight agent</h2>${live ? "" : hearBtn()}
       <p class="lede">FlightLogic, a real flight agent found in a public directory. Your agent read its card, then sent ${r.turns.length} messages, all at once, in ${(r.ms / 1000).toFixed(1)} s. Every answer below is its own.</p>${rows.join("")}
       <div class="chips" style="margin-top:4px"><span class="chip ok">real conversation</span><span class="chip info">read-only</span><span class="chip info">no login</span></div>
       <p class="quiet" style="margin-top:10px">It answers questions but can't sell a seat: no airline lets an outside agent book yet. That's why the fares above are simulated.</p><button class="btn ghost sm" data-markets style="margin-top:12px">See where agents meet: every marketplace, checked today</button></div>`;
@@ -1232,7 +1371,7 @@
       side(`${story("02 · Flights · live", `${esc(city(f.from))} to <em>${esc(city(f.to))}</em>`, FLY.error ? esc(FLY.error) : `Your agent is working. Watch it talk: a real flight agent first, then each airline.`,
         `<button class="btn ghost" data-go="2">${FLY.error ? "Change the trip" : "Back to where and what"}</button>`)}`);
       if (!$("#flyLive")) { $("#flightPane").innerHTML = `<div class="deal" id="flyLive"><div class="eyebrow" id="flyEye"></div><div id="flyStages" style="margin-top:12px"></div><div id="flyReal"></div>
-        <div class="htalk" id="flyChats" hidden><div class="eyebrow">Simulated · airline agents · live</div><h2 class="h2">Your agent <em>negotiates</em> with each airline</h2>
+        <div class="htalk" id="flyChats" hidden><div class="eyebrow">Simulated · airline agents · live</div><h2 class="h2">Your agent <em>negotiates</em> with each airline</h2>${CAN_SPEAK ? `<button class="btn ghost sm" data-hear-live aria-pressed="${VO.live}">${VO.live ? "Reading aloud as they talk · stop" : "Hear them as they talk"}</button>` : ""}
           <p class="lede">Each airline's agent is created by us from its real ratings; fares and terms are simulated. The words are real model turns on both sides, shown as they happen.</p><div id="flyChatList"></div></div></div>`; }
       $("#flyEye").innerHTML = FLY.error ? `<span class="chip bad">stopped</span>` : "Live";
       $("#flyStages").innerHTML = FLY.stages.map((t, i) => i === FLY.stages.length - 1 && !FLY.error ? stageL(esc(t)) : `<div class="quiet" style="padding:4px 0">✓ ${esc(t)}</div>`).join("");
@@ -1270,7 +1409,7 @@
         <div class="col sim"><span class="mono">Simulated · airline agents</span><b>${talks.length} airlines talked to</b>Which airlines fly this route: ${esc((R.carriers_from || "").toLowerCase())}. Each airline's agent was created by us from its real ratings; fares and terms are simulated.
           <div class="chips"><span class="chip sim">fares simulated</span><span class="chip sim">booking simulated</span></div></div></div></div>
       ${flyTalk(R.reads)}
-      ${talks.length ? `<div class="htalk"><div class="eyebrow">Simulated · airline agents</div><h2 class="h2">Every <em>conversation</em> your agent had</h2>
+      ${talks.length ? `<div class="htalk"><div class="eyebrow">Simulated · airline agents</div><h2 class="h2">Every <em>conversation</em> your agent had</h2>${hearBtn()}
         <p class="lede">Each airline's agent is created by us from its real ratings; fares and terms are simulated. The words are real model turns on both sides.</p>
         ${talks.map((t) => `<div class="chatg"><div class="mono">Your agent and ${esc(t.name)}'s agent${t.broke?.length ? ` · ruled out: ${esc(t.broke.join(", "))}` : win && t.id === win.id ? " · your agent's pick" : ""}</div><div class="msgs">${t.log.map((m) =>
           tSay(t.name, m.from === "you" ? "you" : "them", `${esc(m.text)}${m.from === "you" ? (m.offer != null ? `<div class="quiet" style="margin-top:4px">Offers USD ${Math.round(+m.offer).toLocaleString("en-US")}</div>` : "") : (m.fare != null ? `<div class="quiet" style="margin-top:4px">Fare now USD ${Math.round(+m.fare).toLocaleString("en-US")}</div>` : "")}`)).join("")}</div></div>`).join("")}</div>` : ""}

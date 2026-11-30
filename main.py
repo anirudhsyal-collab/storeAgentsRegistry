@@ -22,6 +22,7 @@ import journey
 import journey_flights
 import marketplaces
 import realagents
+import realshop
 import httpx
 import google_auth
 import secrets
@@ -919,6 +920,33 @@ async def real_agents(request: Request, run: str = "demo"):
            "checked": [{"id": pid, "name": nm, **c} for (pid, nm, _), c in zip(sites, checks)], "talk": talk}
     store.put(key, out)
     return out
+
+
+@app.post("/api/shop/{cat}")
+async def shop_with_real_agents(cat: str, request: Request, body: dict):
+    """Hotels, Products or Perfume: real conversations with each shop's own agent; your passport picks. Free: no model."""
+    try:
+        ask = realshop.clean_ask(cat, body)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    pp = journey.clean_passport(body.get("passport") if isinstance(body.get("passport"), dict) else {})
+    record(request, session_name(request) or "", "shop", category=cat, area=str(ask.get("destination") or ask.get("query") or ""))
+    async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (shopping agent)"}) as http:
+        return await realshop.shop(http, cat, ask, pp)
+
+
+@app.post("/api/shop/hotels/book-test")
+async def shop_book_test(request: Request, body: dict):
+    """Your yes on the hotel's test property: a real TEST booking through its agent. No stay, no email, no card."""
+    key = body.get("rate_key")
+    if not isinstance(key, str) or not 10 < len(key) < 400:
+        raise HTTPException(status_code=400, detail="That offer has expired. Ask your agent again.")
+    record(request, session_name(request) or "", "book-test", category="hotels", area="test hotel")
+    async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (shopping agent)"}) as http:
+        try:
+            return await realshop.book_test(http, key)
+        except (RuntimeError, httpx.HTTPError, OSError, ValueError) as exc:
+            return {"ok": False, "why": f"The hotel's agent didn't answer ({type(exc).__name__}). Nothing was booked."}
 
 
 @app.get("/api/marketplaces")

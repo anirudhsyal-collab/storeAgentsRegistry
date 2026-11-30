@@ -158,11 +158,14 @@ HOTEL_CARD = "https://iquota.io/.well-known/agent-card.json"
 TEST_GUEST = {"guest_name": "Test Guest", "guest_email": "test@example.com"}   # the demo property sends no email and books no stay
 
 
-def _rpc(i: int, payload: dict) -> dict:
-    """The A2A envelope: one JSON-RPC message/send, the request as JSON text, as the card's own examples show."""
+def _rpc(i: int, payload, as_data: bool = False) -> dict:
+    """The A2A envelope: one JSON-RPC message/send. The request goes the way the agent's card asks: JSON text,
+    a data part, or plain words (a str payload)."""
+    part = ({"kind": "text", "text": payload} if isinstance(payload, str) else
+            {"kind": "data", "data": payload} if as_data else {"kind": "text", "text": json.dumps(payload)})
     return {"jsonrpc": "2.0", "id": str(i), "method": "message/send",
             "params": {"message": {"role": "user", "kind": "message", "messageId": f"am-{int(time.time() * 1000)}-{i}",
-                                   "parts": [{"kind": "text", "text": json.dumps(payload)}]}}}
+                                   "parts": [part]}}}
 
 
 def _short_key(v):
@@ -181,8 +184,8 @@ def _tidy(x, depth=0):
     return x
 
 
-async def exchange(http: httpx.AsyncClient, endpoint: str, i: int, payload: dict) -> dict:
-    sent = _rpc(i, payload)
+async def exchange(http: httpx.AsyncClient, endpoint: str, i: int, payload, as_data: bool = False) -> dict:
+    sent = _rpc(i, payload, as_data)
     raw = await _fetch(http, "POST", endpoint, json=sent, timeout=15.0)
     body = json.loads(raw) if raw else {}
     res = body.get("result") or {}

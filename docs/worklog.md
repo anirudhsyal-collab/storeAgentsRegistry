@@ -411,3 +411,12 @@
 2. Route `/api/marketplaces`: free, no model, kept 24 hours; a failed check is never kept.
 3. Drawer "Where agents meet", opened from the hotel and flight conversation panels: live pill, what it is, Open link.
 4. Walked locally at 1440 and 402: 21 rows, 21 live, 188 agents / 16 shopping in the crawl, no errors. 126 tests pass.
+
+## 2026-11-30 — Three new categories from real agents, and their voices
+
+1. `realshop.py`: Hotels (iQuota), Products (Birinchi Shop), Perfume (10ML and Scento). Every turn is a real A2A message, no model, free.
+2. Your passport picks in code: rules first (refundable, budget, stock), then On price.
+3. Hotels: your yes books a TEST room on iQuota's test hotel (no stay, no email). Real bookings and orders stay off (`REAL_ORDERS`).
+4. A2A Market left out: it refused every message format its own card lists.
+5. "Hear them talk" on every conversation: the browser reads it aloud, your agent in one voice, theirs in another; live flight chats too.
+6. Walked locally at 1440 and 402: 3 categories ran live, test booking IQ-7UZYH9G confirmed, read-aloud queued 4–8 lines, no errors. 130 tests pass.
