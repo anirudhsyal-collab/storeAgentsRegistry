@@ -1255,6 +1255,10 @@
         <div class="col sim"><span class="mono">Simulated · airline agents</span><b>${talks.length} airlines talked to</b>Which airlines fly this route: ${esc((R.carriers_from || "").toLowerCase())}. Each airline's agent was created by us from its real ratings; fares and terms are simulated.
           <div class="chips"><span class="chip sim">fares simulated</span><span class="chip sim">booking simulated</span></div></div></div></div>
       ${flyTalk(R.reads)}
+      ${talks.length ? `<div class="htalk"><div class="eyebrow">Simulated · airline agents</div><h2 class="h2">Every <em>conversation</em> your agent had</h2>
+        <p class="lede">Each airline's agent is created by us from its real ratings; fares and terms are simulated. The words are real model turns on both sides.</p>
+        ${talks.map((t) => `<div class="chatg"><div class="mono">Your agent and ${esc(t.name)}'s agent${t.broke?.length ? ` · ruled out: ${esc(t.broke.join(", "))}` : win && t.id === win.id ? " · your agent's pick" : ""}</div><div class="msgs">${t.log.map((m) =>
+          tSay(t.name, m.from === "you" ? "you" : "them", `${esc(m.text)}${m.from === "you" ? (m.offer != null ? `<div class="quiet" style="margin-top:4px">Offers USD ${Math.round(+m.offer).toLocaleString("en-US")}</div>` : "") : (m.fare != null ? `<div class="quiet" style="margin-top:4px">Fare now USD ${Math.round(+m.fare).toLocaleString("en-US")}</div>` : "")}`)).join("")}</div></div>`).join("")}</div>` : ""}
       <div class="atwork"><div class="eyebrow">Your settings at work</div><h2 class="h2">What <em>your</em> passport decided</h2>
         ${setRows.map(([k, v, e, tone], i) => `<div class="awr" style="--i:${i}"><span class="k">${k}</span><b>${v}</b><span class="e ${tone}">${e}</span></div>`).join("")}</div>
       <div class="lost"><div class="eyebrow">Every airline · why it won or lost</div><h2 class="h2">${rows.length} airlines, <em>one</em> pick</h2><p class="sub">Tap one for its offer and conversation.</p>

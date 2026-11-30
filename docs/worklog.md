@@ -402,3 +402,4 @@
 2. Flights carry their own "pays alone up to" (default 800 SI coins, slider to 5000); dinner's 38 no longer applies.
 3. Airport pick: same country, then named for the city picked, then international. Singapore is SIN, not BTH.
 4. 123 tests pass. Walked locally at 1440 and 402: 5 airline chats, 20 live messages, no errors.
+5. Result keeps every airline conversation, word for word, under the FlightLogic panel. Proven live on production first: 0, 13, 18 messages arriving as they happened.
