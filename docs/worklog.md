@@ -361,3 +361,4 @@
 4. Step 3 row 02 now reports the live check instead of a fixed sentence; tap opens every check.
 5. Step 5 ends with Side by side: our 6 created agents vs the real agent, its real answer.
 6. 112 tests, 3 new.
+7. Security review: card fetches now connect only to the address that was checked (no DNS rebinding) and stop reading at 128 KB within a time limit. 114 tests.

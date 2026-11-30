@@ -5,6 +5,7 @@ Everything read here is outside data: shown, never obeyed. No model is called, s
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import time
 from typing import Optional
@@ -12,7 +13,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from registry import UnsafeUrlError, assert_public_url
+from registry import UnsafeUrlError, _resolve_ips, assert_public_url
 
 CARD_PATH = "/.well-known/agent-card.json"   # where the A2A standard says a business publishes its agent
 MAX_BYTES = 128 * 1024
@@ -28,13 +29,41 @@ def card_url_for(site: str) -> Optional[str]:
     return f"https://{u.hostname}{CARD_PATH}"
 
 
-async def _get_json(http: httpx.AsyncClient, url: str) -> Optional[dict]:
+async def pin(url: str) -> tuple:
+    """Resolve once, refuse any non-public address, and connect to that same address (no second lookup to rebind)."""
     await assert_public_url(url)
-    r = await http.get(url, follow_redirects=False, timeout=TIMEOUT)
-    if r.status_code != 200 or len(r.content) > MAX_BYTES:
-        return None
+    u = urlparse(url)
+    ips = await asyncio.to_thread(_resolve_ips, u.hostname)
+    for ip in ips:
+        if not ipaddress.ip_address(ip.split("%")[0]).is_global:
+            raise UnsafeUrlError("non-public address")
+    ip = ips[0]
+    host = f"[{ip}]" if ":" in ip else ip
+    return (u._replace(netloc=host + (f":{u.port}" if u.port else "")).geturl(),
+            {"Host": u.hostname}, {"sni_hostname": u.hostname})
+
+
+async def _fetch(http: httpx.AsyncClient, method: str, url: str, **kw) -> Optional[bytes]:
+    """At most MAX_BYTES, within a total time limit, from the checked address only."""
+    target, headers, ext = await pin(url)
+
+    async def go():
+        async with http.stream(method, target, headers=headers, extensions=ext, follow_redirects=False, **kw) as r:
+            if r.status_code != 200 or int(r.headers.get("content-length") or 0) > MAX_BYTES:
+                return None
+            got = bytearray()
+            async for chunk in r.aiter_bytes():
+                got += chunk
+                if len(got) > MAX_BYTES:
+                    return None
+            return bytes(got)
+    return await asyncio.wait_for(go(), timeout=TIMEOUT * 2.5)
+
+
+async def _get_json(http: httpx.AsyncClient, url: str) -> Optional[dict]:
+    raw = await _fetch(http, "GET", url, timeout=TIMEOUT)
     try:
-        data = r.json()
+        data = json.loads(raw) if raw else None
     except ValueError:
         return None
     return data if isinstance(data, dict) else None
@@ -57,7 +86,7 @@ async def check_site(http: httpx.AsyncClient, site: str) -> dict:
         return {"site": site, "checked": None, "found": False, "why": "no website"}
     try:
         card = await _get_json(http, url)
-    except (UnsafeUrlError, httpx.HTTPError, OSError):
+    except (UnsafeUrlError, httpx.HTTPError, OSError, asyncio.TimeoutError):
         return {"site": site, "checked": url, "found": False, "why": "no answer"}
     got = read_card(card) if card else None
     return {"site": site, "checked": url, "found": bool(got), "why": None if got else "no agent card", **({"card": got} if got else {})}
@@ -74,12 +103,11 @@ async def check_all(http: httpx.AsyncClient, sites: list) -> list:
 
 async def send(http: httpx.AsyncClient, endpoint: str, data: dict) -> dict:
     """One A2A message/send with a data part; returns the agent's answer as text or data."""
-    await assert_public_url(endpoint)
     rpc = {"jsonrpc": "2.0", "id": "1", "method": "message/send",
            "params": {"message": {"role": "user", "messageId": f"am-{int(time.time() * 1000)}", "kind": "message",
                                   "parts": [{"kind": "data", "data": data}]}}}
-    r = await http.post(endpoint, json=rpc, follow_redirects=False, timeout=12.0)
-    body = r.json() if len(r.content) <= MAX_BYTES else {}
+    raw = await _fetch(http, "POST", endpoint, json=rpc, timeout=12.0)
+    body = json.loads(raw) if raw else {}
     if body.get("error"):
         return {"ok": False, "error": str(body["error"].get("message") or "error")[:200]}
     res = body.get("result") or {}
@@ -116,7 +144,7 @@ async def talk_public(http: httpx.AsyncClient, lat: float, lon: float) -> dict:
             return {"ok": False, "card": a["card"], "why": "its card did not load"}
         ask = {"skillId": "find_nearest_airports", "lat": round(lat, 4), "lon": round(lon, 4)}
         ans = await send(http, card["endpoint"], ask)
-    except (UnsafeUrlError, httpx.HTTPError, OSError, ValueError) as exc:
+    except (UnsafeUrlError, httpx.HTTPError, OSError, ValueError, asyncio.TimeoutError) as exc:
         return {"ok": False, "card": a["card"], "why": f"it did not answer ({type(exc).__name__})"}
     return {"ok": ans.get("ok", False), "card": a["card"], "agent": card, "asked": ask,
             "airports": nearest_airports(ans.get("answer")) if ans.get("ok") else [], "error": ans.get("error"),

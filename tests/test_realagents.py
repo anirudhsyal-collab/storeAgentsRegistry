@@ -24,6 +24,11 @@ def public(monkeypatch):
         return url
     monkeypatch.setattr(ra, "assert_public_url", ok)
 
+    async def same(url):  # the mock network has no DNS; pinning is tested on its own below
+        await ok(url)
+        return url, {}, {}
+    monkeypatch.setattr(ra, "pin", same)
+
 
 def test_a_published_card_is_found_and_a_missing_one_is_not():
     async def go():
@@ -52,3 +57,23 @@ def test_the_public_agent_answer_is_read_as_data():
     got = asyncio.run(go())
     assert got["ok"] and got["airports"] == [{"name": "Singapore Changi Airport", "iata": "SIN", "km": 18}]
     assert got["asked"]["skillId"] == "find_nearest_airports"
+
+
+def test_pinning_refuses_a_private_address_and_keeps_the_name_for_tls(monkeypatch):
+    monkeypatch.undo()
+    async def ok(url):
+        return url
+    monkeypatch.setattr(ra, "assert_public_url", ok)
+    monkeypatch.setattr(ra, "_resolve_ips", lambda h: ["93.184.216.34"] if h == "good.example" else ["10.0.0.5"])
+    url, headers, ext = asyncio.run(ra.pin("https://good.example/.well-known/agent-card.json"))
+    assert url == "https://93.184.216.34/.well-known/agent-card.json" and headers == {"Host": "good.example"} and ext == {"sni_hostname": "good.example"}
+    with pytest.raises(ra.UnsafeUrlError):
+        asyncio.run(ra.pin("https://rebound.example/x"))
+
+
+def test_an_oversized_answer_is_cut_off_not_read_whole():
+    big = b"{" + b" " * (ra.MAX_BYTES + 10) + b"}"
+    async def go():
+        async with client({"https://huge.example/.well-known/agent-card.json": lambda r: httpx.Response(200, content=big)}) as h:
+            return await ra.check_site(h, "https://huge.example")
+    assert asyncio.run(go())["found"] is False
