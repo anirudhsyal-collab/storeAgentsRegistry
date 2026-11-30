@@ -384,3 +384,4 @@
 3. Route `/api/real-agents/hotel`, free (no model), answer kept 10 minutes.
 4. Step 5 panel "How agents actually talk": numbered turns, each with its raw message behind "Show".
 5. Walked locally at 1440 and 402: 4 turns, 6 raw toggles, no errors, no sideways scroll. 120 tests pass.
+6. Security review: hotel stars coerced to a number, currency escaped; server keeps only numeric prices and 3-letter currencies.

@@ -214,6 +214,11 @@ async def talk_hotel(http: httpx.AsyncClient) -> dict:
     except (UnsafeUrlError, httpx.HTTPError, OSError, ValueError, asyncio.TimeoutError) as exc:
         return {"ok": False, "why": f"it did not answer ({type(exc).__name__})"}
     h = hotels[0] if hotels else {}
+    for o in opts:   # outside values shown on the page: numbers as numbers, a currency as three letters
+        o["total_price"] = float(o["total_price"]) if isinstance(o.get("total_price"), (int, float)) else None
+        o["currency"] = o["currency"] if isinstance(o.get("currency"), str) and len(o["currency"]) == 3 and o["currency"].isalpha() else ""
+    if not isinstance(h.get("stars"), int):
+        h = {**h, "stars": None}
     return {"ok": bool(turns and turns[0]["text"]), "ms": round((time.time() - t0) * 1000),
             "card_url": HOTEL_CARD, "card": {**card, "pays": "at the property"} ,
             "hotel": {k: h.get(k) for k in ("name", "stars", "city", "country", "demo")},

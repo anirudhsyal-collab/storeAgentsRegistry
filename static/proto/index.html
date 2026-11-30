@@ -1068,7 +1068,7 @@
   let HOTEL = null, hotelAsked = false;
   function hotelGet() { if (hotelAsked) return; hotelAsked = true;
     fetch("/api/real-agents/hotel").then((r) => r.ok ? r.json() : { ok: false, why: "the check didn't run" }).catch(() => ({ ok: false, why: "the connection dropped" })).then((d) => { HOTEL = d; hotelTalk(); }); }
-  const hmoney = (n, c) => `${c === "EUR" ? "€" : (c || "") + " "}${Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  const hmoney = (n, c) => `${c === "EUR" ? "€" : esc(String(c || "")) + " "}${Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
   const rawBox = (label, obj) => `<details><summary>${label}</summary><pre>${esc(JSON.stringify(obj, null, 1))}</pre></details>`;
   function hotelTalk() {
     const host = $("#talkPane"); if (!host || cur !== 5) return;
@@ -1083,7 +1083,7 @@
     rows.push(turn(0, `${say("you", `<span class="q">Reads its public card at</span> ${esc(d.card_url.replace("https://", ""))}`)}
       ${say("them", `<b style="font-weight:400">${esc(d.card.name)}</b>. Skills: ${d.card.skills.map(esc).join(", ")}. Talks at ${esc((d.card.endpoint || "").replace("https://", ""))}. No login.`)}`));
     if (T[0]) rows.push(turn(1, `${say("you", `<span class="q">Asks for rooms:</span> 2 adults, ${esc(d.checkin)} to ${esc(d.checkout)}, at its test hotel`)}${rawBox("Show the message your agent sent", T[0].raw_sent)}
-      ${say("them", `“${esc(T[0].text)}”<div class="opts" style="margin-top:8px">${esc(h.name || "")}${h.stars ? ` · ${h.stars}★` : ""} · ${esc(h.city || "")}${o.map((x) => `<div><span>${esc(x.room)} · ${esc(x.board)}${/-\d+%/.test(x.rate_plan || "") ? ` · ${esc(x.rate_plan.match(/-\d+%/)[0])} early booking` : ""}</span><b style="font-weight:400">${hmoney(x.total_price, x.currency)}</b></div>`).join("")}</div>`)}${rawBox("Show its reply", T[0].raw_got)}`));
+      ${say("them", `“${esc(T[0].text)}”<div class="opts" style="margin-top:8px">${esc(h.name || "")}${h.stars ? ` · ${Number(h.stars) | 0}★` : ""} · ${esc(h.city || "")}${o.map((x) => `<div><span>${esc(x.room)} · ${esc(x.board)}${/-\d+%/.test(x.rate_plan || "") ? ` · ${esc(x.rate_plan.match(/-\d+%/)[0])} early booking` : ""}</span><b style="font-weight:400">${hmoney(x.total_price, x.currency)}</b></div>`).join("")}</div>`)}${rawBox("Show its reply", T[0].raw_got)}`));
     if (T[1] && top) rows.push(turn(2, `${say("you", `<span class="q">Asks it to confirm the cheapest:</span> ${esc(top.room)}, ${hmoney(top.total_price, top.currency)}`)}${rawBox("Show the message your agent sent", T[1].raw_sent)}
       ${say("them", `“${esc(T[1].text)}” ${hmoney(top.total_price, top.currency)}, taxes included, paid at the hotel. ${top.refundable ? `Free cancellation until ${esc(top.free_cancellation_until)}.` : "Non-refundable."}`)}${rawBox("Show its reply", T[1].raw_got)}`));
     if (T[2]) rows.push(turn(3, `${say("you", `<span class="q">Asks it to book, without your confirmation</span>`)}${rawBox("Show the message your agent sent", T[2].raw_sent)}
