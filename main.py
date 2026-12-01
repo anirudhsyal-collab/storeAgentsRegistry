@@ -21,6 +21,7 @@ from agents import run_merchant_agent_turn
 import journey
 import journey_flights
 import marketplaces
+import places_search
 import realagents
 import realshop
 import httpx
@@ -786,15 +787,54 @@ def sheet_rows() -> dict:
 async def name_box(box) -> str:
     """The name of the area a box covers, from one free reverse lookup of its centre. The box decides what is scanned,
     so the box also decides the name: a typed place can never label a run somewhere else."""
-    lat, lon = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return (await place_at((box[0] + box[2]) / 2, (box[1] + box[3]) / 2))["name"]
+
+
+async def place_at(lat: float, lon: float) -> dict:
+    """{'name', 'cc'} for a point: one polite reverse lookup, kept by the point rounded to about 100 m."""
+    key = f"geon:{lat:.3f},{lon:.3f}"
+    kept = store.get(key)
+    if kept and time.time() - kept.get("t", 0) < places_search.KEEP_DAYS * 86400:
+        return kept["v"]
     try:
-        async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (area name)", "Accept-Language": "en"}) as http:
-            r = await http.get("https://nominatim.openstreetmap.org/reverse", timeout=6.0,
-                               params={"format": "jsonv2", "lat": f"{lat:.5f}", "lon": f"{lon:.5f}", "zoom": 14, "addressdetails": 1})
-            a = (r.json() or {}).get("address") or {}
+        d = await places_search.ask_osm("reverse", {"format": "jsonv2", "lat": f"{lat:.5f}", "lon": f"{lon:.5f}", "zoom": 14, "addressdetails": 1})
+        a = (d or {}).get("address") or {}
     except (httpx.HTTPError, ValueError, OSError):
-        return ""
-    return area_name(a)
+        return {"name": "", "cc": ""}
+    out = {"name": area_name(a), "cc": str(a.get("country_code") or "").upper()[:2]}
+    if out["name"]:
+        store.put(key, {"t": time.time(), "v": out})
+    return out
+
+
+@app.get("/api/places/search")
+async def places_find(request: Request, q: str = "", lat: Optional[float] = None, lon: Optional[float] = None, cc: str = ""):
+    """Search as you type, asked by the server (never the browser), ranked in code and kept for a month."""
+    if not session_name(request):
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    q, cc = " ".join(q.split())[:80], (cc.lower()[:2] if cc.isalpha() else "")
+    if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        lat = lon = None
+    key = places_search.cache_key(q, lat, lon, cc)
+    kept = store.get(key)
+    if kept and time.time() - kept.get("t", 0) < places_search.KEEP_DAYS * 86400:
+        return kept["v"]
+    try:
+        out = await places_search.find(places_search.ask_osm, q, lat, lon, cc)
+    except (httpx.HTTPError, ValueError, OSError):
+        raise HTTPException(status_code=503, detail="The place search isn't answering.")
+    store.put(key, {"t": time.time(), "v": out})
+    return out
+
+
+@app.get("/api/places/name")
+async def places_name(request: Request, lat: float, lon: float):
+    """The name of a tapped or drawn area."""
+    if not session_name(request):
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise HTTPException(status_code=400, detail="That point is off the map.")
+    return await place_at(lat, lon)
 
 
 def trusted_area(picked, named: str) -> str:

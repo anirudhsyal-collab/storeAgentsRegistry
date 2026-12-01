@@ -461,3 +461,12 @@
 6. Polish: a run keeps the place name picked ("DLF Cyber Hub") when its city and country match the box (`trusted_area`); otherwise the box names it.
 7. 139 tests pass. Deal screen walked locally at 1440 and 390 against the test login's own run: 14 of 14.
 8. Production re-walk on 7ff52c5 as the test login: deal screen 14 of 14 at both widths (waits for the yes on the 9:15 pm table); walk A 219 and 218, 0 failed; one real flights run 50 and 46, 0 failed. Routings now: Qatar via Doha, Etihad via Abu Dhabi, Cathay via Hong Kong, Emirates via Dubai, Thai via Bangkok, Singapore Airlines nonstop. No page errors, no failed requests.
+
+## 2026-12-01 — Full review as the test login: logic, flow, UX, search
+
+1. Tour: 48 screens at 1440 and 390 on production, each read by eye against the UX file. Search battery: 29 searches with expectations written first.
+2. Search finding: the public map search (Nominatim) blocked this machine's browser after the walks ("Access denied"); its rules forbid search-as-you-type from a browser. A demo could lose its search.
+3. Fix: the server asks (`places_search.py`, `/api/places/search`, `/api/places/name`): at most one request a second, under its own name, every answer kept for 30 days; ranking, city-typo fixes ("gurgoan", "banglore") and a nothing-found retry are code. The page no longer calls the map service.
+4. Search results after the fix (local): 82 of 83; "soho london" lands on Soho, London (was a shop in Melbourne); both misspellings find the place. New search about 3 s with "Searching…" shown at once; a repeat is instant.
+5. UX fixes: Send stays in reach (foot of the panel on desktop, pinned bar on phone); on a phone the setup question comes before the card; your own agent shows dollars before any run (was the guided run's SGD); "What it knows you love" says "Nothing yet"; flights show a world map and no "Draw a box" or dinner pin; budgets read "68 SI coins ≈ USD 68" on one line.
+6. My slip, caught by the battery before deploy: a range edit deleted the typing listener and the place picker. Restored from the last commit; `tests/test_page_hooks.py` now fails if a function the journeys call goes missing. 146 tests pass.
