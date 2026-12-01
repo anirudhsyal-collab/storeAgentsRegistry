@@ -471,3 +471,12 @@
 5. UX fixes: Send stays in reach (foot of the panel on desktop, pinned bar on phone); on a phone the setup question comes before the card; your own agent shows dollars before any run (was the guided run's SGD); "What it knows you love" says "Nothing yet"; flights show a world map and no "Draw a box" or dinner pin; budgets read "68 SI coins ≈ USD 68" on one line.
 6. My slip, caught by the battery before deploy: a range edit deleted the typing listener and the place picker. Restored from the last commit; `tests/test_page_hooks.py` now fails if a function the journeys call goes missing. 146 tests pass.
 7. Production proof on 3374cde as the test login: UX checks 22 and 23 of 23; search battery 83 of 83 (new search about 3 s, repeat instant); full walk 219 at 1440 and 217 at 390 with 0 real fails (two walker checks were out of date: the budget label wording, and a 3.5 s wait on a 4 s search); deal screen 14 of 14 at both widths. No page errors, no failed requests.
+
+## 2026-12-01 — The principle of best CX, applied
+
+1. His question and yes: "whats the principle of best CX ?" · "good! i agree..go for it then". Written into the UX file with its six tests.
+2. Your journey is yours: a first own agent starts with no place borrowed from the guided run; the map asks where, shows none of the guided run's pins, a tap far out zooms in; Send waits for a place and says so.
+3. It comes back to you, everywhere: nothing picked in a real-agent category, or nothing booked on flights, shows "Your agent came back to you" with why and one-tap changes. Budget buttons name the budget that works ("Raise the budget to €2,100"), on dinner only when a published price was over it.
+4. One button: step 07 leads with the journey's next step (Create your agent, or Send my agent somewhere else on your own run); the contact form's button leads only once you start filling it.
+5. Proven by walking: the walks now live in `qa/` with a guide; a hotel price over budget reads "EUR 2,100, over your 400".
+6. Local proof from `qa/`: `walk_ux.js` 30 and 31 of 31 at 1440 and 390; `walk_deal.js` 14 of 14 at both. 146 tests pass.

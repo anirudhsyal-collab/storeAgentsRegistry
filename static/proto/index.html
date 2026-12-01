@@ -64,6 +64,7 @@
   .h-hero{font-size:clamp(30px,2.6vw,40px)}
   .lede{font-size:15px;margin-top:14px}
   .cta{margin-top:24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .stage.mine[data-scene="2"] #map .pin{display:none}
   .stage.mine .side .cta.send{position:sticky;bottom:0;z-index:1200;margin:18px -26px 0;padding:14px 26px;background:var(--bg);border-top:1px solid var(--line)}
   @media (min-width:901px){.stage.mine[data-scene="2"] .side{padding-bottom:0} .stage.mine[data-scene="2"] .side > :last-child{margin-bottom:26px}}  /* the bar sits flush at the foot of the panel; no walk bar to leave room for */
   .btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:99px;font-size:14.5px;font-weight:500;white-space:nowrap;transition:transform .15s,box-shadow .2s}
@@ -984,6 +985,8 @@
     moveBox(bb); });
   let drewAt = 0;
   map.on("click", (e) => {   // tap a sector: the box moves there, same size, and names itself
+    if (cur === 2 && !drawing && !auto && WALKED && !liveOn && !FLYING() && !SHOPPING() && map.getZoom() < 11) {   // too far out to mean a few streets: a tap zooms in
+      map.flyTo(e.latlng, Math.min(13, map.getZoom() + 4), { duration: .9 }); $("#mapnote").textContent = "Zoom in until you see streets, then tap where your agent should shop"; return; }
     if (cur !== 2 || drawing || Date.now() - drewAt < 500 || auto || !WALKED || liveOn || FLYING() || SHOPPING()) return;
     const b = boxLayer.getBounds(), dy = Math.min(.012, Math.max(.004, (b.getNorth() - b.getSouth()) / 2)), dx = Math.min(.014, Math.max(.0045, (b.getEast() - b.getWest()) / 2));
     if (!mine) setMine(true);
@@ -994,19 +997,21 @@
   const labelBox = (text) => { const b = boxLayer.getBounds(); boxLbl.setLatLng([b.getNorth(), (b.getWest() + b.getEast()) / 2]).setContent(text); if (!map.hasLayer(boxLbl)) boxLbl.addTo(map); };
   // one place: the name and the box are set together, kept together and restored together. Nothing else names a place.
   const boxArr = () => { const b = boxLayer.getBounds(); return [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()]; };
-  function setPlace(bb, name, cc) { setBox(bb); PLAN.area = name; PLAN.cc = cc || ""; PLAN.place = { name, box: boxArr(), cc: PLAN.cc }; keep();
+  function setPlace(bb, name, cc) { [shade, boxLayer].forEach((l) => map.hasLayer(l) || l.addTo(map)); setBox(bb); PLAN.area = name; PLAN.cc = cc || ""; PLAN.place = { name, box: boxArr(), cc: PLAN.cc }; keep();
     const q = $("#placeQ"); if (q && document.activeElement !== q) q.value = name;
     if (cur === 2 && boxNote()) $("#mapnote").textContent = `${name} · tap the map to move the box`; }
   let nameN = 0;
   async function moveBox(bb) {   // a drawn or tapped box names itself from where it is
-    const n = ++nameN, c = bb.getCenter(); setPlace(bb, "The area you picked", "");
+    const n = ++nameN, c = bb.getCenter(), first = needPlace(); setPlace(bb, "The area you picked", ""); if (first && cur === 2) SIDES[2]();
     try { const r = await fetch(`/api/places/name?lat=${c.lat.toFixed(5)}&lon=${c.lng.toFixed(5)}`), d = r.ok ? await r.json() : null;
       if (n === nameN && d?.name) { setPlace(bb, d.name, d.cc || ""); if (cur === 2) SIDES[2](); } } catch {}
   }
   const setBox = (bb) => { boxLayer.setBounds(bb); shade.setLatLngs([WORLD, ring(boxLayer.getBounds())]); boxNote(); if (cur === 2) labelBox("Your agent scans this box next"); };
   { const kp = PLAN.place, okBox = kp && Array.isArray(kp.box) && kp.box.length === 4 && kp.box.every(Number.isFinite) && kp.box[0] < kp.box[2] && kp.box[1] < kp.box[3];
     if (!LIVE && okBox && kp.name) { setBox(L.latLngBounds([kp.box[0], kp.box[1]], [kp.box[2], kp.box[3]])); PLAN.area = kp.name; PLAN.cc = kp.cc || ""; }
-    else { PLAN.area = scan.area; PLAN.cc = ""; PLAN.place = { name: scan.area, box: boxArr(), cc: "" }; } }
+    else if (LIVE) { PLAN.area = scan.area; PLAN.cc = ""; PLAN.place = { name: scan.area, box: boxArr(), cc: "" }; }   // your own run's place
+    else { PLAN.area = scan.area; PLAN.cc = ""; PLAN.place = null; } }                                                  // the guided run's place is its own, never yours
+  const hasPlace = () => !!PLAN.place?.name, needPlace = () => mine && !LIVE && !hasPlace();
   // search as you type: up to five places, nearest the map first; a country or state narrows the search to itself
   const BIG = new Set(["country", "state", "region", "province", "continent"]);
   let suggT, suggN = 0, SUGG = [];
@@ -1059,14 +1064,14 @@
     : FLYING() ? side(`${story("02 · Where and what", `Flights, <em>anywhere</em>`, `Pick two cities. Your agent asks a real flight agent, then talks to the airlines.`)}${buyChips()}${flyForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
     : side(`${story("02 · Where and what", `Dinner, <em>anywhere</em>`, `Any city in the world. Prices follow the place.`)}
       ${buyChips()}
-      <div class="where"><div class="placebox"><input id="placeQ" placeholder="Any area: Indiranagar, Bengaluru · DLF Phase 4, Gurgaon · Bondi, Sydney" value="${esc(PLAN.area)}" aria-label="Where" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>
+      <div class="where"><div class="placebox"><input id="placeQ" placeholder="Any area: Indiranagar, Bengaluru · DLF Phase 4, Gurgaon · Bondi, Sydney" value="${needPlace() ? "" : esc(PLAN.area)}" aria-label="Where" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>
         <span class="mono">When</span><div>${["Tonight", "Friday", "Saturday"].map((x) => `<button class="pick" data-plan="day|${x}" aria-pressed="${PLAN.day === x}">${x}</button>`).join("")}</div>
           <div class="times">${["7 pm", "8 pm", "9 pm"].map((x) => `<button class="pick" data-plan="time|${x}" aria-pressed="${PLAN.time === x}">${x}</button>`).join("")}</div>
         <span class="mono">How many</span><div>${[1, 2, 3, 4, 6, 8].map((n) => `<button class="pick" data-plan="party|${n}" aria-pressed="${PLAN.party === n}">${n === 1 ? "Just me" : n}</button>`).join("")}</div>
         <span class="mono" id="budgetL">Budget ${forParty(PLAN.party)} · ${PLAN.budget} SI coins ≈ USD ${PLAN.budget}</span><input type="range" min="10" max="${Math.max(200, PLAN.party * 100)}" step="4" value="${PLAN.budget}" id="budget" aria-label="Budget ${forParty(PLAN.party)}"></div>
       <div class="readback">Your agent reads this as <b>restaurants</b> · <b>${PLAN.party === 1 ? "just you" : `party of ${PLAN.party}`}</b> · <b>${esc(PLAN.day)} ${esc(PLAN.time)}</b> · <b>${esc(cuisines())}</b> from what you love · up to <b id="budgetR">${PLAN.budget} SI coins ${forParty(PLAN.party)}</b>, paid in the local currency.
         <div class="chips">${vegMe() ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for ${PLAN.party} at ${esc(PLAN.time)}</span>${ME.breakers.map((m) => `<span class="chip bad">never ${esc(m)}</span>`).join("")}</div></div>
-      <div class="cta send"><button class="btn primary" id="goLive">Send my agent here</button></div>
+      <div class="cta send"><button class="btn primary" id="goLive"${needPlace() ? " disabled" : ""}>Send my agent here</button>${needPlace() ? `<span class="quiet">Pick a place first: search above, or tap the map.</span>` : ""}</div>
       <p class="quiet" style="margin-top:10px">A live run: real listings, reviews, websites and agent conversations, about two minutes. Table times, deposits and payment terms are simulated.</p>
       <div style="margin-top:22px">${idCard(false)}</div>`);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "placeQ" && e.target.value.trim()) findPlace(e.target.value.trim()); });
@@ -1075,11 +1080,13 @@
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-plan]"); if (b) { const [k, v] = b.dataset.plan.split("|");
       if (k === "party") { const n = +v; PLAN.budget = Math.max(10, Math.min(1200, Math.round(PLAN.budget * n / PLAN.party / 4) * 4)); PLAN.party = n; }  // the budget follows the table size
       else PLAN[k] = v; keep(); SIDES[2](); }
-    if (e.target.closest("#goLive")) { const q = $("#placeQ")?.value.trim(); if (q && q !== PLAN.area) return findPlace(q, true); liveRun(); } });
+    if (e.target.closest("#goLive")) { const q = $("#placeQ")?.value.trim(); if (q && (needPlace() || q !== PLAN.area)) return findPlace(q, true); if (needPlace()) return hint(`<b>Pick a place first.</b> Search an area, or tap the map.`); liveRun(); } });
   PANES[2] = async () => {
     flyMap(); if (SHOPPING()) return SHOP?.cat === PLAN.cat && SHOP.result ? showShop() : shopIntro();   // your last answer stays; otherwise who it will talk to
     if (cur === 2 && !$("#mapPane").classList.contains("on")) { $$(".pane").forEach((x) => x.classList.toggle("on", x.id === "mapPane")); $("#drawBtn").style.display = FLYING() ? "none" : ""; map.invalidateSize(); }  // back from a real-agent category: the map returns
     if (FLYING()) return;
+    if (needPlace()) { [shade, boxLayer].forEach((l) => map.removeLayer(l)); boxLbl.remove(); map.invalidateSize(); map.setView([22, 62], innerWidth < 900 ? 2 : 3);
+      $("#mapnote").textContent = "Where should your agent shop? Search an area, or zoom in and tap the map"; return; }
     $("#mapnote").textContent = mine && !LIVE ? `${PLAN.area} · tap the map to move the box, or search` : `${scan.area} · ${scan.country} · prices in ${CUR}`;
     setPins(() => played.has(3) ? "in" : "");
     labelBox(played.has(3) ? `Scanned · ${shops.length} restaurants read` : "Your agent scans this box next · restaurants appear in the scan");
@@ -1343,13 +1350,25 @@
           <div class="cta" style="margin-top:12px">${(p.links || []).map((l) => `<a class="btn ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">See it on ${esc(l.shop)} ↗</a>`).join("")}</div>
           <p class="quiet" style="margin:8px 0 0">${esc(p.terms)}</p></div></div></div>`;
     }
+    const again = !p ? (() => { const why = (d.ruled_out || []).map((r) => r.why).join(" "), max = { hotels: 3000, stays: 3000, food: 500, products: 2000000 }[c], sh = PLAN.shop[c], sign = { hotels: "€", stays: "£", food: "฿", products: "UZS " }[c] || "";
+      // the lowest price your budget ruled out: the budget that would let your agent pick
+      const need = Math.min(...(d.ruled_out || []).filter((r) => /over your/.test(r.why)).map((r) => +(String(r.why).match(/[\d,]+(?:\.\d+)?/) || ["0"])[0].replace(/,/g, "")).filter((n) => n > sh.budget));
+      const btns = [/non-refundable/.test(why) && c === "hotels" && `<button class="btn primary" data-shop-again="refundable">Allow non-refundable and ask again</button>`,
+        Number.isFinite(need) && max && need <= max && `<button class="btn primary" data-shop-again="budget|${Math.ceil(need)}">Raise the budget to ${sign}${Math.ceil(need).toLocaleString("en-US")} and ask again</button>`,
+        c === "hotels" && sh.destination !== "demo" && `<button class="btn ghost" data-shop-again="demo">Try its test hotel</button>`].filter(Boolean);
+      btns.forEach((b, i) => { if (i) btns[i] = b.replace("btn primary", "btn ghost"); });
+      return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div><p class="q">${esc(d.how)}${(d.ruled_out || []).length ? ` ${d.ruled_out.length} ruled out by your rules, listed below.` : ""}${Number.isFinite(need) && max && need > max ? ` The lowest is ${sign}${Math.ceil(need).toLocaleString("en-US")}, above what this budget can be set to.` : ""} ${btns.length ? "Change one thing and it asks again." : "Change what you asked for and send it again."}</p>${btns.length ? `<div class="cta">${btns.join("")}</div>` : ""}</div>`; })() : "";
     const out = (d.ruled_out || []).length ? `<div class="atwork"><div class="eyebrow">Your settings at work</div><h2 class="h2">What <em>your</em> rules ruled out</h2>${d.ruled_out.map((r) => `<div class="awr" style="grid-template-columns:1fr auto"><span class="e">${esc(r.name)}</span><span class="chip bad">${esc(r.why)}</span></div>`).join("")}</div>` : "";
-    $("#flightPane").innerHTML = `<div class="deal">${card}${out}${shopTalk(d)}</div>`;
+    $("#flightPane").innerHTML = `<div class="deal">${card}${again}${out}${shopTalk(d)}</div>`;
   }
   document.addEventListener("click", (e) => {
     const st = e.target.closest("[data-shop-set]"); if (st) { if (locked()) return lockedHint(); const [k, v] = st.dataset.shopSet.split("|"), s = PLAN.shop[PLAN.cat];
       s[k] = ["nights", "adults"].includes(k) ? +v : k === "refundable_only" ? v === "1" : v; keep(); SIDES[2](); return; }
     const fl = e.target.closest("[data-shop-flow]"); if (fl) { const s = PLAN.shop.business, k = fl.dataset.shopFlow; s.flows = s.flows.includes(k) ? (s.flows.length > 1 ? s.flows.filter((x) => x !== k) : s.flows) : [...s.flows, k]; keep(); SIDES[2](); return; }
+    const ag = e.target.closest("[data-shop-again]"); if (ag) { const c = PLAN.cat, sh = PLAN.shop[c], [k, v] = ag.dataset.shopAgain.split("|"), max = { hotels: 3000, stays: 3000, food: 500, products: 2000000 }[c];
+      if (k === "refundable") sh.refundable_only = false; if (k === "demo") sh.destination = "demo";
+      if (k === "budget") sh.budget = Math.min(max, Math.ceil(+v));
+      keep(); SIDES[2](); return shopRun(); }
     if (e.target.closest("[data-shop-clear]")) { SHOP = null; hearStop(); SIDES[2](); PANES[2](); return; }
     if (e.target.closest("#goShop")) return shopRun();
     if (e.target.closest("[data-shop-book]")) return shopBook(); });
@@ -1418,6 +1437,8 @@
     const st = e.target.closest("[data-fly-set]"); if (st) { const [k, v] = st.dataset.flySet.split("|"); PLAN.fly[k] = k === "travellers" ? +v : v; flyGuess(); keep(); SIDES[2](); return; }
     const bk = e.target.closest("[data-fly-brk]"); if (bk) { const b = bk.dataset.flyBrk, xs = PLAN.fly.breakers; PLAN.fly.breakers = xs.includes(b) ? xs.filter((x) => x !== b) : [...xs, b]; keep(); SIDES[2](); return; }
     const pk = e.target.closest("[data-fly-pick]"); if (pk) { const [k, i] = pk.dataset.flyPick.split("|"), h = FLYS[k][+i]; PLAN.fly[k] = { name: placeName(h), lat: +h.lat, lon: +h.lon }; flyGuess(); keep(); SIDES[2](); flyMap(); return; }
+    const fa = e.target.closest("[data-fly-again]"); if (fa) { const [k, v] = fa.dataset.flyAgain.split("|"); if (k === "brk") PLAN.fly.breakers = PLAN.fly.breakers.filter((x) => x !== v);
+      if (k === "budget") { PLAN.fly.budget = Math.min(5000, +v || PLAN.fly.budget); PLAN.fly.budgetSet = true; } keep(); SIDES[2](); return flyRun(); }
     if (e.target.closest("#goFly")) return flyRun();
     if (e.target.closest("[data-fly-last]")) return fetch("/api/flights/last").then((r) => r.json()).then((d) => { if (d?.flight) { FLY = { stages: [], msgs: 0, result: d.flight, at: d.at }; showFlight(); } else hint("No flight run yet. Send your agent first."); });
     const fr = e.target.closest("[data-fly-row]"); if (fr) return flyDrawer(fr.dataset.flyRow);
@@ -1522,7 +1543,11 @@
       ["Quality floor", "7 of 10", nr ? `${nr} dropped: rated below it (FlightLogic, real)` : "No airline below it", nr ? "bad" : ""]];
     side(`${story("02 · Flights", !win ? `Nothing <em>booked</em>` : over && !FLY.choice ? `Booked, with <em>one</em> question` : FLY.choice === "skip" ? `You said <em>no</em>` : `Booked <em>${cut(win.name)}</em>`, esc(D.why),
       `<button class="btn ghost" data-go="2">Change the trip</button>`)}`);
-    $("#flightPane").innerHTML = `<div class="deal">
+    const flyBack = win ? "" : (() => { const brk = (R.trip.breakers || []).filter((b) => talks.some((t) => (t.broke || []).includes(b))), overB = rows.filter((r) => (r.reasons || []).some((x) => /over your USD/.test(x))).length;
+      const btns = [...brk.map((b) => `<button class="btn primary" data-fly-again="brk|${esc(b)}">Allow ${esc(b)} and send again</button>`), overB && `<button class="btn primary" data-fly-again="budget|${Math.ceil(Math.min(...rows.flatMap((r) => (r.reasons || []).filter((x) => /over your USD/.test(x)).map((x) => +(x.match(/USD (\d+)/) || [0, 0])[1]))) / 50) * 50}">Raise the budget to ${Math.ceil(Math.min(...rows.flatMap((r) => (r.reasons || []).filter((x) => /over your USD/.test(x)).map((x) => +(x.match(/USD (\d+)/) || [0, 0])[1]))) / 50) * 50} SI coins and send again</button>`, `<button class="btn ghost" data-go="2">Change the trip</button>`].filter(Boolean);
+      btns.forEach((b, i) => { if (i) btns[i] = b.replace("btn primary", "btn ghost"); });
+      return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div><p class="q">${esc(D.why)} ${brk.length ? `Your rule ${brk.map((b) => `“never ${esc(b)}”`).join(" and ")} ruled out ${talks.filter((t) => (t.broke || []).length).length} of the ${talks.length} it talked to.` : ""}${overB ? ` ${overB} ${overB === 1 ? "was" : "were"} over your USD ${R.trip.budget_coins} budget.` : ""} Change one thing and it goes again.</p><div class="cta">${btns.join("")}</div></div>`; })();
+    $("#flightPane").innerHTML = `<div class="deal">${flyBack}
       ${win ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Flight · ${esc(R.trip.day)} · ${esc(R.reads.from.iata)} → ${esc(R.reads.to.iata)}</span><span class="chip ${ok && FLY.choice !== "skip" ? "ok" : "warn"}">${FLY.choice === "skip" ? "not booked: your no" : ok ? (FLY.choice ? "booked on your yes" : "booked by your agent") : "waiting for your yes"}</span></div>
         <div class="body"><div><div style="font-size:19px">${esc(win.name)}</div><div class="persona">Rated ${esc(wr.ratings.overall)} of 10 · safety ${esc(wr.ratings.safetyScore)} (FlightLogic, real)</div><div class="price">${usd(win.fare)}</div>
           <div class="quiet" style="margin-top:6px">${R.trip.travellers === 1 ? "one traveller" : `${R.trip.travellers} travellers`} · departs ${esc(win.offer.departs)} · ${legs(win.offer)} · about ${win.offer.hours} h · ${win.offer.refundable ? "refundable" : "non-refundable"} · ${esc(win.offer.bags)} · fare and terms simulated</div>
@@ -1559,6 +1584,7 @@
   document.addEventListener("click", (e) => { const b = e.target.closest("#feedT"); if (!b) return; const tall = $("#feed").classList.toggle("tall"); b.dataset.n = b.dataset.n || b.textContent; b.textContent = tall ? "Show the map" : b.dataset.n; });
   async function liveRun() {
     if (!WALKED) return lockedHint();
+    if (needPlace()) return hint(`<b>Pick a place first.</b> Search an area, or tap the map.`);
     if (!boxNote()) return;
     if (auto) stop();
     const b = boxLayer.getBounds(), box = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()];
@@ -1642,16 +1668,19 @@
   function cameBack() {
     if (passed.length || !gated.length) return "";
     const drop = (...ks) => gated.filter((g) => ks.includes(g.first?.k)).length, nf = drop("cuisine", "veg"), nb = drop("price"), other = gated.length - nf - nb;
+    const overs = gated.filter((g) => g.first?.k === "price" && g.signals.price_for_party != null).map((g) => g.signals.price_for_party), noPrice = nb - overs.length;
+    const needC = overs.length ? Math.ceil(coins(Math.min(...overs)) / 4) * 4 : 0, canRaise = needC > 0 && needC <= Math.max(200, P.party * 100);   // the budget, in coins, that the cheapest one needs
     const why = [nf && `${nf} of ${gated.length} don't serve ${esc(P.cuisine && P.cuisine !== "any" ? P.cuisine : "what you asked for")}${VEG ? " (vegetarian)" : ""}, or don't say so`,
-      nb && `${nb} ${nb === 1 ? "is" : "are"} over your budget of ${moneyC(P.budget)} ${FORP}, or publish no price`, other > 0 && `${other} failed another check`].filter(Boolean).join("; ");
+      overs.length && `${overs.length} ${overs.length === 1 ? "is" : "are"} over your budget of ${moneyC(P.budget)} ${FORP}; the cheapest is ${moneyC(Math.min(...overs))}`,
+      noPrice > 0 && `${noPrice} publish${noPrice === 1 ? "es" : ""} no price, so a bigger budget can't help ${noPrice === 1 ? "it" : "them"}`, other > 0 && `${other} failed another check`].filter(Boolean).join("; ");
     return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div>
       <p class="q">It read ${gated.length} restaurants in ${esc(scan.area)} and none fit: ${why}. ${coinLine()} Change one thing and it goes again.</p>
-      <div class="cta">${nf ? `<button class="btn primary" data-again="cuisine">Try any cuisine</button>` : ""}${nb ? `<button class="btn ${nf ? "ghost" : "primary"}" data-again="budget">Raise the budget</button>` : ""}<button class="btn ${nf || nb ? "ghost" : "primary"}" data-again="area">Pick another area</button></div></div>`;
+      <div class="cta">${nf ? `<button class="btn primary" data-again="cuisine">Try any cuisine</button>` : ""}${canRaise ? `<button class="btn ${nf ? "ghost" : "primary"}" data-again="budget|${needC}">Raise the budget to ${needC} SI coins</button>` : ""}<button class="btn ${nf || canRaise ? "ghost" : "primary"}" data-again="area">Pick another area</button></div></div>`;
   }
   document.addEventListener("click", (e) => { const a = e.target.closest("[data-again]"); if (!a) return; if (auto) stop(); if (!WALKED) return lockedHint();
-    const k = a.dataset.again; setMine(true); sstep = 5; agree();
+    const [k, v] = a.dataset.again.split("|"); setMine(true); sstep = 5; agree();
     if (k === "cuisine") { const diet = (ME.loves.Food || []).filter((x) => /vegetarian|vegan/i.test(x)); if (diet.length) ME.loves.Food = diet; else delete ME.loves.Food; }
-    if (k === "budget") PLAN.budget = Math.min(Math.max(200, PLAN.party * 100), Math.round(PLAN.budget * 1.5 / 4) * 4);
+    if (k === "budget") PLAN.budget = Math.min(Math.max(200, PLAN.party * 100), +v || PLAN.budget);
     PLAN.cat = "dinner"; keep(); go(2);
     hint(k === "cuisine" ? `<b>Any cuisine now.</b> Check the place, then send your agent again.` : k === "budget" ? `<b>Budget raised to ${PLAN.budget} SI coins.</b> Check it, then send your agent again.` : `<b>Pick another area</b>: search, or tap the map.`); });
   SIDES[4] = () => side(`${idCard(false)}${story("04 · Discovery", `${gated.length} read. <em>${passed.length}</em> fit.`, `Each one drops at the first check it fails.`,
@@ -1886,7 +1915,7 @@
   const tally = (arr, key) => Object.entries(arr.reduce((a, x) => { const k = key(x); a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
   SIDES[7] = () => side(`${story("07 · Agent Protocol Optimization", `Why my agent <em>rejected</em> ${winner ? `${shops.length - 1} of ${shops.length}` : `all ${shops.length}`}`,
       `<b>${missing.length}</b> lost on a missing fact, <b>${fit.length}</b> on fit, <b>${lostTalk.length}</b> on their own terms in the conversation${reserve.length ? `, and <b>${reserve.length}</b> fit but ${reserve.length === 1 ? "was" : "were"} never asked` : ""}.`,
-      `<button class="btn primary" data-setup>Create your agent</button><button class="btn ghost" data-go="0">Back to the start</button>`)}`);
+      `${LIVE ? `<button class="btn primary" id="lastNext" data-again="area">Send my agent somewhere else</button>` : `<button class="btn primary" id="lastNext" data-setup>Create your agent</button>`}<button class="btn ghost" data-go="0">Back to the start</button>`)}`);
   PANES[7] = () => {
     const names = (arr) => arr.map((d) => `<button class="chip plain" data-shop="${d.id}">${esc(short(d.name))}</button>`).join("");
     let si = 0; const stage = (n, sub, h, p, split, list, fix) => `<div class="stg" style="--i:${si++}"><div class="big">${n}<small>${sub}</small></div><div><h3>${h}</h3><p>${p}</p>
@@ -1911,7 +1940,9 @@
           <label><span class="mono">Your name</span><input id="cName" maxlength="80" autocomplete="name"></label>
           <label><span class="mono">Email or phone</span><input id="cReach" maxlength="120" autocomplete="email"></label></div>
         <p class="quiet" id="cLacks" style="margin-top:10px"></p>
-        <div class="cta"><button class="btn primary" id="cSend">Connect with us</button></div><p class="quiet" id="cDone"></p></div></div>`;
+        <div class="cta"><button class="btn ghost" id="cSend">Connect with us</button></div><p class="quiet" id="cDone"></p></div></div>`;
+    $("#connect").addEventListener("input", () => { const typing = !!($("#cName").value.trim() || $("#cReach").value.trim()), a = $("#cSend"), b = $("#lastNext");   // the form leads once you start it
+      if (a && a.id === "cSend") a.className = typing ? "btn primary" : "btn ghost"; if (b) b.className = typing ? "btn ghost" : "btn primary"; });
     const lacks = () => { const g = gById[$("#cBiz").value]; if (!g) return ""; return g.first ? `It lacks: ${g.first.fail(g.signals)}.` : tById[g.id] && g.id !== winner?.id ? `It lost in the conversation: ${lostOn(tById[g.id])[0] || "its terms"}.` : g.id === winner?.id ? "It won this booking. Keep it that way." : "It fit, but ranked too low to be asked."; };
     const showLacks = () => { $("#cLacks").textContent = lacks(); }; showLacks();
     $("#cBiz").addEventListener("change", showLacks);

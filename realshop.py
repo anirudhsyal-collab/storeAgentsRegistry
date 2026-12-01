@@ -85,7 +85,7 @@ def pick_room(opts: list, ask: dict, price: str) -> tuple[Optional[dict], str, l
         if ask["refundable_only"] and not o.get("refundable"):
             why.append("non-refundable, your rule")
         if (_num(o.get("total_price")) or 1e12) > ask["budget"]:
-            why.append(f"over your {ask['budget']} budget")
+            why.append(f"{o.get('currency') or ''} {_num(o.get('total_price')) or 0:,.0f}, over your {ask['budget']:,}".strip())
         (out if why else keep).append({**o, "why_not": ", ".join(why)} if why else o)
     if not keep:
         return None, "Every room broke one of your rules, so your agent picked none.", out
