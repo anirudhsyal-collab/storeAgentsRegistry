@@ -480,3 +480,4 @@
 4. One button: step 07 leads with the journey's next step (Create your agent, or Send my agent somewhere else on your own run); the contact form's button leads only once you start filling it.
 5. Proven by walking: the walks now live in `qa/` with a guide; a hotel price over budget reads "EUR 2,100, over your 400".
 6. Local proof from `qa/`: `walk_ux.js` 30 and 31 of 31 at 1440 and 390; `walk_deal.js` 14 of 14 at both. 146 tests pass.
+7. Production proof on 8643fcc as the test login, from `qa/`: `walk_ux.js` 30 and 31; `walk_journey.js` 220 and 219; `walk_deal.js` 14 and 14; `walk_search.js` 83 of 83 (kept answers: median under 1 s). 0 failed, no page errors, no failed requests. No screen has two primary buttons any more.
