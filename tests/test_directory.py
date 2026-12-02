@@ -139,3 +139,12 @@ def test_the_ask_route_refuses_an_unlisted_agent_and_comes_back_when_nothing_mat
     assert paused["ok"] is False and "isn't listed" in paused["why"]
     none = asyncio.run(go({"need": "xyzzy quux"}))
     assert none["ok"] and none["pick"] is None and none["searched"] == len(d.ENTRIES) - 1 and none["kinds"]
+
+
+def test_search_says_where_each_word_was_found_and_who_was_left_out():
+    found = d.search("3BHK interior designer in Gurugram", rows_with({"lastscanned": "off"}))
+    top = found["ranked"][0]
+    assert sum(w["pts"] for w in top["where"]) == top["points"]
+    assert {"w": "3bhk", "in": "what it is for", "pts": 3} in top["where"]
+    assert {"w": "gurgaon", "in": "what it is for", "pts": 3} in top["where"]   # an agent's own words are never cut short
+    assert [x["slug"] for x in found["left_out"]] == ["lastscanned"]

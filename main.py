@@ -1057,7 +1057,8 @@ def directory_view(e: dict, r: dict) -> dict:
     return {"slug": e["slug"], "name": r.get("name") or e["slug"], "org": r.get("org") or "", "kind": e["kind"], "area": e["area"],
             "can_buy": e["can_buy"], "shop": e.get("shop"), "card": e["card"], "site": directory.site_of(urlparse(e["card"]).hostname or ""),
             "about": r.get("about") or "", "skills": [{"name": s["name"], "example": s["example"]} for s in (r.get("skills") or [])[:8]],
-            "version": r.get("version"), "state": r.get("state"), "why": r.get("why"), "checks": r.get("checks") or [], "ms": r.get("ms")}
+            "version": r.get("version"), "state": r.get("state"), "why": r.get("why"), "checks": r.get("checks") or [], "ms": r.get("ms"),
+            "via": e.get("via"), "endpoint": r.get("endpoint"), "skill_count": len(r.get("skills") or []), "login": "none" if r.get("ok") else None}
 
 
 @app.get("/api/directory")
@@ -1081,8 +1082,9 @@ async def ask_our_directory(request: Request, body: dict):
     found = directory.search(need, d["rows"])
     listed = [e for e in directory.ENTRIES if by.get(e["slug"], {}).get("state") == "listed"]
     out = {"need": need, "words": found["words"], "searched": len(listed), "total": len(directory.ENTRIES), "checked_at": d["at"],
-           "matches": [{**directory_view(directory.BY_SLUG[m["slug"]], by[m["slug"]]), "matched": m["matched"], "points": m["points"]}
+           "matches": [{**directory_view(directory.BY_SLUG[m["slug"]], by[m["slug"]]), "matched": m["matched"], "points": m["points"], "where": m["where"]}
                        for m in found["ranked"][:5]],
+           "more_matches": max(0, len(found["ranked"]) - 5), "left_out": found["left_out"], "sources": directory.SOURCES,
            "kinds": sorted({e["kind"] for e in listed})}
     record(request, session_name(request) or "", "directory", area=need[:60])
     if slug and slug in directory.BY_SLUG:

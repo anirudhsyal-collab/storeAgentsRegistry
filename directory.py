@@ -105,7 +105,12 @@ ENTRIES = [
      "area": "Online, based in the United States", "can_buy": "Can order: an order form you accept, then a payment link",
      "words": "automation integration shopify quickbooks katana business software workflow data"},
 ]
+for _e in ENTRIES:
+    _e.setdefault("via", "our first shops, 30 Nov" if _e.get("shop") else "A2A Registry")
 BY_SLUG = {e["slug"]: e for e in ENTRIES}
+SOURCES = [{"name": "A2A Registry", "url": "https://a2aregistry.org", "said": "a public list of A2A agents"},
+           {"name": "a2acards", "url": "https://a2acards.com", "said": "a daily crawl of public agent cards"},
+           {"name": "A business's own site", "url": "", "said": "the standard address /.well-known/agent-card.json"}]
 APPROVED_PATH = Path(__file__).resolve().parent / "directory_approved.json"   # each card as we approved it; changed only by a commit
 
 
@@ -246,27 +251,29 @@ SAME = {"flat": "apartment", "flats": "apartment", "apartments": "apartment", "h
         "perfumes": "perfume", "fragrances": "fragrance", "restaurants": "restaurant", "gurugram": "gurgaon", "prints": "print"}
 
 
-def words(text: str) -> list:
+def words(text: str, cap: int | None = 20) -> list:
+    """Searchable words: lower case, our synonyms, small words dropped. A need is capped at 20; an agent's own text never is."""
     out = []
     for w in re.findall(r"[a-z0-9&]+", (text or "").lower()):
         w = SAME.get(w, w)
         if len(w) > 1 and w not in STOP and w not in out:
             out.append(w)
-    return out[:20]
+    return out[:cap] if cap else out
 
 
-def score(need_words: list, entry: dict, got: dict) -> tuple[int, list]:
+def score(need_words: list, entry: dict, got: dict) -> tuple[int, list, list]:
     """Points per word the need shares with the agent: our words for it and its kind count most, then its skills, then its card."""
-    ours = set(words(entry["words"] + " " + entry["kind"] + " " + entry["area"]))
-    skills = set(words(" ".join(s["name"] + " " + " ".join(s["tags"]) for s in got.get("skills") or [])))
-    card = set(words(got.get("name", "") + " " + got.get("about", "") + " " + " ".join(s["about"] for s in got.get("skills") or [])))
-    pts, hit = 0, []
+    ours = set(words(entry["words"] + " " + entry["kind"] + " " + entry["area"], None))
+    skills = set(words(" ".join(s["name"] + " " + " ".join(s["tags"]) for s in got.get("skills") or []), None))
+    card = set(words(got.get("name", "") + " " + got.get("about", "") + " " + " ".join(s["about"] for s in got.get("skills") or []), None))
+    pts, hit, where = 0, [], []
     for w in need_words:
         p = 3 if w in ours else 2 if w in skills else 1 if w in card else 0
         if p:
             pts += p
             hit.append(w)
-    return pts, hit
+            where.append({"w": w, "in": {3: "what it is for", 2: "its skills", 1: "its card"}[p], "pts": p})
+    return pts, hit, where
 
 
 def search(need: str, rows: list) -> dict:
@@ -278,11 +285,14 @@ def search(need: str, rows: list) -> dict:
         r = by.get(e["slug"])
         if not r or r.get("state") != "listed":
             continue
-        pts, hit = score(nw, e, r)
+        pts, hit, where = score(nw, e, r)
         if pts:
-            ranked.append({"slug": e["slug"], "points": pts, "matched": hit})
+            ranked.append({"slug": e["slug"], "points": pts, "matched": hit, "where": where})
     ranked.sort(key=lambda x: (-x["points"], ENTRIES.index(BY_SLUG[x["slug"]])))
-    return {"words": nw, "ranked": ranked}
+    left_out = [{"slug": e["slug"], "name": (by.get(e["slug"]) or {}).get("name") or e["slug"].replace("-", " ").title(), "state": (by.get(e["slug"]) or {}).get("state") or "off",
+                 "why": (by.get(e["slug"]) or {}).get("why") or "not checked today"}
+                for e in ENTRIES if (by.get(e["slug"]) or {}).get("state") != "listed"]
+    return {"words": nw, "ranked": ranked, "left_out": left_out}
 
 
 # ---------- talking: one plain question, in the version the card speaks, falling back once to the other ----------

@@ -499,3 +499,11 @@
 2. Cleared the shared day check so production checked every agent from its own network: 21 of 22 listed.
 3. Dish Directory is off on production: its card does not load from Vercel's network (the same block seen 30 Nov).
 4. `qa/walk_directory.js` on production as the test login: 33 of 33 at 1440, 35 of 35 at 390, no page errors, no bad responses.
+
+## 2026-12-03 — How your agent discovers other agents, step by step
+
+1. Discovery on screen is now six steps, each with what it did, the evidence and a "Why" line.
+2. Steps: opens the directory (its sources) · leaves out the untrusted (named, with reason) · reads your words · shortlists (each word, where it matched, points) · reads the picked card (who, address, version, login, skills, found via) · asks one question.
+3. A fresh answer plays at reading pace (1.6 s a step); "Show it all now" skips; a reload shows it at once; reduced motion shows it at once.
+4. Fixed a search bug the evidence exposed: an agent's own words were cut at 20, so Gurgaon never counted as Evas's place. The cap now applies only to the need.
+5. Tests: 158 pass (1 new). Walks: directory 38/38 at 1440 and 40/40 at 390; ux 30 and 31; journey 225 and 224; 0 errors.

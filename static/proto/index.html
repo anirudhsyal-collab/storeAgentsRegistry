@@ -486,6 +486,13 @@
   .drow.pick{background:var(--blue-tint);box-shadow:inset 2px 0 0 var(--accent)}
   @keyframes hitin{from{background:transparent}50%{background:var(--blue-tint)}to{background:transparent}}
   .drow.pick.hit{animation:none}
+  .howhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px}
+  .dstep .tt{display:block;font-size:15px;font-weight:500;color:var(--ink)} .dstep .ev{margin-top:6px;font-size:13.5px;color:var(--ink-2);line-height:1.55}
+  .dstep .why{margin-top:8px;padding:0 0 0 12px;background:none;border-left:1px solid var(--line);font-size:13px;color:var(--ink-3);line-height:1.55;max-width:640px} .dstep .why .mono{color:var(--accent);margin-right:6px}
+  .dstep .lo{margin-top:6px} .dstep .pts{font:300 20px var(--sans);color:var(--ink);min-width:26px;text-align:right}
+  .anat{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px;margin-top:4px} .anat .ap{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+  .anat .ap .quiet{font-size:11.5px} .anat .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .dflow.slow .dstep{animation-delay:calc(var(--i,0) * 1.6s)} .dafter.slow{animation:rise .6s var(--ease) both;animation-delay:9.8s}
   .dmatches{margin-top:8px} .dmatches .drow{border-top:0;border-bottom:1px solid var(--line);padding:9px 10px}
   .drow.pick .nm::after{content:"picked";margin-left:8px;font:500 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
   .dlist.scanning .drow{animation:scan 1.6s var(--ease) infinite;animation-delay:calc(var(--i,0) * 90ms)}
@@ -497,7 +504,7 @@
   .dchk .y{color:var(--green)} .dchk .n{color:var(--red)}
   @media (max-width:700px){.drow{grid-template-columns:1fr}.drow .rt{justify-content:flex-start}}
   @media (max-width:900px){body:has(.drawer.on) .stage.mine .side .cta.send{display:none}}   /* an open drawer is the one thing on a phone */
-  @media (prefers-reduced-motion:reduce){.dstep,.drow.hit,.dlist.scanning .drow{animation:none}}
+  @media (prefers-reduced-motion:reduce){.dstep,.drow.hit,.dlist.scanning .drow,.dafter.slow{animation:none}}
 </style>
 </head>
 <body>
@@ -1448,17 +1455,37 @@
   }
   const dirRow = (a, i, cls, attr) => `<button class="drow ${cls || ""}" ${attr || "data-dir-agent"}="${esc(a.slug)}" style="--i:${i}"><div><div class="nm">${esc(a.name)}</div><div class="sub">${esc(a.kind)} · ${esc(a.area)}</div></div>
       <div class="rt">${(a.matched || []).map((w) => `<span class="chip ok">${esc(w)}</span>`).join("")}<span class="chip ${STATE_PILL[a.state]?.[0] || "info"}">${STATE_PILL[a.state]?.[1] || "not checked"}</span></div></button>`;
-  function dirSteps(L, R, d, listed) {
-    const st = (cls, n, html) => `<div class="dstep ${cls}" style="--i:${n - 1}"><div class="no">${cls === "done" ? "✓" : n}</div><div class="t">${html}</div></div>`, out = [];
-    out.push(st("done", 1, `Opens our directory · <b>${d && d.searched != null ? d.searched : listed} listed</b>, checked ${esc(ageOf(d?.checked_at || L.at))}`));
-    if (!d) { out.push(st("now", 2, `Searching it for <b>“${esc(R.need)}”</b>…`)); return out; }
-    if (!d.matches) { out.push(st("now", 2, esc(d.why || "It stopped."))); return out; }
-    const n = d.matches.length;
-    out.push(st("done", 2, `Searches for <b>“${esc(d.need)}”</b> · ${d.words.length ? `reads it as ${d.words.map((w) => `<span class="chip plain">${esc(w)}</span>`).join(" ")}` : "no words it can search"} · <b>${n ? `${n} match${n > 1 ? "es" : ""}` : "no match"}</b>${n ? `<div class="dlist dmatches">${d.matches.map((m, i) => dirRow(m, i, `hit ${m.slug === d.pick?.slug ? "pick" : ""}`)).join("")}</div>` : ""}`));
-    if (!d.pick) return out;
-    const p = d.pick, m = d.matches.find((x) => x.slug === p.slug), r = d.reply || {}, ok = (r.text || (r.data || []).length) && r.state !== "failed";
-    out.push(st("done", 3, d.chosen === "you" ? `Goes to <b>${esc(p.name)}</b>, the one you picked` : `Picks <b>${esc(p.name)}</b>${m ? ` · shares ${m.matched.length} of your words: ${m.matched.map(esc).join(", ")}` : ""}${n > 1 ? `, more than ${esc(d.matches[1].name)}` : ""}`));
-    out.push(st(ok ? "done" : "now", 4, `Reads its card and asks it · ${ok ? `answered in <b>${(r.ms / 1000).toFixed(1)} s</b>` : "it didn't take a plain question"}`));
+  function dirSteps(L, R, d, listed) {   // how your agent found the one it asks: six steps, each with what it did, the evidence, and why
+    const st = (cls, n, title, body, why) => `<div class="dstep ${cls}" style="--i:${n - 1}"><div class="no">${cls === "done" ? "✓" : n}</div><div class="t"><b class="tt">${title}</b>${body ? `<div class="ev">${body}</div>` : ""}${why ? `<div class="why"><span class="mono">Why</span> ${why}</div>` : ""}</div></div>`, out = [];
+    const total = L.total, srcs = (d?.sources || []);
+    out.push(st("done", 1, `Opens our directory of ${total} business agents`,
+      `${srcs.length ? srcs.map((s) => `<span class="chip info">${esc(s.name)}${s.said ? ` · ${esc(s.said)}` : ""}</span>`).join(" ") : ""}`,
+      `Agents have no search engine yet. A business that wants agents to find it publishes a card at a standard address on its own site and lists it in public registries. We read those registries and cards, and keep the agents that pass our checks in one directory your agent can search.`));
+    const left = d?.left_out || L.agents.filter((a) => a.state !== "listed").map((a) => ({ name: a.name, why: a.why }));
+    out.push(st("done", 2, left.length ? `Leaves out ${left.length} it can't trust today` : `Trusts all ${total} today`,
+      `<b>${listed} of ${total}</b> passed today's checks, read ${esc(ageOf(d?.checked_at || L.at))}.${left.map((a) => `<div class="lo"><span class="chip bad">not asked</span> ${esc(a.name)}: ${esc(a.why)}</div>`).join("")}`,
+      `Your agent only talks to an agent whose card it could read today, that answers from the business's own site, needs no login, and hasn't changed since we approved it.`));
+    if (!d) { out.push(st("now", 3, `Reading what you need: “${esc(R.need)}”…`, "", "")); return out; }
+    if (!d.matches) { out.push(st("now", 3, esc(d.why || "It stopped."), "", "")); return out; }
+    out.push(st("done", 3, `Reads what you need`,
+      `“${esc(d.need)}” becomes ${d.words.length ? d.words.map((w) => `<span class="chip plain">${esc(w)}</span>`).join(" ") : "no words it can search"}`,
+      `It searches by your own words, the same way every time. Small words (a, in, for) are dropped; “Gurugram” and “Gurgaon” count as one.`));
+    const n = d.matches.length, pick = d.pick;
+    out.push(st("done", 4, n ? `Shortlists ${n + (d.more_matches || 0)} that share your words` : `Finds no agent that shares your words`,
+      n ? `<div class="dlist dmatches">${d.matches.map((m, i) => `<div class="drow hit ${m.slug === pick?.slug ? "pick" : ""}" data-dir-agent="${esc(m.slug)}" style="--i:${i}"><div><div class="nm">${esc(m.name)}</div><div class="sub">${esc(m.kind)} · ${esc(m.area)}</div></div>
+          <div class="rt">${(m.where || []).map((h) => `<span class="chip ${h.pts === 3 ? "ok" : h.pts === 2 ? "info" : "plain"}" title="${esc(h.in)}">${esc(h.w)} · ${esc(h.in)}</span>`).join("")}<b class="pts">${m.points}</b></div></div>`).join("")}</div>
+          <p class="quiet" style="margin:6px 0 0">The other ${d.searched - n - (d.more_matches || 0)} share none of your words.</p>` : `All ${d.searched} were read; none shares a word with what you asked.`,
+      `A word in what the agent is for counts 3, in its listed skills 2, in the rest of its card 1. The highest total is asked first; a tie keeps our directory's own order.`));
+    if (!pick) return out;
+    const r = d.reply || {}, ok = (r.text || (r.data || []).length) && r.state !== "failed";
+    const part = (k, v, tone) => `<div class="ap"><span class="chip ${tone}">${esc(v)}</span><span class="quiet">${k}</span></div>`;
+    out.push(st("done", 5, d.chosen === "you" ? `Goes to ${esc(pick.name)}, the one you picked, and reads its card` : `Picks ${esc(pick.name)} and reads its card`,
+      `<div class="anat">${part("who runs it", pick.org || pick.site, "plain")}${part("where to send a message", String(pick.endpoint || "").replace("https://", ""), "info")}${part("which version it speaks", `A2A ${r.version || pick.version}`, "info")}${part("login", "none needed", "ok")}${part("what it can do", `${pick.skill_count} skills`, "plain")}${part("found via", pick.via, "plain")}</div>
+        <p class="quiet" style="margin:6px 0 0">Its card, at ${esc(pick.card.replace("https://", ""))}, read in ${pick.ms ?? "?"} ms.</p>`,
+      `The card is the agent's introduction: where to send a message, in which version of the protocol, and whether it needs a login. Without it, your agent couldn't talk to it at all.`));
+    out.push(st(ok ? "done" : "now", 6, ok ? `Asks it one question · answered in ${(r.ms / 1000).toFixed(1)} s` : `Asks it one question · it didn't take a plain question`,
+      `“${esc(d.question)}”${d.acted ? ` <span class="chip warn">asked, not acted</span>` : ""}`,
+      `One plain question, so you see how the business answers an agent. From the directory your agent books, orders and sends nothing.`));
     return out;
   }
   function dirResult(d) {
@@ -1491,12 +1518,14 @@
     if (L.error) { pane.innerHTML = `<div class="deal"><p class="lede">Our directory didn't open: the connection dropped. Try again in a minute.</p></div>`; return; }
     const listed = L.agents.filter((a) => a.state === "listed").length, hits = new Set((d?.matches || []).map((m) => m.slug)), pickSlug = d?.pick?.slug;
     const head = `<div class="eyebrow">Our directory · checked ${esc(ageOf(L.at))}</div><h2 class="h2"><em>${listed}</em> business agents your agent can ask</h2>
-      <p class="lede" style="max-width:640px">Each is checked once a day: its card is where the standard says, it talks from its own site, it needs no login, and its card hasn't changed since we approved it.${listed < L.total ? ` ${L.total - listed} of ${L.total} are not listed today.` : ""}</p>`;
+      <p class="lede" style="max-width:640px">${R ? `Watch how your agent finds the one to ask, step by step, and why.` : `Each is checked once a day: its card is where the standard says, it talks from its own site, it needs no login, and its card hasn't changed since we approved it.${listed < L.total ? ` ${L.total - listed} of ${L.total} are not listed today.` : ""}`}</p>`;
     if (!R) { pane.innerHTML = `<div class="deal">${head}<div class="dlist">${L.agents.map((a, i) => dirRow(a, i)).join("")}</div></div>`; return; }
     const list = `<details style="margin-top:26px"${d ? "" : " open"}><summary class="mono" style="cursor:pointer">See all ${L.total} in the directory</summary>
       <div class="dlist ${d && d.matches ? "searched" : ""}">${L.agents.map((a, i) => { const m = d?.matches?.find((x) => x.slug === a.slug); return dirRow(m ? { ...a, matched: m.matched } : a, i, `${hits.has(a.slug) ? "hit" : ""} ${a.slug === pickSlug ? "pick" : ""}`); }).join("")}</div></details>`;
     const sweep = `<div class="dlist scanning">${L.agents.map((a, i) => dirRow(a, i)).join("")}</div>`;
-    pane.innerHTML = `<div class="deal">${head}<div class="dflow">${dirSteps(L, R, d, listed).join("")}</div>${d ? dirResult(d) + list : sweep}</div>`;
+    const slow = d && R.fresh, howHead = `<div class="howhead"><div class="eyebrow">How your agent found it</div>${slow ? `<button class="btn ghost sm" data-dir-allnow>Show it all now</button>` : ""}</div>`;
+    pane.innerHTML = `<div class="deal">${head}${howHead}<div class="dflow ${slow ? "slow" : ""}">${dirSteps(L, R, d, listed).join("")}</div>${d ? `<div class="dafter ${slow ? "slow" : ""}">${dirResult(d)}${list}</div>` : sweep}</div>`;
+    if (slow) { R.fresh = false; keepDir(); }
   }
   async function dirRun(slug) {
     if (!WALKED) return lockedHint(); if (auto) stop(); hearStop();
@@ -1507,7 +1536,7 @@
       d = await r.json().catch(() => null); if (!r.ok || !d) d = { ok: false, why: typeof d?.detail === "string" ? d.detail : "your agent couldn't open the directory" }; }
     catch { d = { ok: false, why: "the connection dropped" }; }
     if (!DIRECTING() || DIRRUN?.need !== need) return;
-    DIRRUN = { need, busy: false, result: d }; keepDir(); dirSide(); renderDir(); $("#flightPane").scrollTop = 0; }
+    DIRRUN = { need, busy: false, result: d, fresh: !matchMedia("(prefers-reduced-motion: reduce)").matches }; dirSide(); renderDir(); $("#flightPane").scrollTop = 0; }
   function dirAgent(slug) {
     const a = DIRLIST?.agents?.find((x) => x.slug === slug); if (!a) return;
     openDrawer(esc(a.name), `<p class="lede" style="font-size:14px">${esc(a.about || a.kind)}</p>
@@ -1524,6 +1553,7 @@
     const ask = e.target.closest("[data-dir-ask]"); if (ask) { if (locked()) return lockedHint(); closeDrawer(); return dirRun(ask.dataset.dirAsk); }
     const ag = e.target.closest("[data-dir-agent]"); if (ag) return dirAgent(ag.dataset.dirAgent);
     const sh = e.target.closest("[data-dir-shop]"); if (sh) { PLAN.cat = sh.dataset.dirShop; keep(); SIDES[2](); PANES[2](); return; }
+    if (e.target.closest("[data-dir-allnow]")) { $$("#flightPane .slow").forEach((x) => x.classList.remove("slow")); e.target.closest("[data-dir-allnow]").remove(); return; }
     if (e.target.closest("#goDir")) { const q = $("#dirQ")?.value.trim(); if (q) PLAN.dir.need = q; keep(); return dirRun(); } });
   document.addEventListener("input", (e) => { if (e.target.id !== "dirQ" || !DIRECTING()) return; PLAN.dir.need = e.target.value; keep();
     const r = $("#dirRead"); if (r) r.innerHTML = dirReads(); const b = $("#goDir"); if (b && !DIRRUN?.busy) { b.disabled = e.target.value.trim().length < 2; const a = dirAnswered(e.target.value);

@@ -32,6 +32,15 @@ const { open } = require('./lib.js');
     await tap('#goDir', 'Send my agent to the directory');
     ok('while it works, the steps show where it is and the directory is swept', /Opens our directory/.test(await txt('#flightPane .dflow')) && await has('#flightPane .dlist.scanning'), await txt('#flightPane .dflow'));
     await result();
+    const steps = await p.$$eval('#flightPane .dflow .dstep', (x) => x.map((e) => ({ t: e.querySelector('.tt')?.innerText || '', why: !!e.querySelector('.why') })));
+    ok('discovery shows six steps in order, each with its why', steps.length === 6 && steps.every((x) => x.why)
+      && /Opens our directory/.test(steps[0].t) && /trust|Trusts/.test(steps[1].t) && /Reads what you need/.test(steps[2].t)
+      && /Shortlists/.test(steps[3].t) && /reads its card/.test(steps[4].t) && /Asks it one question/.test(steps[5].t), steps.map((x) => x.t).join(' | '));
+    ok('the shortlist says where each of my words was found and the points', /3bhk · what it is for/.test(await txt('#flightPane .dmatches')) && await has('#flightPane .dmatches .pts'), await txt('#flightPane .dmatches'));
+    ok('the card step names the address, version and login', /evasdesigns\.in/.test(await txt('#flightPane .anat')) && /A2A 0\.3/.test(await txt('#flightPane .anat')) && /none needed/.test(await txt('#flightPane .anat')), await txt('#flightPane .anat'));
+    ok('a fresh answer plays at reading pace, with a way to see it all now', await has('#flightPane .dflow.slow') && await has('[data-dir-allnow]'), '');
+    await tap('[data-dir-allnow]', 'Show it all now'); await p.waitForTimeout(900);
+    ok('Show it all now shows every step and the answer at once', (await p.$$eval('#flightPane .dstep, #flightPane .dafter', (x) => x.filter((e) => getComputedStyle(e).opacity < 0.99).length)) === 0 && !(await has('#flightPane .slow')), '');
     ok('it picks Evas Designs and says why', /Picks Evas Designs/.test(await txt('#flightPane .dflow')) && /gurgaon/.test(await txt('#flightPane .dflow')), await txt('#flightPane .dflow'));
     ok('Evas Designs answered, in its own words, with its figures', /answered/.test(await txt('#flightPane .ticket .band')) && /lakh|sq ft/i.test(await txt('#flightPane .dreply')), (await txt('#flightPane .dreply')).slice(0, 160));
     ok('every message is there to open', (await p.$$eval('#flightPane .htalk details', (x) => x.length)) === 2, '');
@@ -43,6 +52,8 @@ const { open } = require('./lib.js');
     ok('Send becomes Ask the directory again', /Ask the directory again/.test(await txt('#goDir')), await txt('#goDir'));
     if (W < 900) ok('on a phone, sending takes me to the answer', await p.$eval('#flightPane .dflow', (x) => { const r = x.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), '');
     await clean('directory answer'); await shot('dir-answer');
+    await p.$eval('#flightPane .dmatches', (x) => x.scrollIntoView({ block: 'start' })); await p.waitForTimeout(400); await shot('dir-found');
+    await p.$eval('#flightPane .dafter', (x) => x.scrollIntoView({ block: 'start' })); await p.waitForTimeout(400); await shot('dir-after'); await p.$eval('#flightPane', (x) => { x.scrollTop = 0; });
 
     // ---- 3. Back/reload keep my answer
     await p.reload(); await p.waitForSelector('#flightPane .ticket', { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(1500);
