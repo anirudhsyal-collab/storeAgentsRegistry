@@ -501,7 +501,9 @@
   .dneed{display:flex;gap:8px;align-items:center} .dneed .placebox{flex:1}
   .dex{display:flex;flex-wrap:wrap;margin-top:10px}
   .dchk{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
-  .dchk .y{color:var(--green)} .dchk .n{color:var(--red)}
+  .dlist.tight .drow{padding:7px 12px;min-height:0} .dlist.tight .nm{font-size:13.5px} .dlist.tight .sub{font-size:11.5px;margin-top:1px}
+  .dchk .y{color:var(--green)} .dchk .n{color:var(--red)} .dchk .w{color:var(--amber)}
+  .dstep.gap .no{border-color:var(--amber);color:var(--amber)} .dstep.shut .no{border-color:var(--red);color:var(--red)} .dstep .tt .chip{margin-left:8px;vertical-align:2px}
   @media (max-width:700px){.drow{grid-template-columns:1fr}.drow .rt{justify-content:flex-start}}
   @media (max-width:900px){body:has(.drawer.on) .stage.mine .side .cta.send{display:none}}   /* an open drawer is the one thing on a phone */
   @media (prefers-reduced-motion:reduce){.dstep,.drow.hit,.dlist.scanning .drow,.dafter.slow{animation:none}}
@@ -1427,18 +1429,24 @@
   async function dirLoad() { if (DIRLIST) return DIRLIST;
     try { const r = await fetch("/api/directory"); DIRLIST = r.ok ? await r.json() : { error: true }; } catch { DIRLIST = { error: true }; }
     return DIRLIST; }
-  function dirReads() { const n = DIRLIST?.listed, need = (PLAN.dir.need || "").trim();
+  function dirReads() { const n = DIRLIST?.listed, need = (PLAN.dir.need || "").trim(), site = siteOf(need);
+    if (site) return `Your agent reads this as a business: <b>${esc(site)}</b> · looks for it the three ways a shopper's agent does: its Google listing, its website, its own agent · shows you each door, and what to fix.`;
     return need ? `Your agent reads this as <b>“${esc(need)}”</b> · searches <b>${n ?? "our"} business agents</b>${n ? " checked today" : ""} · asks the best match <b>one question</b>, and shows you every word.` : `Your agent searches our directory, picks the business agent that fits, and asks it for you.`; }
-  const dirAnswered = (need) => !!DIRRUN?.result && !DIRRUN.busy && DIRRUN.need === (need || "").trim();   // answered: the next step below the answer is the one primary
+  const dirAnswered = (need) => siteOf(need) ? bizAnswered(siteOf(need)) : !!DIRRUN?.result && !DIRRUN.busy && DIRRUN.need === (need || "").trim();   // answered: the next step below the answer is the one primary
+  const goLabel = (need, busy) => { const site = siteOf(need);
+    if (site) return busy ? `Your agent is looking for ${site}…` : dirAnswered(need) ? `Read ${site} again` : `See how agents find ${site}`;
+    return busy ? "Your agent is in the directory…" : dirAnswered(need) ? "Ask the directory again" : "Send my agent to the directory"; };
   function dirForm() {
-    const need = PLAN.dir.need || "", busy = DIRRUN?.busy;
-    return `<div class="where"><span class="mono">What do you need?</span><div class="dneed"><div class="placebox"><input class="flyq" id="dirQ" placeholder="Anything: a 3BHK interior in Gurgaon, a plumber, track a parcel" value="${esc(need)}" autocomplete="off" aria-label="What do you need?"></div></div>
-      <div class="dex">${DIR_EX.map((x) => `<button class="pick" data-dir-ex="${esc(x)}" aria-pressed="${need === x}">${esc(x)}</button>`).join("")}</div></div>
+    const need = PLAN.dir.need || "", site = siteOf(need), busy = site ? BIZRUN?.busy : DIRRUN?.busy;
+    return `<div class="where"><span class="mono">What do you need?</span><div class="dneed"><div class="placebox"><input class="flyq" id="dirQ" placeholder="A need, or a business's website: evasdesigns.in" value="${esc(need)}" autocomplete="off" aria-label="What do you need, or which business?"></div></div>
+      <div class="dex">${DIR_EX.map((x) => `<button class="pick" data-dir-ex="${esc(x)}" aria-pressed="${need === x}">${esc(x)}</button>`).join("")}</div>
+      <span class="mono" style="display:block;margin-top:14px">Or see a business as agents do</span>
+      <div class="dex">${BIZ_EX.map((x) => `<button class="pick" data-dir-ex="${esc(x)}" aria-pressed="${need === x}">${esc(x)}</button>`).join("")}</div></div>
       <div class="readback" id="dirRead">${dirReads()}</div>
-      <div class="cta send"><button class="btn ${dirAnswered(need) ? "ghost" : "primary"}" id="goDir"${need.trim().length < 2 || busy ? " disabled" : ""}>${busy ? "Your agent is in the directory…" : dirAnswered(need) ? "Ask the directory again" : "Send my agent to the directory"}</button>${need.trim().length < 2 ? `<span class="quiet">Say what you need first, or tap an example.</span>` : ""}</div>
-      <p class="quiet" style="margin-top:10px">A live run, a few seconds, free. Your agent only asks: from the directory it books, orders and sends nothing.</p>`;
+      <div class="cta send"><button class="btn ${dirAnswered(need) ? "ghost" : "primary"}" id="goDir"${need.trim().length < 2 || busy ? " disabled" : ""}>${goLabel(need, busy)}</button>${need.trim().length < 2 ? `<span class="quiet">Say what you need first, or tap an example.</span>` : ""}</div>
+      <p class="quiet" style="margin-top:10px">${site ? "A live read of its listing, its website and its agent, about 15 seconds. Kept for a day." : "A live run, a few seconds, free. Your agent only asks: from the directory it books, orders and sends nothing."}</p>`;
   }
-  const dirSide = () => side(`${story("02 · Where and what", `Anything, from <em>our</em> directory`, `Say what you need. Your agent searches our directory of business agents, picks the one that fits and asks it, live.`)}${buyChips()}${dirForm()}<div style="margin-top:22px">${idCard(false)}</div>`);
+  const dirSide = () => side(`${story("02 · Where and what", `Anything, from <em>our</em> directory`, `Say what you need: your agent searches our directory, picks the business agent that fits and asks it, live. Or type a business's website, and see it the way agents do.`)}${buyChips()}${dirForm()}<div style="margin-top:22px">${idCard(false)}</div>`);
   function showDir() { $$(".pane").forEach((p) => p.classList.toggle("on", p.id === "flightPane")); $("#feed").classList.remove("on"); $("#drawBtn").style.display = "none";
     renderDir(); if (!DIRLIST) dirLoad().then(() => { if (DIRECTING()) { renderDir(); const r = $("#dirRead"); if (r) r.innerHTML = dirReads(); } }); }
   function mdLite(text, site) {   // a business agent's words, shown as data: escaped first, then bold, bullets, tables and links on its own site
@@ -1513,7 +1521,8 @@
         ${others.length ? `<p class="quiet" style="margin-top:12px">${others.length} more matched above: tap one to see its checks and ask it instead.</p>` : ""}</div>` : ""}`;
   }
   function renderDir() {
-    const L = DIRLIST, R = DIRRUN, d = R?.result, pane = $("#flightPane");
+    const typed = siteOf(PLAN.dir.need); if (typed && BIZRUN?.site === typed) return renderBiz();
+    const L = DIRLIST, R = DIRRUN?.need === (PLAN.dir.need || "").trim() || !typed ? DIRRUN : null, d = R?.result, pane = $("#flightPane");
     if (!L) { pane.innerHTML = `<div class="deal">${stageL("Opening our directory…")}</div>`; return; }
     if (L.error) { pane.innerHTML = `<div class="deal"><p class="lede">Our directory didn't open: the connection dropped. Try again in a minute.</p></div>`; return; }
     const listed = L.agents.filter((a) => a.state === "listed").length, hits = new Set((d?.matches || []).map((m) => m.slug)), pickSlug = d?.pick?.slug;
@@ -1530,12 +1539,14 @@
   async function dirRun(slug) {
     if (!WALKED) return lockedHint(); if (auto) stop(); hearStop();
     const need = (PLAN.dir.need || "").trim(); if (need.length < 2) return hint(`<b>Say what you need first.</b> Type it, or tap an example.`);
+    if (siteOf(need) && !slug) return bizRun(siteOf(need), bizAnswered(siteOf(need)));   // asked again once answered: a fresh read
     await dirLoad(); DIRRUN = { need, busy: true, result: null }; keepDir(); dirSide(); showDir(); $("#flightPane").scrollTop = 0; let d;
     if (innerWidth <= 900) $(".scene").scrollIntoView({ block: "start", behavior: "smooth" });   // on a phone the work happens below the form: go to it
     try { const r = await fetch("/api/directory/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ need, ...(slug ? { slug } : {}) }) });
       d = await r.json().catch(() => null); if (!r.ok || !d) d = { ok: false, why: typeof d?.detail === "string" ? d.detail : "your agent couldn't open the directory" }; }
     catch { d = { ok: false, why: "the connection dropped" }; }
     if (!DIRECTING() || DIRRUN?.need !== need) return;
+    BIZRUN = null; keepBiz();
     DIRRUN = { need, busy: false, result: d, fresh: !matchMedia("(prefers-reduced-motion: reduce)").matches }; dirSide(); renderDir(); $("#flightPane").scrollTop = 0; }
   function dirAgent(slug) {
     const a = DIRLIST?.agents?.find((x) => x.slug === slug); if (!a) return;
@@ -1557,8 +1568,79 @@
     if (e.target.closest("#goDir")) { const q = $("#dirQ")?.value.trim(); if (q) PLAN.dir.need = q; keep(); return dirRun(); } });
   document.addEventListener("input", (e) => { if (e.target.id !== "dirQ" || !DIRECTING()) return; PLAN.dir.need = e.target.value; keep();
     const r = $("#dirRead"); if (r) r.innerHTML = dirReads(); const b = $("#goDir"); if (b && !DIRRUN?.busy) { b.disabled = e.target.value.trim().length < 2; const a = dirAnswered(e.target.value);
-      b.className = `btn ${a ? "ghost" : "primary"}`; b.textContent = a ? "Ask the directory again" : "Send my agent to the directory"; } });
+      b.className = `btn ${a ? "ghost" : "primary"}`; b.textContent = goLabel(e.target.value, false); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "dirQ" && e.target.value.trim().length > 1) { PLAN.dir.need = e.target.value.trim(); keep(); dirRun(); } });
+
+  /* ---------- can a shopper's agent find this business? its listing, its website, its agent: read live ---------- */
+  const BIZ_EX = ["evasdesigns.in", "bikanervala.com", "haldirams.com", "lenskart.com"];
+  const siteOf = (t) => { t = String(t || "").trim().toLowerCase(); if (!t || /\s/.test(t)) return null;
+    try { const h = new URL(/^https?:\/\//.test(t) ? t : "https://" + t).hostname; return /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(h) ? h.replace(/^www\./, "") : null; } catch { return null; } };
+  let BIZRUN = (() => { try { return JSON.parse(sessionStorage.getItem("am.biz") || "null"); } catch { return null; } })();
+  const keepBiz = () => { try { BIZRUN && !BIZRUN.busy ? sessionStorage.setItem("am.biz", JSON.stringify(BIZRUN)) : sessionStorage.removeItem("am.biz"); } catch {} };
+  const DOOR = { open: ["ok", "open"], partly: ["warn", "partly open"], closed: ["bad", "closed"], unread: ["info", "not read"] };
+  const SEEN = { "let in": "ok", "turned away": "bad", "slowed down": "warn", challenged: "warn", "no answer": "warn" };
+  const bizAnswered = (site) => !!BIZRUN?.result && !BIZRUN.busy && BIZRUN.site === site;
+  function bizSteps(b, busy) {   // the three doors, in the order a shopper's agent tries them
+    const st = (cls, n, title, body, why) => `<div class="dstep ${cls}" style="--i:${n - 1}"><div class="no">${cls === "done" ? "✓" : cls === "shut" ? "✗" : n}</div><div class="t"><b class="tt">${title}</b>${body ? `<div class="ev">${body}</div>` : ""}${why ? `<div class="why"><span class="mono">Why</span> ${why}</div>` : ""}</div></div>`;
+    if (busy) return [st("now", 1, `Looking for ${esc(busy)} the way a shopper's agent would…`, `Its Google listing, then its website as six different visitors, then its agent card and the public registry. About 15 seconds.`, "")];
+    const D = Object.fromEntries(b.doors.map((d) => [d.door, d])), pill = (d) => `<span class="chip ${DOOR[d.state][0]}">${DOOR[d.state][1]}</span>`, L = b.listing, W = b.web, A = b.agent;
+    const l = L.state === "found" ? `<div class="drow hit"><div><div class="nm">${esc(L.name)}</div><div class="sub">${esc(L.address)}</div></div><div class="rt">${L.rating ? `<span class="chip plain">${L.rating}★ · ${Number(L.reviews || 0).toLocaleString("en-IN")} reviews</span>` : ""}<span class="chip ${L.match === "yours" ? "ok" : "warn"}">${L.match === "yours" ? `points to ${esc(b.site)}` : L.website ? `points to ${esc(L.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}` : "no website on it"}</span></div></div>
+        ${/^https:\/\//.test(L.maps || "") ? `<a class="btn ghost sm" style="margin-top:8px" href="${esc(L.maps)}" target="_blank" rel="noopener noreferrer">Open it on Google Maps ↗</a>` : ""}` : `<p style="margin:0">${esc(D.listing.said)}</p>`;
+    const w = `<div class="dlist tight">${W.visits.map((v) => `<div class="drow"><div><div class="nm">${esc(v.who)}</div><div class="sub">${esc(v.kind)}${v.note ? ` · ${esc(v.note)}` : ""}</div></div><div class="rt"><span class="chip ${SEEN[v.verdict] || "info"}">${esc(v.verdict)}${v.status ? ` · ${v.status}` : ""}</span></div></div>`).join("")}</div>
+      <div class="chips" style="margin-top:8px">${W.robots.found ? (W.robots.rules.filter((r) => !r.allowed).length ? W.robots.rules.filter((r) => !r.allowed).map((r) => `<span class="chip bad">robots.txt shuts out ${esc(r.who)}</span>`).join("") : `<span class="chip ok">robots.txt lets in every AI name it lists</span>`) : `<span class="chip plain">no robots.txt rules read</span>`}
+        <span class="chip ${W.facts.types.length ? "ok" : "warn"}">${W.facts.types.length ? `business facts on the page: ${esc(W.facts.types.slice(0, 4).join(", "))}${W.facts.types.length > 4 ? ` +${W.facts.types.length - 4}` : ""}` : "no business facts a machine can read"}</span>
+        <span class="chip ${W.llms_txt ? "ok" : "plain"}">${W.llms_txt ? "llms.txt published" : "no llms.txt"}</span></div>`;
+    const passed = (A.checks || []).filter((c) => c.ok).length;
+    const a = A.state === "found" ? `<div class="anat"><div class="ap"><span class="chip plain">${esc(A.name || "")}</span><span class="quiet">its agent</span></div>
+        <div class="ap"><span class="chip ${A.ok ? "ok" : "bad"}">${passed} of ${(A.checks || []).length} checks</span><span class="quiet">our entry checks</span></div>
+        <div class="ap"><span class="chip info">A2A ${esc(A.version || "?")}</span><span class="quiet">which version it speaks</span></div>
+        <div class="ap"><span class="chip ${b.in_registry ? "ok" : "warn"}">${b.in_registry ? "listed" : "not listed"}</span><span class="quiet">in the public A2A registry (${b.registry_total})</span></div>
+        <div class="ap"><span class="chip ${b.in_our_directory ? "ok" : "plain"}">${b.in_our_directory ? "listed" : "not yet"}</span><span class="quiet">in our directory</span></div></div>
+        ${(A.checks || []).filter((c) => !c.ok).map((c) => `<div class="dchk"><span class="n">✗</span><span>${esc(c.said)}</span></div>`).join("")}`
+      : `<p style="margin:0">${esc(D.agent.said)}</p>`;
+    return [
+      st(D.listing.state === "open" ? "done" : D.listing.state === "closed" ? "shut" : "gap", 1, `Its listing ${pill(D.listing)}`, l, `Most assistants start from a map listing: it gives the name, place, hours and rating, and the website it points to is the way in.`),
+      st(D.website.state === "open" ? "done" : D.website.state === "closed" ? "shut" : "gap", 2, `Its website ${pill(D.website)}`, `<p style="margin:0 0 8px">${esc(D.website.said)}. <span class="quiet">Read from our server's network: a host can treat other networks differently.</span></p>${w}`, `An assistant that browses for a person reads the site as itself. Turned away, it answers from someone else's page instead.`),
+      st(D.agent.state === "open" ? "done" : D.agent.state === "closed" ? "shut" : "gap", 3, `Its agent ${pill(D.agent)}`, a, `An agent card lets another agent ask the business directly, in its own words, instead of guessing from its pages. Agents find cards at the standard address, or in a public registry.`)];
+  }
+  function bizResult(b) {
+    const fixes = b.doors.filter((d) => d.fix).sort((x, y) => (x.state === "closed" ? 0 : 1) - (y.state === "closed" ? 0 : 1)), A = b.agent, ask = BIZRUN?.ask;
+    const fixBlock = fixes.length ? `<div class="nextup"><div class="eyebrow">What to fix first</div>${fixes.map((d, i) => `<div class="dchk"><span class="${d.state === "closed" ? "n" : "w"}">${i + 1}</span><span><b style="font-weight:500;color:var(--ink)">Its ${esc(d.door)}</b> · ${esc(d.fix)}</span></div>`).join("")}</div>`
+      : `<div class="nextup"><div class="eyebrow">Nothing to fix</div><p class="quiet" style="margin:0">All three doors are open: a shopper's agent can find ${esc(b.site)}, read it, and ask its agent.</p></div>`;
+    const talk = ask?.reply ? `<div class="htalk"><div class="eyebrow">Live · asked at ${esc(atTime(ask.at))}</div><h2 class="h2">What <em>${esc(A.name)}</em> told your agent</h2>
+        ${tTurn(1, `${tSay(A.name, "you", `<span class="q">Asks:</span> ${esc(ask.question)}`)}${rawBox("Show the message your agent sent", ask.reply.raw_sent)}${tSay(A.name, "them", `<div class="dreply">${ask.reply.text ? mdLite(ask.reply.text, b.site) : esc(ask.reply.error || "No words came back.")}</div>`)}${rawBox("Show its reply", ask.reply.raw_got)}`)}
+        ${(ask.links || []).length ? `<div class="cta">${ask.links.map((u) => `<a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open ${esc(u.replace(/^https:\/\/(www\.)?/, "").slice(0, 38))} ↗</a>`).join("")}</div>` : ""}</div>` : "";
+    const next = A.ok && !ask?.reply ? `<div class="nextup"><div class="eyebrow">Next</div><div class="cta"><button class="btn primary" data-biz-ask${ask?.busy ? " disabled" : ""}>${ask?.busy ? "Asking its agent…" : `Ask ${esc(A.name)} what it can do`}</button></div>${ask?.why ? `<p class="quiet">${esc(ask.why)}</p>` : ""}</div>` : "";
+    return fixBlock + next + talk;
+  }
+  function renderBiz() {
+    const R = BIZRUN, b = R?.result, pane = $("#flightPane");
+    const open = b?.doors ? b.doors.filter((d) => d.state === "open").length : 0;
+    const head = `<div class="eyebrow">A business, seen by agents${b?.at ? ` · read ${esc(ageOf(b.at))}` : ""}</div>
+      <h2 class="h2">${!b ? `Can a shopper's agent find <em>${esc(R.site)}</em>?` : b.doors ? `<em>${open} of 3</em> doors open for ${esc(b.site)}` : `We couldn't read <em>${esc(R.site)}</em>`}</h2>
+      <p class="lede" style="max-width:660px">${b?.doors ? `A shopper's agent finds a business three ways, in this order: its listing, its website, its own agent. Here is each door, as agents meet it today.` : b ? esc(b.why) : `A shopper's agent finds a business three ways, in this order: its listing, its website, its own agent.`}</p>`;
+    const slow = b?.doors && R.fresh, howHead = `<div class="howhead"><div class="eyebrow">The three doors</div>${slow ? `<button class="btn ghost sm" data-dir-allnow>Show it all now</button>` : ""}</div>`;
+    pane.innerHTML = `<div class="deal">${head}${b && !b.doors ? "" : `${howHead}<div class="dflow ${slow ? "slow" : ""}">${bizSteps(b, !b && R.site).join("")}</div>`}${b?.doors ? `<div class="dafter ${slow ? "slow" : ""}">${bizResult(b)}</div>` : ""}</div>`;
+    if (slow) { R.fresh = false; keepBiz(); }
+  }
+  async function bizRun(site, fresh) {
+    if (!WALKED) return lockedHint(); if (auto) stop(); hearStop();
+    BIZRUN = { site, busy: true, result: null }; keepBiz(); dirSide(); showDir(); $("#flightPane").scrollTop = 0; let b;
+    if (innerWidth <= 900) $(".scene").scrollIntoView({ block: "start", behavior: "smooth" });
+    try { const r = await fetch("/api/findme", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, ...(fresh ? { fresh: true } : {}) }) });
+      b = await r.json().catch(() => null); if (!r.ok || !b) b = { why: typeof b?.detail === "string" ? b.detail : "the read didn't finish. Try again in a minute." }; }
+    catch { b = { why: "the connection dropped. Try again in a minute." }; }
+    if (!DIRECTING() || BIZRUN?.site !== site) return;
+    BIZRUN = { site, busy: false, result: b, fresh: !!b.doors && !b.kept && !matchMedia("(prefers-reduced-motion: reduce)").matches }; keepBiz(); dirSide(); renderDir(); $("#flightPane").scrollTop = 0; }
+  async function bizAsk() {
+    const R = BIZRUN; if (!R?.result?.agent?.ok) return; R.ask = { busy: true }; renderBiz();
+    let a; try { const r = await fetch("/api/findme/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site: R.site }) });
+      a = await r.json().catch(() => null); if (!r.ok || !a) a = { why: typeof a?.detail === "string" ? a.detail : "Its agent didn't answer. Try again." }; }
+    catch { a = { why: "The connection dropped. Try again." }; }
+    if (BIZRUN !== R) return; R.ask = a; keepBiz(); renderBiz(); $("#flightPane .htalk")?.scrollIntoView({ block: "start", behavior: "smooth" }); }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-biz-ask]")) return bizAsk();
+  });
 
   /* ---------- flights: real reads from a live public agent (FlightLogic), simulated airline offers, your settings in code ---------- */
   const FLY_BREAKERS = ["non-refundable", "overnight layover"], cap1 = (x) => x[0].toUpperCase() + x.slice(1);

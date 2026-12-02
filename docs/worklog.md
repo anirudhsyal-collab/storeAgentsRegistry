@@ -507,3 +507,14 @@
 3. A fresh answer plays at reading pace (1.6 s a step); "Show it all now" skips; a reload shows it at once; reduced motion shows it at once.
 4. Fixed a search bug the evidence exposed: an agent's own words were cut at 20, so Gurgaon never counted as Evas's place. The cap now applies only to the need.
 5. Tests: 158 pass (1 new). Walks: directory 38/38 at 1440 and 40/40 at 390; ux 30 and 31; journey 225 and 224; 0 errors.
+
+## 2026-12-03 — A business, seen by agents: the customer demo
+
+1. Adversarial pass on the directory: 14 real phrasings. Filler words ("someone", "best", "under") and card-only words scored, and "my AC is broken" found nothing.
+2. Fixed search: filler words dropped; an agent is shortlisted only on a word in what it is for or its skills; heat pump agent knows "AC".
+3. New `findme.py` + `/api/findme`: type a website and your agent tries the three doors a shopper's agent uses: Google listing, website, own agent.
+4. Website door: six visitors knock (ours, ChatGPT-User, Claude-User, Perplexity-User, GPTBot, a self-declared Googlebot), plus robots.txt, schema.org facts, llms.txt.
+5. Agent door: card at the standard address, our 7 entry checks, the public A2A registry (817, read daily), our directory; then "Ask its agent" live.
+6. Adversarial runs on 5 sites caught a listing of another company (Rezo.AI for iquota.io) shown as theirs; a listing now counts only when it points to the site or carries the brand name.
+7. A refused fake Googlebot is the host doing its job, so it no longer counts against the business; each result is kept a day, 30 fresh reads per login a day (each reads one paid Google listing).
+8. Proof: 166 tests pass (8 new); walk_directory 59/59 at 1440, 61/61 at 390; walk_ux 30, 31; walk_journey 225, 224; 0 errors.

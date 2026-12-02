@@ -51,7 +51,7 @@ ENTRIES = [
      "words": "electrician electrical wiring socket outlet light lighting fuse panel repair"},
     {"slug": "heat-pump-pros", "card": "https://heatpumppros.fyi/.well-known/agent-card.json", "kind": "Heat pump installers",
      "area": "United States", "can_buy": "Answers only: it names installers; you contact them",
-     "words": "heat pump heating cooling hvac air conditioning installer install boiler"},
+     "words": "heat pump heating cooling hvac air conditioning conditioner ac aircon installer install boiler"},
     {"slug": "arborists", "card": "https://arborists.fyi/.well-known/agent-card.json", "kind": "Tree care",
      "area": "United States", "can_buy": "Answers only: it names tree care firms; you contact them",
      "words": "tree trees arborist removal pruning stump garden yard"},
@@ -245,7 +245,8 @@ async def check_all(http: httpx.AsyncClient, approved: dict) -> list:
 
 # ---------- your agent's search of the directory: words matched in code, the same need gives the same order ----------
 STOP = set("a an the and or for to of in on at by with my me i we our you your is are be can do does what which who where how "
-           "need want looking look find get some any this that from near me please would like show tell about it its".split())
+           "need want looking look find get some any this that from near me please would like show tell about it its "
+           "someone something anyone best good great cheap under over nearby around help just really very".split())
 SAME = {"flat": "apartment", "flats": "apartment", "apartments": "apartment", "homes": "home", "houses": "house", "interiors": "interior",
         "parcel": "package", "parcels": "package", "jobs": "job", "plumbing": "plumber", "trees": "tree", "hotels": "hotel",
         "perfumes": "perfume", "fragrances": "fragrance", "restaurants": "restaurant", "gurugram": "gurgaon", "prints": "print"}
@@ -286,7 +287,7 @@ def search(need: str, rows: list) -> dict:
         if not r or r.get("state") != "listed":
             continue
         pts, hit, where = score(nw, e, r)
-        if pts:
+        if any(x["pts"] >= 2 for x in where):   # a word only somewhere in its card's prose is noise, never a reason to ask it
             ranked.append({"slug": e["slug"], "points": pts, "matched": hit, "where": where})
     ranked.sort(key=lambda x: (-x["points"], ENTRIES.index(BY_SLUG[x["slug"]])))
     left_out = [{"slug": e["slug"], "name": (by.get(e["slug"]) or {}).get("name") or e["slug"].replace("-", " ").title(), "state": (by.get(e["slug"]) or {}).get("state") or "off",

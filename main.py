@@ -24,6 +24,7 @@ import journey_flights
 import marketplaces
 import places_search
 import directory
+import findme
 import realagents
 import realshop
 import httpx
@@ -1103,6 +1104,72 @@ async def ask_our_directory(request: Request, body: dict):
     site = directory.site_of(urlparse(pick["card"]).hostname or "")
     return {**out, "ok": True, "chosen": chosen, "pick": directory_view(pick, r), "question": question, "acted": acted,
             "reply": reply, "links": directory.links_on_site(reply.get("text") or "", site), "at": now_iso()}
+
+
+FINDME_TTL = 24 * 3600
+FINDME_DAILY = 30   # fresh reads per login per day: each one reads a Google listing, which is paid
+
+
+async def registry_by_site() -> dict:
+    """The public A2A registry's agents by site, read at most once a day."""
+    kept = store.get("a2areg:day")
+    if kept and time.time() - kept.get("t", 0) < FINDME_TTL:
+        return kept
+    try:
+        async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (directory check)"}) as http:
+            got = await findme.registry_sites(http)
+    except (httpx.HTTPError, ValueError):
+        return kept or {"total": 0, "sites": {}, "unread": True}
+    out = {"t": time.time(), **got}
+    store.put("a2areg:day", out)
+    return out
+
+
+@app.post("/api/findme")
+async def find_this_business(request: Request, body: dict):
+    """Can a shopper's agent find this business? Its listing, its website and its agent, read live; kept a day per site."""
+    who = session_name(request)
+    if not who:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    site = findme.site_from(str(body.get("site") or ""))
+    if not site:
+        raise HTTPException(status_code=400, detail="Type a website, like evasdesigns.in.")
+    key = f"findme:{site}"
+    kept = store.get(key)
+    if kept and not body.get("fresh") and time.time() - kept.get("t", 0) < FINDME_TTL:
+        return {**kept["v"], "kept": True}
+    day = f"findme:count:{who}:{time.strftime('%Y-%m-%d')}"
+    n = int((store.get(day) or {}).get("n", 0))
+    if n >= FINDME_DAILY:
+        raise HTTPException(status_code=429, detail=f"You've checked {FINDME_DAILY} businesses today. Checks open again tomorrow.")
+    store.put(day, {"n": n + 1})
+    async with httpx.AsyncClient() as http:
+        web = await findme.read_website(http, site)
+        agent = await findme.read_agent(http, site)
+        listing = await findme.read_listing(http, web["facts"]["title"] or findme.brand_of(site), site)
+    reg = await registry_by_site()
+    ours = next((e["slug"] for e in directory.ENTRIES if directory.site_of(urlparse(e["card"]).hostname or "") == site), None)
+    out = {"site": site, "at": now_iso(), "listing": listing, "web": web, "agent": agent, "doors": findme.doors(listing, web, agent, reg, site),
+           "registry_total": reg.get("total", 0), "in_registry": site in reg.get("sites", {}), "in_our_directory": ours}
+    store.put(key, {"t": time.time(), "v": out})
+    record(request, who, "findme", area=site)
+    return {**out, "kept": False}
+
+
+@app.post("/api/findme/ask")
+async def ask_this_business(request: Request, body: dict):
+    """Ask the business's own agent one plain question, only if its card passed every check when we read it. Free: no model."""
+    if not session_name(request):
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    site = findme.site_from(str(body.get("site") or ""))
+    kept = store.get(f"findme:{site}") if site else None
+    a = (kept or {}).get("v", {}).get("agent") or {}
+    if not a.get("ok") or not a.get("endpoint"):
+        raise HTTPException(status_code=409, detail="This business has no agent that passed our checks. Check it again first.")
+    q, acted = directory.question_for(" ".join(str(body.get("q") or "").split())[:300] or "Who are you, and what can you do for a customer?")
+    async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (shopping agent)"}) as http:
+        reply = await directory.talk(http, a["endpoint"], a["version"], q)
+    return {"site": site, "question": q, "acted": acted, "reply": reply, "links": directory.links_on_site(reply.get("text") or "", site), "at": now_iso()}
 
 
 @app.get("/api/real-agents/hotel")

@@ -29,8 +29,9 @@ const { open } = require('./lib.js');
     // ---- 2. an example need: search, pick, ask, every word shown
     await tap('[data-dir-ex="A 3BHK interior in Gurgaon"]', 'example: 3BHK interior');
     ok('the example fills my need and the read-back names it', /3BHK interior in Gurgaon/.test(await txt('#dirRead')) && !(await p.$eval('#goDir', (x) => x.disabled)), await txt('#dirRead'));
+    await p.evaluate(() => { window.__swept = false; new MutationObserver(() => { if (document.querySelector('#flightPane .dlist.scanning') && /Opens our directory/.test(document.querySelector('#flightPane .dflow')?.textContent || '')) window.__swept = true; }).observe(document.body, { childList: true, subtree: true }); });
     await tap('#goDir', 'Send my agent to the directory');
-    ok('while it works, the steps show where it is and the directory is swept', /Opens our directory/.test(await txt('#flightPane .dflow')) && await has('#flightPane .dlist.scanning'), await txt('#flightPane .dflow'));
+    ok('while it works, the steps show where it is and the directory is swept', await p.evaluate(() => window.__swept), 'the working state never showed');
     await result();
     const steps = await p.$$eval('#flightPane .dflow .dstep', (x) => x.map((e) => ({ t: e.querySelector('.tt')?.innerText || '', why: !!e.querySelector('.why') })));
     ok('discovery shows six steps in order, each with its why', steps.length === 6 && steps.every((x) => x.why)
@@ -83,6 +84,43 @@ const { open } = require('./lib.js');
     await tap('[data-cat="directory"]', 'back to the directory'); await p.waitForTimeout(900);
     ok('coming back to the directory keeps my last answer', /iQuota/.test(await txt('#flightPane .ticket')), await txt('#flightPane .eyebrow'));
     await clean('directory after hand-over');
+
+    // ---- 8. a business, seen by agents: its listing, its website, its agent (the customer demo)
+    const doors = async () => { await p.waitForFunction(() => !/looking for/i.test(document.querySelector('#goDir')?.textContent || '') && /doors open|couldn't read/.test(document.querySelector('#flightPane .h2')?.textContent || ''), null, { timeout: 90000 }).catch(() => {});
+      if (await has('[data-dir-allnow]')) await tap('[data-dir-allnow]', 'Show it all now'); await p.waitForTimeout(900); };
+    await tap('[data-dir-ex="evasdesigns.in"]', 'business example: evasdesigns.in');
+    ok('a website is read back as a business, with the three doors named', /reads this as a business/.test(await txt('#dirRead')) && /See how agents find evasdesigns\.in/.test(await txt('#goDir')), `${await txt('#dirRead')} | ${await txt('#goDir')}`);
+    await tap('#goDir', 'See how agents find evasdesigns.in');
+    ok('while it reads, it says what it is doing', /Looking for evasdesigns\.in/i.test(await txt('#flightPane .dflow')) || /doors open/.test(await txt('#flightPane .h2')), await txt('#flightPane .dflow'));
+    await doors();
+    ok('the head is the verdict: how many of 3 doors are open', /\d of 3 doors open for evasdesigns\.in/.test(await txt('#flightPane .h2')), await txt('#flightPane .h2'));
+    const bsteps = await p.$$eval('#flightPane .dflow .dstep', (x) => x.map((e) => ({ t: e.querySelector('.tt')?.innerText || '', why: !!e.querySelector('.why') })));
+    ok('three doors in order, each with its state and why', bsteps.length === 3 && bsteps.every((x) => x.why) && /Its listing/.test(bsteps[0].t) && /Its website/.test(bsteps[1].t) && /Its agent/.test(bsteps[2].t), bsteps.map((x) => x.t).join(' | '));
+    ok('the listing is Evas Designs in Gurugram, pointing to its site, one tap from Google Maps', /Evas Designs/.test(await txt('#flightPane .dstep:nth-child(1)')) && /Gurugram/.test(await txt('#flightPane .dstep:nth-child(1)')) && await has('#flightPane .dstep:nth-child(1) a[href*="google"]'), await txt('#flightPane .dstep:nth-child(1)'));
+    const visits = await p.$$eval('#flightPane .dstep:nth-child(2) .drow', (x) => x.map((e) => e.innerText.replace(/\s+/g, ' ')));
+    ok('six visitors knock on the website, each with what happened', visits.length === 6 && visits.every((v) => /let in|turned away|slowed down|challenged|no answer/.test(v)), visits.join(' / '));
+    ok('the Googlebot claim is labelled as not from Google', /not Google's/.test(await txt('#flightPane .dstep:nth-child(2)')), '');
+    ok('its agent: checks passed, version, the public registry and our directory', /7 of 7 checks/.test(await txt('#flightPane .dstep:nth-child(3)')) && /A2A 0\.3/.test(await txt('#flightPane .dstep:nth-child(3)')) && /A2A registry/.test(await txt('#flightPane .dstep:nth-child(3)')) && /our directory/.test(await txt('#flightPane .dstep:nth-child(3)')), await txt('#flightPane .dstep:nth-child(3)'));
+    const bprim = await p.evaluate(() => [...document.querySelectorAll('.side .btn.primary, .pane.on .btn.primary')].filter((b) => b.offsetParent && !b.disabled).map((b) => b.innerText));
+    ok('one primary: ask its agent', bprim.length === 1 && /Ask Evas/.test(bprim[0]), bprim.join(' / '));
+    await clean('business: evasdesigns.in'); await shot('biz-doors');
+    await tap('[data-biz-ask]', 'Ask its agent what it can do');
+    await p.waitForSelector('#flightPane .htalk .dreply', { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(800);
+    ok('its agent answers in its own words', (await txt('#flightPane .htalk .dreply')).length > 80, (await txt('#flightPane .htalk .dreply')).slice(0, 160));
+    await shot('biz-asked');
+    await p.reload(); await p.waitForSelector('#flightPane .h2', { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(2000);
+    ok('reload keeps the business, its doors and the answer', /of 3 doors open for evasdesigns\.in/.test(await txt('#flightPane .h2')) && await has('#flightPane .htalk .dreply'), await txt('#flightPane .h2'));
+
+    // ---- 9. a business whose host turns agents away, and one whose listing isn't its own
+    await p.fill('#dirQ', 'lenskart.com'); await tap('#goDir', 'See how agents find lenskart.com'); await doors();
+    ok('a host that turns shopper agents away closes the website door, and the fix says what to allow', /Its website\s*closed/.test(await txt('#flightPane .dstep:nth-child(2) .tt')) && /ChatGPT-User/.test(await txt('#flightPane .nextup')), `${await txt('#flightPane .dstep:nth-child(2) .tt')} | ${await txt('#flightPane .nextup')}`);
+    ok('fixes come in order, closed doors first, and nothing is offered to ask', (await p.$$eval('#flightPane .nextup .dchk', (x) => x.length)) >= 2 && !(await has('[data-biz-ask]')), await txt('#flightPane .nextup'));
+    await shot('biz-closed');
+    await p.fill('#dirQ', 'iquota.io'); await tap('#goDir', 'See how agents find iquota.io'); await doors();
+    ok("another company's listing is never shown as theirs", !/Rezo\.AI\s/.test(await txt('#flightPane .dstep:nth-child(1) .drow')) && /can be sure is yours|points to iquota/.test(await txt('#flightPane .dstep:nth-child(1)')), await txt('#flightPane .dstep:nth-child(1)'));
+    await p.fill('#dirQ', 'A 3BHK interior in Gurgaon'); await p.waitForTimeout(400);
+    ok('typing a need again turns the button back to the directory', /directory/.test(await txt('#goDir')), await txt('#goDir'));
+    await clean('business checks');
   } catch (e) { q.R.fail.push('crash: ' + String(e).slice(0, 300)); log('CRASH', e); }
   await q.done();
 } })();

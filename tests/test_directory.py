@@ -148,3 +148,10 @@ def test_search_says_where_each_word_was_found_and_who_was_left_out():
     assert {"w": "3bhk", "in": "what it is for", "pts": 3} in top["where"]
     assert {"w": "gurgaon", "in": "what it is for", "pts": 3} in top["where"]   # an agent's own words are never cut short
     assert [x["slug"] for x in found["left_out"]] == ["lastscanned"]
+
+
+def test_filler_words_and_card_prose_never_pick_an_agent():
+    rows = rows_with({})
+    assert all(m["slug"] != "lin-says" for m in d.search("someone to fix my leaking tap", rows)["ranked"])
+    assert d.search("my AC is broken", rows)["ranked"][0]["slug"] == "heat-pump-pros"
+    assert all(any(w["pts"] >= 2 for w in m["where"]) for m in d.search("best biryani nearby", rows)["ranked"])
