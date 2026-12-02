@@ -492,3 +492,10 @@
 6. `/api/directory` (checked once a day, kept in the store) and `/api/directory/ask`; both behind sign-in.
 7. Screen: "Anything · our directory" in step 02. Steps shown in order: opens the directory, searches (matches lit, pick marked), picks with why, asks; every word and raw message; next step under the answer; comes back with what the directory holds when nothing fits; hands over to a shop's own category.
 8. Proof: 157 tests pass (11 new, planted bad cards included); `qa/walk_directory.js` 33 of 33 at 1440 and 35 of 35 at 390; walk_ux and walk_journey still pass at both widths.
+
+## 2026-12-02 — Production proof of our directory
+
+1. Deployed on his word: `c2af5c2 [deploy]`, same tree as the walked `bd3c2ed`.
+2. Cleared the shared day check so production checked every agent from its own network: 21 of 22 listed.
+3. Dish Directory is off on production: its card does not load from Vercel's network (the same block seen 30 Nov).
+4. `qa/walk_directory.js` on production as the test login: 33 of 33 at 1440, 35 of 35 at 390, no page errors, no bad responses.
