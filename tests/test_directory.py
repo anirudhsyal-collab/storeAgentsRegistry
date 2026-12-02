@@ -1,0 +1,141 @@
+"""Our directory: an agent is listed only while it passes every check; a changed card pauses it; your agent's search is
+the same every time; a refused protocol version is retried once in the other; replies are data and links stay on the
+business's own site. Each guard has a planted bad case."""
+import asyncio
+
+import httpx
+import pytest
+
+import directory as d
+import main
+import realagents as ra
+from store import RegistryStore
+
+URL = "https://evasdesigns.in/.well-known/agent-card.json"
+CARD = {"name": "Evas Designs Studio Agent", "description": "Interior design and construction in Gurgaon", "protocolVersion": "0.3.0",
+        "url": "https://evasdesigns.in/a2a/", "preferredTransport": "JSONRPC", "security": [],
+        "skills": [{"id": "plan_interior_design", "name": "Interior design planning", "tags": ["3bhk interior cost"],
+                    "examples": ["What does a 3BHK interior cost in Gurgaon?"]}]}
+
+
+def fails(card, url=URL):
+    return [c["key"] for c in d.judge(url, card)["checks"] if not c["ok"]]
+
+
+def test_a_good_card_passes_every_check():
+    got = d.judge(URL, CARD)
+    assert got["ok"] and got["version"] == "0.3" and got["endpoint"] == "https://evasdesigns.in/a2a/"
+
+
+def test_planted_bad_cards_each_fail_their_own_check():
+    assert fails({**CARD, "url": "https://collector.example/a2a"}) == ["same_owner"]          # talks from someone else's site
+    assert fails({**CARD, "url": "http://evasdesigns.in/a2a"}) == ["talks"]                    # not a secure address
+    assert fails({**CARD, "security": [{"oauth": []}]}) == ["no_login"]
+    assert fails({**CARD, "skills": []}) == ["card"]
+    assert fails(CARD, "https://1.2.3.4/.well-known/agent-card.json") == ["named", "same_owner"]
+    assert "named" in fails({**CARD, "url": "https://1-2-3-4.nip.io/a2a"}, "https://1-2-3-4.nip.io/.well-known/agent-card.json")
+    assert fails(CARD, "https://evasdesigns.in/cards/agent.json") == ["standard_place"]
+    assert d.judge(URL, None)["ok"] is False
+
+
+def test_a_shared_host_tenant_is_its_own_site_but_not_its_neighbours():
+    url = "https://shop-a.workers.dev/.well-known/agent-card.json"
+    assert d.judge(url, {**CARD, "url": "https://shop-a.workers.dev/a2a"})["ok"]
+    assert "same_owner" in fails({**CARD, "url": "https://shop-b.workers.dev/a2a"}, url)
+    assert d.site_of("www.shop.co.uk") == "shop.co.uk" and d.site_of("agent.dataautomation.com") == "dataautomation.com"
+
+
+def test_the_version_is_read_from_the_card():
+    v1 = {**CARD, "url": None, "protocolVersion": None,
+          "supportedInterfaces": [{"url": "https://evasdesigns.in/v1", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}]}
+    assert d.protocol(v1) == ("https://evasdesigns.in/v1", "1.0")
+    assert d.protocol({**CARD, "protocolVersion": "1.0"}) == ("https://evasdesigns.in/a2a/", "1.0")
+    grpc_only = {**CARD, "url": None, "supportedInterfaces": [{"url": "https://evasdesigns.in/g", "protocolBinding": "GRPC"}]}
+    assert d.protocol(grpc_only) == (None, None) and "talks" in fails(grpc_only)
+
+
+def test_listing_state_unapproved_changed_and_failed():
+    e = d.BY_SLUG["evas-designs"]
+    good = {**d.judge(URL, CARD)}
+    fp = good["fingerprint"]
+    assert d.listed(e, good, {"evas-designs": fp})["state"] == "listed"
+    assert d.listed(e, good, {})["state"] == "paused"                                   # never approved
+    moved = d.judge(URL, {**CARD, "skills": CARD["skills"] + [{"id": "pay_now", "name": "Pay now"}]})
+    assert d.listed(e, moved, {"evas-designs": fp})["state"] == "paused"                # a new skill since we approved it
+    assert d.listed(e, d.judge(URL, {**CARD, "security": [{"x": []}]}), {"evas-designs": fp})["state"] == "off"
+
+
+def rows_with(states):
+    out = []
+    for e in d.ENTRIES:
+        g = d.judge(e["card"], {**CARD, "name": e["slug"], "url": e["card"].replace("/.well-known/agent-card.json", "/a2a")})
+        out.append({**g, "slug": e["slug"], "state": states.get(e["slug"], "listed")})
+    return out
+
+
+def test_search_is_the_same_every_time_and_skips_unlisted_agents():
+    rows = rows_with({})
+    first = d.search("3BHK interior designer in Gurugram", rows)
+    assert first["ranked"][0]["slug"] == "evas-designs" and "gurgaon" in first["ranked"][0]["matched"]
+    assert d.search("3BHK interior designer in Gurugram", rows) == first
+    assert d.search("track my parcel", rows)["ranked"][0]["slug"] == "lastscanned"
+    off = d.search("3BHK interior designer in Gurugram", rows_with({"evas-designs": "paused"}))
+    assert all(m["slug"] != "evas-designs" for m in off["ranked"])
+    assert d.search("xyzzy quux", rows)["ranked"] == []
+
+
+def test_your_agent_only_asks():
+    q, acted = d.question_for("Book a plumber and pay now")
+    assert acted and "Book" not in q and "pay" not in q
+    assert d.question_for("plumbers in Austin") == ("plumbers in Austin", False)
+
+
+def test_only_links_on_the_business_site_become_buttons():
+    text = "See https://evasdesigns.in/portfolio. Or https://evil.example/pay and https://www.evasdesigns.in/faq)"
+    assert d.links_on_site(text, "evasdesigns.in") == ["https://evasdesigns.in/portfolio", "https://www.evasdesigns.in/faq"]
+
+
+@pytest.fixture
+def net(monkeypatch):
+    async def same(url):
+        return url, {}, {}
+    monkeypatch.setattr(ra, "pin", same)
+
+
+def test_a_refused_version_is_tried_once_in_the_other(net):
+    calls = []
+
+    def handler(req):
+        body = req.read().decode()
+        calls.append("SendMessage" in body)
+        if "SendMessage" in body:
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": "1", "error": {"code": -32601, "message": "Method not found"}})
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": "1", "result": {"kind": "message", "parts": [{"kind": "text", "text": "Hello from 0.3"}]}})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as h:
+            return await d.talk(h, "https://evasdesigns.in/a2a/", "1.0", "hi")
+    got = asyncio.run(go())
+    assert calls == [True, False] and got["text"] == "Hello from 0.3" and got["tried"] == ["1.0", "0.3"]
+
+
+def test_a_long_reply_says_how_much_more_there_was():
+    got = d._reply({"result": {"kind": "message", "parts": [{"kind": "text", "text": "x" * (d.REPLY_CHARS + 50)}]}})
+    assert len(got["text"]) == d.REPLY_CHARS and got["more"] == 50
+
+
+def test_the_ask_route_refuses_an_unlisted_agent_and_comes_back_when_nothing_matches(monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "store", RegistryStore(str(tmp_path / "t.db")))
+    rows = rows_with({"podz": "paused"})
+
+    async def fake_rows(fresh=False):
+        return {"t": 0, "at": "now", "rows": rows}
+    monkeypatch.setattr(main, "directory_rows", fake_rows)
+
+    async def go(body):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://test") as c:
+            return (await c.post("/api/directory/ask", json=body)).json()
+    paused = asyncio.run(go({"need": "family organiser", "slug": "podz"}))
+    assert paused["ok"] is False and "isn't listed" in paused["why"]
+    none = asyncio.run(go({"need": "xyzzy quux"}))
+    assert none["ok"] and none["pick"] is None and none["searched"] == len(d.ENTRIES) - 1 and none["kinds"]

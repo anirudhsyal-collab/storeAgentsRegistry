@@ -472,6 +472,32 @@
   .clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden} .lostrow q.clamp{-webkit-line-clamp:3}
   .showmore{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:40px;color:var(--accent);font-size:14px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  /* our directory: your agent searches it, picks one, asks it */
+  .dflow{margin:18px 0 6px;position:relative}
+  .dstep{display:grid;grid-template-columns:28px 1fr;gap:12px;padding-bottom:14px;position:relative;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0) * 380ms)}
+  .dstep:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;border-left:1px solid var(--line-2)}
+  .dstep .no{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font:500 11px var(--mono);color:var(--ink-3)}
+  .dstep.done .no{border-color:var(--green);color:var(--green)} .dstep.now .no{border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px -4px var(--accent)}
+  .dstep b{font-weight:500;color:var(--ink)} .dstep .t{font-size:14px;color:var(--ink-2);line-height:1.5;padding-top:4px} .dstep .chips{margin-top:6px}
+  .dlist{margin-top:10px} .drow{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:11px 12px;border-top:1px solid var(--line);border-radius:10px;transition:background .15s,opacity .4s}
+  .drow:hover{background:var(--bg-2)} .drow .nm{font-size:14.5px;color:var(--ink)} .drow .sub{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+  .drow .rt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .dlist.searched .drow:not(.hit){opacity:.38} .drow.hit{animation:hitin .6s var(--ease) both;animation-delay:calc(var(--i,0) * 160ms + .3s)}
+  .drow.pick{background:var(--blue-tint);box-shadow:inset 2px 0 0 var(--accent)}
+  @keyframes hitin{from{background:transparent}50%{background:var(--blue-tint)}to{background:transparent}}
+  .drow.pick.hit{animation:none}
+  .dmatches{margin-top:8px} .dmatches .drow{border-top:0;border-bottom:1px solid var(--line);padding:9px 10px}
+  .drow.pick .nm::after{content:"picked";margin-left:8px;font:500 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .dlist.scanning .drow{animation:scan 1.6s var(--ease) infinite;animation-delay:calc(var(--i,0) * 90ms)}
+  @keyframes scan{0%,100%{background:transparent}12%{background:var(--blue-tint)}30%{background:transparent}}
+  .dreply{white-space:normal;line-height:1.55} .dreply .tb{font:12.5px var(--mono);color:var(--ink-2);display:block;padding:2px 0}
+  .dneed{display:flex;gap:8px;align-items:center} .dneed .placebox{flex:1}
+  .dex{display:flex;flex-wrap:wrap;margin-top:10px}
+  .dchk{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
+  .dchk .y{color:var(--green)} .dchk .n{color:var(--red)}
+  @media (max-width:700px){.drow{grid-template-columns:1fr}.drow .rt{justify-content:flex-start}}
+  @media (max-width:900px){body:has(.drawer.on) .stage.mine .side .cta.send{display:none}}   /* an open drawer is the one thing on a phone */
+  @media (prefers-reduced-motion:reduce){.dstep,.drow.hit,.dlist.scanning .drow{animation:none}}
 </style>
 </head>
 <body>
@@ -585,7 +611,7 @@
   if (!Array.isArray(ME.breakers)) ME.breakers = [...(P.breakers || ["cash only", "full prepayment"])];
   const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), party: PARTY, ...(kept?.plan || {}) };
   PLAN.party = Math.max(1, Math.min(8, +PLAN.party || 2));
-  PLAN.cat = ["flights", "hotels", "stays", "food", "restaurants", "products", "perfume", "business"].includes(PLAN.cat) ? PLAN.cat : "dinner";
+  PLAN.cat = ["directory", "flights", "hotels", "stays", "food", "restaurants", "products", "perfume", "business"].includes(PLAN.cat) ? PLAN.cat : "dinner";
   const day60 = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10), sh = PLAN.shop || {};
   PLAN.shop = { hotels: { destination: "demo", checkin: day60, nights: 2, adults: 2, budget: 400, refundable_only: true, ...(sh.hotels || {}) },
     products: { query: "soat", budget: 200000, ...(sh.products || {}) }, perfume: { query: "vanilla and tobacco", ...(sh.perfume || {}) },
@@ -596,6 +622,7 @@
   if (!["demo", "Zahara de los Atunes", "Atlanterra"].includes(PLAN.shop.hotels.destination)) PLAN.shop.hotels.destination = "demo";
   if (PLAN.shop.stays.checkin < new Date(Date.now() + 864e5).toISOString().slice(0, 10)) PLAN.shop.stays.checkin = new Date(Date.now() + 100 * 864e5).toISOString().slice(0, 10);
   if (PLAN.shop.hotels.checkin < new Date(Date.now() + 864e5).toISOString().slice(0, 10)) PLAN.shop.hotels.checkin = day60;
+  PLAN.dir = { need: "", ...(PLAN.dir || {}) };
   PLAN.fly = { from: null, to: null, day: "Friday", travellers: 1, budget: 600, limit: 800, breakers: ["non-refundable", "overnight layover"], ...(PLAN.fly || {}) };
   const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN, sstep })); } catch {} };
   const keptStep = () => { try { return Math.max(0, Math.min(5, +(JSON.parse(localStorage.getItem("am.me") || "{}").sstep) || 0)); } catch { return 0; } };
@@ -1058,9 +1085,10 @@
   const cuisines = () => (ME.loves.Food || []).filter((x) => !/street|vegetarian|vegan/i.test(x)).join(" or ") || "any cuisine";
   const vegMe = () => (ME.loves.Food || []).some((x) => /vegetarian|vegan/i.test(x));
   const FLYING = () => PLAN.cat === "flights" && mine;
-  const buyChips = () => `<div class="buy"><span class="mono">What should it buy?</span><div>${[["dinner", "Dinner out"], ["flights", "Flights"], ["hotels", "Hotels"], ["stays", "Stays"], ["food", "Food delivery"], ["restaurants", "Restaurants"], ["products", "Products"], ["perfume", "Perfume"], ["business", "Business services"]].map(([k, l]) => `<button class="pick" data-cat="${k}" aria-pressed="${(mine ? PLAN.cat : "dinner") === k}">${l}</button>`).join("")}${["Groceries", "Movie tickets"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}</div>
+  const buyChips = () => `<div class="buy"><span class="mono">What should it buy?</span><div>${[["directory", "Anything · our directory"], ["dinner", "Dinner out"], ["flights", "Flights"], ["hotels", "Hotels"], ["stays", "Stays"], ["food", "Food delivery"], ["restaurants", "Restaurants"], ["products", "Products"], ["perfume", "Perfume"], ["business", "Business services"]].map(([k, l]) => `<button class="pick" data-cat="${k}" aria-pressed="${(mine ? PLAN.cat : "dinner") === k}">${l}</button>`).join("")}${["Groceries", "Movie tickets"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}</div>
 </div>`;
-  SIDES[2] = () => SHOPPING() ? side(`${story("02 · Where and what", `${SHOP_CATS[PLAN.cat].label}, from <em>real</em> agents`, `Your agent talks to the shop's own agent, live. Your passport picks.`)}${buyChips()}${shopForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
+  SIDES[2] = () => DIRECTING() ? dirSide()
+    : SHOPPING() ? side(`${story("02 · Where and what", `${SHOP_CATS[PLAN.cat].label}, from <em>real</em> agents`, `Your agent talks to the shop's own agent, live. Your passport picks.`)}${buyChips()}${shopForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
     : FLYING() ? side(`${story("02 · Where and what", `Flights, <em>anywhere</em>`, `Pick two cities. Your agent asks a real flight agent, then talks to the airlines.`)}${buyChips()}${flyForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
     : side(`${story("02 · Where and what", `Dinner, <em>anywhere</em>`, `Any city in the world. Prices follow the place.`)}
       ${buyChips()}
@@ -1082,7 +1110,8 @@
       else PLAN[k] = v; keep(); SIDES[2](); }
     if (e.target.closest("#goLive")) { const q = $("#placeQ")?.value.trim(); if (q && (needPlace() || q !== PLAN.area)) return findPlace(q, true); if (needPlace()) return hint(`<b>Pick a place first.</b> Search an area, or tap the map.`); liveRun(); } });
   PANES[2] = async () => {
-    flyMap(); if (SHOPPING()) return SHOP?.cat === PLAN.cat && SHOP.result ? showShop() : shopIntro();   // your last answer stays; otherwise who it will talk to
+    flyMap(); if (DIRECTING()) return showDir();
+    if (SHOPPING()) return SHOP?.cat === PLAN.cat && SHOP.result ? showShop() : shopIntro();   // your last answer stays; otherwise who it will talk to
     if (cur === 2 && !$("#mapPane").classList.contains("on")) { $$(".pane").forEach((x) => x.classList.toggle("on", x.id === "mapPane")); $("#drawBtn").style.display = FLYING() ? "none" : ""; map.invalidateSize(); }  // back from a real-agent category: the map returns
     if (FLYING()) return;
     if (needPlace()) { [shade, boxLayer].forEach((l) => map.removeLayer(l)); boxLbl.remove(); map.invalidateSize(); map.setView([22, 62], innerWidth < 900 ? 2 : 3);
@@ -1378,6 +1407,128 @@
     if (t.dataset.shopRange) { s.budget = +t.value; $("#shopBudgetL").textContent = { hotels: `Budget · €${s.budget} for the stay`, stays: `Budget · £${s.budget} for the stay`, food: `Budget · ฿${s.budget} a dish`, business: `Budget · $${s.budget} a month` }[PLAN.cat] || `Budget · ${uzs(s.budget)} with delivery`; }
     else { const v = t.value.trim(), k = t.dataset.shop; s[k] = v || ({ destination: "demo", dish: "pad thai", city: "Austin" }[k] || (k === "query" ? (PLAN.cat === "products" ? "soat" : "vanilla and tobacco") : s[k])); }
     keep(); $("#shopRead").innerHTML = shopReads(); });
+
+  /* ---------- our directory: your agent searches it, picks the agent that fits, and asks it. Free: no model. ---------- */
+  const DIRECTING = () => PLAN.cat === "directory" && mine;
+  const DIR_EX = ["A 3BHK interior in Gurgaon", "A plumber in Virginia", "Track my parcel", "A framed print of a Van Gogh", "How do I politely say no in English?", "My landlord kept my deposit"];
+  let DIRLIST = null, DIRRUN = (() => { try { return JSON.parse(sessionStorage.getItem("am.dir") || "null"); } catch { return null; } })();
+  const keepDir = () => { try { DIRRUN && !DIRRUN.busy ? sessionStorage.setItem("am.dir", JSON.stringify(DIRRUN)) : sessionStorage.removeItem("am.dir"); } catch {} };
+  const ageOf = (iso) => { const t = Date.parse(iso || ""); if (!t) return ""; const m = Math.round((Date.now() - t) / 6e4);
+    return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+  const atTime = (iso) => { const t = new Date(iso || ""); return isNaN(t) ? "" : t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); };
+  const STATE_PILL = { listed: ["ok", "listed"], paused: ["warn", "paused"], off: ["bad", "off today"] };
+  async function dirLoad() { if (DIRLIST) return DIRLIST;
+    try { const r = await fetch("/api/directory"); DIRLIST = r.ok ? await r.json() : { error: true }; } catch { DIRLIST = { error: true }; }
+    return DIRLIST; }
+  function dirReads() { const n = DIRLIST?.listed, need = (PLAN.dir.need || "").trim();
+    return need ? `Your agent reads this as <b>“${esc(need)}”</b> · searches <b>${n ?? "our"} business agents</b>${n ? " checked today" : ""} · asks the best match <b>one question</b>, and shows you every word.` : `Your agent searches our directory, picks the business agent that fits, and asks it for you.`; }
+  const dirAnswered = (need) => !!DIRRUN?.result && !DIRRUN.busy && DIRRUN.need === (need || "").trim();   // answered: the next step below the answer is the one primary
+  function dirForm() {
+    const need = PLAN.dir.need || "", busy = DIRRUN?.busy;
+    return `<div class="where"><span class="mono">What do you need?</span><div class="dneed"><div class="placebox"><input class="flyq" id="dirQ" placeholder="Anything: a 3BHK interior in Gurgaon, a plumber, track a parcel" value="${esc(need)}" autocomplete="off" aria-label="What do you need?"></div></div>
+      <div class="dex">${DIR_EX.map((x) => `<button class="pick" data-dir-ex="${esc(x)}" aria-pressed="${need === x}">${esc(x)}</button>`).join("")}</div></div>
+      <div class="readback" id="dirRead">${dirReads()}</div>
+      <div class="cta send"><button class="btn ${dirAnswered(need) ? "ghost" : "primary"}" id="goDir"${need.trim().length < 2 || busy ? " disabled" : ""}>${busy ? "Your agent is in the directory…" : dirAnswered(need) ? "Ask the directory again" : "Send my agent to the directory"}</button>${need.trim().length < 2 ? `<span class="quiet">Say what you need first, or tap an example.</span>` : ""}</div>
+      <p class="quiet" style="margin-top:10px">A live run, a few seconds, free. Your agent only asks: from the directory it books, orders and sends nothing.</p>`;
+  }
+  const dirSide = () => side(`${story("02 · Where and what", `Anything, from <em>our</em> directory`, `Say what you need. Your agent searches our directory of business agents, picks the one that fits and asks it, live.`)}${buyChips()}${dirForm()}<div style="margin-top:22px">${idCard(false)}</div>`);
+  function showDir() { $$(".pane").forEach((p) => p.classList.toggle("on", p.id === "flightPane")); $("#feed").classList.remove("on"); $("#drawBtn").style.display = "none";
+    renderDir(); if (!DIRLIST) dirLoad().then(() => { if (DIRECTING()) { renderDir(); const r = $("#dirRead"); if (r) r.innerHTML = dirReads(); } }); }
+  function mdLite(text, site) {   // a business agent's words, shown as data: escaped first, then bold, bullets, tables and links on its own site
+    const own = (u) => { try { const h = new URL(u).hostname.toLowerCase(); return h === site || h.endsWith("." + site); } catch { return false; } };
+    return String(text || "").split("\n").map((ln) => {
+      if (/^\s*\|?\s*:?-{3,}/.test(ln)) return "";
+      let h = esc(ln.trim()); if (!h) return "<br>";
+      h = h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(https:\/\/[^\s<)\]]+)/g, (u) => { const clean = u.replace(/[.,;:]+$/, "");
+        return own(clean.replace(/&amp;/g, "&")) ? `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean.replace("https://", "")}</a>${u.slice(clean.length)}` : u; });
+      if (/^#{1,4}\s/.test(h)) return `<b style="display:block;margin-top:8px">${h.replace(/^#{1,4}\s/, "")}</b>`;
+      if (/^\|/.test(h)) return `<span class="tb">${h.replace(/^\||\|$/g, "").split("|").map((c) => c.trim()).join("  ·  ")}</span>`;
+      if (/^[-*]\s/.test(h)) return `<span style="display:block;padding-left:12px">• ${h.slice(2)}</span>`;
+      return `<span style="display:block">${h}</span>`; }).join("");
+  }
+  const dirRow = (a, i, cls, attr) => `<button class="drow ${cls || ""}" ${attr || "data-dir-agent"}="${esc(a.slug)}" style="--i:${i}"><div><div class="nm">${esc(a.name)}</div><div class="sub">${esc(a.kind)} · ${esc(a.area)}</div></div>
+      <div class="rt">${(a.matched || []).map((w) => `<span class="chip ok">${esc(w)}</span>`).join("")}<span class="chip ${STATE_PILL[a.state]?.[0] || "info"}">${STATE_PILL[a.state]?.[1] || "not checked"}</span></div></button>`;
+  function dirSteps(L, R, d, listed) {
+    const st = (cls, n, html) => `<div class="dstep ${cls}" style="--i:${n - 1}"><div class="no">${cls === "done" ? "✓" : n}</div><div class="t">${html}</div></div>`, out = [];
+    out.push(st("done", 1, `Opens our directory · <b>${d && d.searched != null ? d.searched : listed} listed</b>, checked ${esc(ageOf(d?.checked_at || L.at))}`));
+    if (!d) { out.push(st("now", 2, `Searching it for <b>“${esc(R.need)}”</b>…`)); return out; }
+    if (!d.matches) { out.push(st("now", 2, esc(d.why || "It stopped."))); return out; }
+    const n = d.matches.length;
+    out.push(st("done", 2, `Searches for <b>“${esc(d.need)}”</b> · ${d.words.length ? `reads it as ${d.words.map((w) => `<span class="chip plain">${esc(w)}</span>`).join(" ")}` : "no words it can search"} · <b>${n ? `${n} match${n > 1 ? "es" : ""}` : "no match"}</b>${n ? `<div class="dlist dmatches">${d.matches.map((m, i) => dirRow(m, i, `hit ${m.slug === d.pick?.slug ? "pick" : ""}`)).join("")}</div>` : ""}`));
+    if (!d.pick) return out;
+    const p = d.pick, m = d.matches.find((x) => x.slug === p.slug), r = d.reply || {}, ok = (r.text || (r.data || []).length) && r.state !== "failed";
+    out.push(st("done", 3, d.chosen === "you" ? `Goes to <b>${esc(p.name)}</b>, the one you picked` : `Picks <b>${esc(p.name)}</b>${m ? ` · shares ${m.matched.length} of your words: ${m.matched.map(esc).join(", ")}` : ""}${n > 1 ? `, more than ${esc(d.matches[1].name)}` : ""}`));
+    out.push(st(ok ? "done" : "now", 4, `Reads its card and asks it · ${ok ? `answered in <b>${(r.ms / 1000).toFixed(1)} s</b>` : "it didn't take a plain question"}`));
+    return out;
+  }
+  function dirResult(d) {
+    if (d.ok && !d.pick) return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div><p class="q">No agent in our directory covers <b>“${esc(d.need)}”</b>: it searched all ${d.searched}, and none shares a word with it. Here is what the directory holds. Tap one and it asks again.</p>
+        <div class="dex">${d.kinds.map((k) => `<button class="pick" data-dir-ex="${esc(k)}" data-dir-go>${esc(k)}</button>`).join("")}</div></div>`;
+    if (!d.pick) return "";
+    const p = d.pick, r = d.reply || {}, ok = (r.text || (r.data || []).length) && r.state !== "failed", others = d.matches.filter((m) => m.slug !== p.slug);
+    const said = r.text ? mdLite(r.text, p.site) : (r.data || []).length ? `<span class="tb">${esc(JSON.stringify(r.data[0]).slice(0, 600))}</span>` : esc(r.error || "No words came back.");
+    const ex = (p.skills || []).map((s) => s.example).filter((x) => x && x !== d.need).slice(0, 3);
+    const short = (x) => x.length > 46 ? x.slice(0, 44) + "…" : x;
+    const next = p.shop ? `<button class="btn primary" data-dir-shop="${esc(p.shop)}">Shop with ${esc(p.name)}: prices and your rules</button>`
+      : ex.length ? `<button class="btn primary" data-dir-ex="${esc(ex[0])}" data-dir-go data-dir-slug="${esc(p.slug)}">Ask it: ${esc(short(ex[0]))}</button>` : "";
+    const more = ex.slice(p.shop ? 0 : 1);
+    return `<div class="ticket" style="margin-top:18px"><div class="band"><span class="mono" style="color:var(--green)">Picked · ${esc(p.kind)}</span><span class="chip ${ok ? "ok" : "warn"}">${ok ? "answered" : "didn't answer"}</span></div>
+        <div class="body"><div><div style="font-size:19px">${esc(p.name)}</div><div class="persona">${esc(p.area)} · ${esc(p.site)}</div>
+          <div class="chips" style="margin-top:8px"><span class="chip info">${esc(p.can_buy)}</span><span class="chip plain">talks A2A ${esc(r.version || p.version || "")}</span><span class="chip ok">no login</span></div>
+          ${ok ? "" : `<p class="quiet" style="margin:10px 0 0">${esc(p.name)} takes only its own format, not a plain question: what it said is below. A shopper's agent that asks in plain words is lost to it.</p>`}</div></div></div>
+      <div class="htalk"><div class="eyebrow">Live · asked at ${esc(atTime(d.at))}</div><h2 class="h2">Every word between your agent and <em>${esc(p.name)}</em></h2>
+        ${tTurn(1, `${tSay(p.name, "you", `<span class="q">Reads its public card at</span> ${esc(p.card.replace("https://", ""))}`)}${tSay(p.name, "them", `<b style="font-weight:400">${esc(p.name)}</b>. Skills: ${(p.skills || []).map((s) => esc(s.name)).join(", ")}. No login.`)}`)}
+        ${tTurn(2, `${tSay(p.name, "you", `<span class="q">Asks:</span> ${esc(d.question)}${d.acted ? `<div class="chips"><span class="chip warn">asked, not acted: your agent books and sends nothing here</span></div>` : ""}`)}${rawBox("Show the message your agent sent", r.raw_sent)}
+          ${tSay(p.name, "them", `<div class="dreply">${said}</div>${r.more ? `<p class="quiet" style="margin:6px 0 0">${r.more.toLocaleString("en-US")} more characters in its full reply, below.</p>` : ""}`)}${rawBox("Show its reply", r.raw_got)}`)}
+        ${(d.links || []).length ? `<div class="cta" style="margin-top:4px">${d.links.map((u) => `<a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open ${esc(u.replace(/^https:\/\/(www\.)?/, "").slice(0, 38))} ↗</a>`).join("")}</div>` : ""}</div>
+      ${next || more.length || others.length ? `<div class="nextup"><div class="eyebrow">Next</div>${next ? `<div class="cta">${next}</div>` : ""}
+        ${more.length ? `<div class="dex">${more.map((x) => `<button class="pick" data-dir-ex="${esc(x)}" data-dir-go data-dir-slug="${esc(p.slug)}">Ask it: ${esc(short(x))}</button>`).join("")}</div>` : ""}
+        ${others.length ? `<p class="quiet" style="margin-top:12px">${others.length} more matched above: tap one to see its checks and ask it instead.</p>` : ""}</div>` : ""}`;
+  }
+  function renderDir() {
+    const L = DIRLIST, R = DIRRUN, d = R?.result, pane = $("#flightPane");
+    if (!L) { pane.innerHTML = `<div class="deal">${stageL("Opening our directory…")}</div>`; return; }
+    if (L.error) { pane.innerHTML = `<div class="deal"><p class="lede">Our directory didn't open: the connection dropped. Try again in a minute.</p></div>`; return; }
+    const listed = L.agents.filter((a) => a.state === "listed").length, hits = new Set((d?.matches || []).map((m) => m.slug)), pickSlug = d?.pick?.slug;
+    const head = `<div class="eyebrow">Our directory · checked ${esc(ageOf(L.at))}</div><h2 class="h2"><em>${listed}</em> business agents your agent can ask</h2>
+      <p class="lede" style="max-width:640px">Each is checked once a day: its card is where the standard says, it talks from its own site, it needs no login, and its card hasn't changed since we approved it.${listed < L.total ? ` ${L.total - listed} of ${L.total} are not listed today.` : ""}</p>`;
+    if (!R) { pane.innerHTML = `<div class="deal">${head}<div class="dlist">${L.agents.map((a, i) => dirRow(a, i)).join("")}</div></div>`; return; }
+    const list = `<details style="margin-top:26px"${d ? "" : " open"}><summary class="mono" style="cursor:pointer">See all ${L.total} in the directory</summary>
+      <div class="dlist ${d && d.matches ? "searched" : ""}">${L.agents.map((a, i) => { const m = d?.matches?.find((x) => x.slug === a.slug); return dirRow(m ? { ...a, matched: m.matched } : a, i, `${hits.has(a.slug) ? "hit" : ""} ${a.slug === pickSlug ? "pick" : ""}`); }).join("")}</div></details>`;
+    const sweep = `<div class="dlist scanning">${L.agents.map((a, i) => dirRow(a, i)).join("")}</div>`;
+    pane.innerHTML = `<div class="deal">${head}<div class="dflow">${dirSteps(L, R, d, listed).join("")}</div>${d ? dirResult(d) + list : sweep}</div>`;
+  }
+  async function dirRun(slug) {
+    if (!WALKED) return lockedHint(); if (auto) stop(); hearStop();
+    const need = (PLAN.dir.need || "").trim(); if (need.length < 2) return hint(`<b>Say what you need first.</b> Type it, or tap an example.`);
+    await dirLoad(); DIRRUN = { need, busy: true, result: null }; keepDir(); dirSide(); showDir(); $("#flightPane").scrollTop = 0; let d;
+    if (innerWidth <= 900) $(".scene").scrollIntoView({ block: "start", behavior: "smooth" });   // on a phone the work happens below the form: go to it
+    try { const r = await fetch("/api/directory/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ need, ...(slug ? { slug } : {}) }) });
+      d = await r.json().catch(() => null); if (!r.ok || !d) d = { ok: false, why: typeof d?.detail === "string" ? d.detail : "your agent couldn't open the directory" }; }
+    catch { d = { ok: false, why: "the connection dropped" }; }
+    if (!DIRECTING() || DIRRUN?.need !== need) return;
+    DIRRUN = { need, busy: false, result: d }; keepDir(); dirSide(); renderDir(); $("#flightPane").scrollTop = 0; }
+  function dirAgent(slug) {
+    const a = DIRLIST?.agents?.find((x) => x.slug === slug); if (!a) return;
+    openDrawer(esc(a.name), `<p class="lede" style="font-size:14px">${esc(a.about || a.kind)}</p>
+      <div class="chips"><span class="chip ${STATE_PILL[a.state]?.[0] || "info"}">${STATE_PILL[a.state]?.[1] || "not checked"}</span><span class="chip info">${esc(a.can_buy)}</span><span class="chip plain">A2A ${esc(a.version || "?")}</span></div>
+      ${a.why ? `<p class="quiet" style="margin-top:8px">${esc(a.why)}</p>` : ""}
+      <div class="mono" style="margin-top:16px">Today's checks · read ${esc(ageOf(DIRLIST.at))}${a.ms ? ` · card in ${a.ms} ms` : ""}</div>
+      ${(a.checks || []).map((c) => `<div class="dchk"><span class="${c.ok ? "y" : "n"}">${c.ok ? "✓" : "✗"}</span><span>${esc(c.said)}</span></div>`).join("")}
+      <div class="mono" style="margin-top:16px">What it says it can do</div>
+      ${(a.skills || []).map((s) => `<div class="dchk"><span class="y">·</span><span><b style="font-weight:500;color:var(--ink)">${esc(s.name)}</b>${s.example ? `<span class="quiet" style="display:block">“${esc(s.example)}”</span>` : ""}</span></div>`).join("")}
+      <div class="cta" style="margin-top:14px">${a.state === "listed" && DIRECTING() && (PLAN.dir.need || "").trim().length > 1 ? `<button class="btn primary" data-dir-ask="${esc(a.slug)}">Ask it about “${esc(PLAN.dir.need.trim().slice(0, 30))}”</button>` : ""}<a class="btn ghost sm" href="${esc(a.card)}" target="_blank" rel="noopener noreferrer">Read its card ↗</a></div>`); }
+  document.addEventListener("click", (e) => {
+    const ex = e.target.closest("[data-dir-ex]"); if (ex) { if (locked()) return lockedHint(); PLAN.dir.need = ex.dataset.dirEx; keep();
+      if (ex.hasAttribute("data-dir-go")) return dirRun(ex.dataset.dirSlug); return dirSide(); }
+    const ask = e.target.closest("[data-dir-ask]"); if (ask) { if (locked()) return lockedHint(); closeDrawer(); return dirRun(ask.dataset.dirAsk); }
+    const ag = e.target.closest("[data-dir-agent]"); if (ag) return dirAgent(ag.dataset.dirAgent);
+    const sh = e.target.closest("[data-dir-shop]"); if (sh) { PLAN.cat = sh.dataset.dirShop; keep(); SIDES[2](); PANES[2](); return; }
+    if (e.target.closest("#goDir")) { const q = $("#dirQ")?.value.trim(); if (q) PLAN.dir.need = q; keep(); return dirRun(); } });
+  document.addEventListener("input", (e) => { if (e.target.id !== "dirQ" || !DIRECTING()) return; PLAN.dir.need = e.target.value; keep();
+    const r = $("#dirRead"); if (r) r.innerHTML = dirReads(); const b = $("#goDir"); if (b && !DIRRUN?.busy) { b.disabled = e.target.value.trim().length < 2; const a = dirAnswered(e.target.value);
+      b.className = `btn ${a ? "ghost" : "primary"}`; b.textContent = a ? "Ask the directory again" : "Send my agent to the directory"; } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "dirQ" && e.target.value.trim().length > 1) { PLAN.dir.need = e.target.value.trim(); keep(); dirRun(); } });
 
   /* ---------- flights: real reads from a live public agent (FlightLogic), simulated airline offers, your settings in code ---------- */
   const FLY_BREAKERS = ["non-refundable", "overnight layover"], cap1 = (x) => x[0].toUpperCase() + x.slice(1);

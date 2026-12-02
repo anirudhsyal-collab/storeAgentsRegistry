@@ -1,0 +1,355 @@
+"""Our directory: the business agents we list, the checks each must pass to be listed, and your agent's search of it.
+
+Every agent here was chosen by us and is re-checked once a day. An agent is listed only while it passes every check;
+a card that changed since we approved it is paused until we look again. What an agent says is data: shown, never obeyed.
+No model is called anywhere here, so searching and talking cost nothing.
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import ipaddress
+import json
+import re
+import time
+from pathlib import Path
+from typing import Optional
+from urllib.parse import urlparse
+
+import httpx
+
+import realagents as ra
+from registry import UnsafeUrlError
+
+CARD_PATHS = ("/.well-known/agent-card.json", "/.well-known/agent.json")   # the A2A standard place, and its older name
+REPLY_CHARS = 8000          # a reply is shown whole up to this; past it, the page says how much more there was
+CHECK_TTL = 24 * 3600
+
+# Two-part endings where the business's own name is the third part from the right (shop.co.uk).
+TWO_PART = {"co.uk", "org.uk", "ac.uk", "gov.uk", "co.in", "net.in", "org.in", "com.au", "net.au", "org.au", "com.br", "co.jp",
+            "co.nz", "com.sg", "co.za", "com.cn", "com.mx", "co.kr", "com.tr", "co.id", "com.my"}
+# Hosts that rent names to anyone: a tenant there is its own site, but the host itself vouches for nobody.
+SHARED = {"workers.dev", "vercel.app", "herokuapp.com", "supabase.co", "netlify.app", "pages.dev", "github.io", "onrender.com",
+          "fly.dev", "railway.app", "web.app", "firebaseapp.com", "azurewebsites.net", "chatgpt.site", "replit.app", "glitch.me"}
+# Names that point at any address you like: never listed.
+WILDCARD = {"nip.io", "sslip.io", "xip.io", "traefik.me", "localtest.me"}
+
+# The agents we list. kind and area are ours, checked by hand against each agent's own answers; the rest comes from its card.
+# shop: the category in the app that already shops with this agent end to end.
+ENTRIES = [
+    {"slug": "evas-designs", "card": "https://evasdesigns.in/.well-known/agent-card.json", "kind": "Home design and building",
+     "area": "Gurugram, South Delhi and Delhi NCR, India", "can_buy": "Answers only: prices are guide bands; a free site visit comes first",
+     "words": "interior interiors designer design architect architecture construction build builder house home renovation renovate kitchen wardrobe flat apartment villa bhk 2bhk 3bhk 4bhk gurgaon gurugram delhi ncr noida india"},
+    {"slug": "movehome", "card": "https://movehome.org/.well-known/agent-card.json", "kind": "Homes to rent and buy",
+     "area": "United Kingdom", "can_buy": "Answers and enquiries: an enquiry needs your yes and your details",
+     "words": "property properties flat flats apartment house home rent rental let buy sale bedroom london manchester uk england"},
+    {"slug": "plumber-pros", "card": "https://plumberpros.fyi/.well-known/agent-card.json", "kind": "Plumbers",
+     "area": "United States", "can_buy": "Answers only: it names plumbers; you contact them",
+     "words": "plumber plumbing leak pipe drain toilet tap faucet water heater repair"},
+    {"slug": "electrician-pros", "card": "https://electricianpros.fyi/.well-known/agent-card.json", "kind": "Electricians",
+     "area": "United States", "can_buy": "Answers only: it names electricians; you contact them",
+     "words": "electrician electrical wiring socket outlet light lighting fuse panel repair"},
+    {"slug": "heat-pump-pros", "card": "https://heatpumppros.fyi/.well-known/agent-card.json", "kind": "Heat pump installers",
+     "area": "United States", "can_buy": "Answers only: it names installers; you contact them",
+     "words": "heat pump heating cooling hvac air conditioning installer install boiler"},
+    {"slug": "arborists", "card": "https://arborists.fyi/.well-known/agent-card.json", "kind": "Tree care",
+     "area": "United States", "can_buy": "Answers only: it names tree care firms; you contact them",
+     "words": "tree trees arborist removal pruning stump garden yard"},
+    {"slug": "frameanyphoto", "card": "https://frameanyphoto.com/.well-known/agent-card.json", "kind": "Framed art prints",
+     "area": "Online, ships from the United States", "can_buy": "Prices prints; you order on its site",
+     "words": "frame framed print prints art poster painting wall gift museum public domain picture"},
+    {"slug": "outfame", "card": "https://www.outfame.com/.well-known/agent-card.json", "kind": "Instagram growth service",
+     "area": "Online", "can_buy": "Answers plans and prices; you sign up on its site",
+     "words": "instagram followers growth social media marketing hashtags reels influencer"},
+    {"slug": "synergy-studio", "card": "https://agent.suite.synergytech.cloud/.well-known/agent-card.json", "kind": "Software builds for small businesses",
+     "area": "Online", "can_buy": "Non-binding quotes: a person confirms every sale",
+     "words": "software app website build developer development quote small business studio consulting"},
+    {"slug": "lastscanned", "card": "https://lastscanned.com/.well-known/agent-card.json", "kind": "Parcel tracking",
+     "area": "Worldwide, 549 carriers", "can_buy": "Answers only: tracking, nothing to buy",
+     "words": "parcel package tracking track courier delivery shipment carrier ups fedex dhl usps where"},
+    {"slug": "worklittle", "card": "https://api.worklittle.com/.well-known/agent-card.json", "kind": "Job search",
+     "area": "Mostly United States", "can_buy": "Answers only here: applying needs your yes and your details",
+     "words": "job jobs work hiring career vacancy part time barista remote resume cv apply"},
+    {"slug": "lin-says", "card": "https://linsays.com/.well-known/agent-card.json", "kind": "Spoken English practice",
+     "area": "Online", "can_buy": "Answers only: practice, nothing to buy",
+     "words": "english language speak speaking practice phrase word meaning learn tutor say politely"},
+    {"slug": "money-youre-owed", "card": "https://agent.moneyyoureowed.com/.well-known/agent-card.json", "kind": "Getting money back",
+     "area": "United States", "can_buy": "Answers only, from public sources",
+     "words": "refund deposit money owed landlord frozen account claim recover chargeback unclaimed"},
+    {"slug": "podz", "card": "https://www.podzorganizer.com/.well-known/agent-card.json", "kind": "Family organiser app",
+     "area": "Online", "can_buy": "Answers about the app; you sign up on its site",
+     "words": "family organiser organizer calendar planner schedule group app kids chores"},
+    # Already shopped end to end in the app: the directory finds them, and their own category carries the rest.
+    {"slug": "iquota", "card": "https://iquota.io/.well-known/agent-card.json", "kind": "Hotels", "shop": "hotels",
+     "area": "Cádiz coast, Spain", "can_buy": "Can book: pay at the hotel, no card sent",
+     "words": "hotel hotels room rooms stay holiday villa pool spain cadiz atlanterra zahara"},
+    {"slug": "visit-keswick", "card": "https://visitkeswick.com/.well-known/agent-card.json", "kind": "Stays", "shop": "stays",
+     "area": "Keswick and the Lake District, England", "can_buy": "Can book: card payment through its own checkout",
+     "words": "stay stays cottage inn b&b holiday lake district keswick england uk"},
+    {"slug": "tripdedee", "card": "https://tripdedee.com/.well-known/agent-card.json", "kind": "Food delivery", "shop": "food",
+     "area": "Thailand", "can_buy": "Can order: needs a TripDeDee sign-in (LINE); cash on delivery",
+     "words": "food delivery dish restaurant thai bangkok thailand pad noodles order"},
+    {"slug": "dish-directory", "card": "https://dishdirectory.com/.well-known/agent-card.json", "kind": "Restaurants", "shop": "restaurants",
+     "area": "Mostly US cities", "can_buy": "Lists only: no booking or ordering",
+     "words": "restaurant restaurants dinner lunch eat cuisine menu austin seattle chicago"},
+    {"slug": "birinchi", "card": "https://birinchishop.uz/.well-known/agent-card.json", "kind": "Products", "shop": "products",
+     "area": "Uzbekistan", "can_buy": "Can order: cash on delivery",
+     "words": "product shop store watch watches headphones bags uzbekistan tashkent"},
+    {"slug": "10ml", "card": "https://10ml.com/.well-known/agent-card.json", "kind": "Perfume", "shop": "perfume",
+     "area": "Online", "can_buy": "Answers only: you buy on its site",
+     "words": "perfume perfumes fragrance scent cologne vanilla oud"},
+    {"slug": "scento", "card": "https://www.scento.com/.well-known/agent-card.json", "kind": "Perfume", "shop": "perfume",
+     "area": "Online", "can_buy": "Answers only: you buy on its site",
+     "words": "perfume perfumes fragrance scent cologne vanilla oud"},
+    {"slug": "dataautomation", "card": "https://dataautomation.com/.well-known/agent-card.json", "kind": "Business automation", "shop": "business",
+     "area": "Online, based in the United States", "can_buy": "Can order: an order form you accept, then a payment link",
+     "words": "automation integration shopify quickbooks katana business software workflow data"},
+]
+BY_SLUG = {e["slug"]: e for e in ENTRIES}
+APPROVED_PATH = Path(__file__).resolve().parent / "directory_approved.json"   # each card as we approved it; changed only by a commit
+
+
+def approved() -> dict:
+    try:
+        got = json.loads(APPROVED_PATH.read_text())
+        return got if isinstance(got, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def site_of(host: str) -> str:
+    """The business's own name on the web: example.com for shop.example.com, shop.co.uk for www.shop.co.uk."""
+    parts = (host or "").lower().rstrip(".").split(".")
+    if len(parts) < 2:
+        return host or ""
+    last2 = ".".join(parts[-2:])
+    n = 3 if (last2 in TWO_PART or last2 in SHARED) else 2
+    return ".".join(parts[-n:])
+
+
+def _is_ip(host: str) -> bool:
+    try:
+        ipaddress.ip_address((host or "").strip("[]"))
+        return True
+    except ValueError:
+        return False
+
+
+def protocol(card: dict) -> tuple[Optional[str], Optional[str]]:
+    """(endpoint, version) for talking JSON-RPC: version "1.0" or "0.3"; endpoint None if the card offers no JSON-RPC address."""
+    ifaces = [i for i in card.get("supportedInterfaces") or card.get("additionalInterfaces") or [] if isinstance(i, dict)]
+    rpc = [i for i in ifaces if str(i.get("protocolBinding") or i.get("transport") or "").upper().replace("-", "") in ("JSONRPC", "")]
+    top_v = str(card.get("protocolVersion") or "")
+    pref = str(card.get("preferredTransport") or "JSONRPC").upper().replace("-", "")
+    if isinstance(card.get("url"), str) and pref == "JSONRPC":
+        return card["url"], ("1.0" if top_v.startswith("1") else "0.3")
+    for i in rpc:
+        if isinstance(i.get("url"), str):
+            v = str(i.get("protocolVersion") or top_v)
+            return i["url"], ("1.0" if v.startswith("1") else "0.3")
+    return None, None
+
+
+def fingerprint(card: dict) -> str:
+    """What we approved: the agent's name, address, login rules and skills. A change to any of these pauses it."""
+    end, _ = protocol(card)
+    keep = {"name": card.get("name"), "end": end, "security": card.get("security"), "schemes": sorted((card.get("securitySchemes") or {}).keys()),
+            "skills": sorted(str(s.get("id") or s.get("name")) for s in card.get("skills") or [] if isinstance(s, dict))}
+    return hashlib.sha256(json.dumps(keep, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def _skills(card: dict) -> list:
+    out = []
+    for s in (card.get("skills") or [])[:12]:
+        if not isinstance(s, dict):
+            continue
+        ex = next((x for x in s.get("examples") or [] if isinstance(x, str) and x.strip() and not x.strip().startswith(("{", "["))), "")
+        out.append({"name": ra._tidy(str(s.get("name") or s.get("id") or ""))[:70], "about": str(s.get("description") or "")[:220],
+                    "example": ex[:140], "tags": [str(t)[:40] for t in (s.get("tags") or [])[:10]]})
+    return out
+
+
+def judge(card_url: str, card: Optional[dict]) -> dict:
+    """The entry checks, read from the card alone (the network checks are done when it is fetched). Each check: ok, what it means."""
+    u = urlparse(card_url)
+    host = u.hostname or ""
+    checks = []
+
+    def add(key, ok, said):
+        checks.append({"key": key, "ok": bool(ok), "said": said})
+
+    add("https", u.scheme == "https", "Served over a secure connection")
+    add("named", bool(host) and not _is_ip(host) and site_of(host) not in WILDCARD and ".".join(host.split(".")[-2:]) not in WILDCARD,
+        "Lives on a real web name, not a bare address")
+    add("standard_place", u.path in CARD_PATHS, "Its card sits where the standard says: /.well-known/agent-card.json")
+    if not card:
+        add("card", False, "Its card loads and reads as an agent card")
+        return {"ok": False, "checks": checks}
+    good = isinstance(card.get("name"), str) and isinstance(card.get("skills"), list) and len(card["skills"]) > 0
+    add("card", good, "Its card loads and reads as an agent card")
+    end, version = protocol(card)
+    eu = urlparse(end or "")
+    add("talks", bool(end) and eu.scheme == "https", "It gives a secure address to talk to")
+    add("same_owner", bool(end) and site_of(eu.hostname or "") == site_of(host),
+        f"It talks from its own site ({site_of(host)}), not someone else's")
+    add("no_login", not card.get("security"), "Anyone's agent may ask it, with no login")
+    shared = ".".join(host.split(".")[-2:]) in SHARED
+    return {"ok": all(c["ok"] for c in checks), "checks": checks, "shared_host": shared, "version": version, "endpoint": end,
+            "name": str(card.get("name") or "")[:80], "about": str(card.get("description") or "")[:1500],
+            "org": str(((card.get("provider") or {}).get("organization")) or "")[:80],
+            "site": str(((card.get("provider") or {}).get("url")) or f"https://{host}/")[:120],
+            "skills": _skills(card), "fingerprint": fingerprint(card), "logins_offered": sorted((card.get("securitySchemes") or {}).keys())[:4]}
+
+
+async def check(http: httpx.AsyncClient, entry: dict) -> dict:
+    """Fetch one card through the pinned, capped path and judge it. Never raises."""
+    t0 = time.time()
+    try:
+        card = await ra._get_json(http, entry["card"])
+        why = None if card else "its card did not load"
+    except UnsafeUrlError:
+        card, why = None, "its address is not a public one"
+    except (httpx.HTTPError, OSError, asyncio.TimeoutError, ValueError):
+        card, why = None, "it did not answer"
+    got = judge(entry["card"], card)
+    got.update({"slug": entry["slug"], "ms": round((time.time() - t0) * 1000), "why": why or next((c["said"] for c in got["checks"] if not c["ok"]), None)})
+    return got
+
+
+def listed(entry: dict, got: dict, approved: dict) -> dict:
+    """The state the directory shows: listed, paused (card changed since we approved it) or off (a check failed)."""
+    fp = approved.get(entry["slug"])
+    if not got.get("ok"):
+        return {"state": "off", "why": got.get("why") or "a check failed"}
+    if not fp:
+        return {"state": "paused", "why": "it passes its checks; we haven't approved it yet"}
+    if fp != got.get("fingerprint"):
+        return {"state": "paused", "why": "its card changed since we approved it; we look again before listing it"}
+    return {"state": "listed", "why": None}
+
+
+async def check_all(http: httpx.AsyncClient, approved: dict) -> list:
+    gate = asyncio.Semaphore(8)
+
+    async def one(e):
+        async with gate:
+            got = await check(http, e)
+        return {**got, **listed(e, got, approved)}
+    return await asyncio.gather(*(one(e) for e in ENTRIES))
+
+
+# ---------- your agent's search of the directory: words matched in code, the same need gives the same order ----------
+STOP = set("a an the and or for to of in on at by with my me i we our you your is are be can do does what which who where how "
+           "need want looking look find get some any this that from near me please would like show tell about it its".split())
+SAME = {"flat": "apartment", "flats": "apartment", "apartments": "apartment", "homes": "home", "houses": "house", "interiors": "interior",
+        "parcel": "package", "parcels": "package", "jobs": "job", "plumbing": "plumber", "trees": "tree", "hotels": "hotel",
+        "perfumes": "perfume", "fragrances": "fragrance", "restaurants": "restaurant", "gurugram": "gurgaon", "prints": "print"}
+
+
+def words(text: str) -> list:
+    out = []
+    for w in re.findall(r"[a-z0-9&]+", (text or "").lower()):
+        w = SAME.get(w, w)
+        if len(w) > 1 and w not in STOP and w not in out:
+            out.append(w)
+    return out[:20]
+
+
+def score(need_words: list, entry: dict, got: dict) -> tuple[int, list]:
+    """Points per word the need shares with the agent: our words for it and its kind count most, then its skills, then its card."""
+    ours = set(words(entry["words"] + " " + entry["kind"] + " " + entry["area"]))
+    skills = set(words(" ".join(s["name"] + " " + " ".join(s["tags"]) for s in got.get("skills") or [])))
+    card = set(words(got.get("name", "") + " " + got.get("about", "") + " " + " ".join(s["about"] for s in got.get("skills") or [])))
+    pts, hit = 0, []
+    for w in need_words:
+        p = 3 if w in ours else 2 if w in skills else 1 if w in card else 0
+        if p:
+            pts += p
+            hit.append(w)
+    return pts, hit
+
+
+def search(need: str, rows: list) -> dict:
+    """Rank the listed agents for a need. Returns the ranked matches and those not listed today, with why."""
+    nw = words(need)
+    by = {r["slug"]: r for r in rows}
+    ranked = []
+    for e in ENTRIES:
+        r = by.get(e["slug"])
+        if not r or r.get("state") != "listed":
+            continue
+        pts, hit = score(nw, e, r)
+        if pts:
+            ranked.append({"slug": e["slug"], "points": pts, "matched": hit})
+    ranked.sort(key=lambda x: (-x["points"], ENTRIES.index(BY_SLUG[x["slug"]])))
+    return {"words": nw, "ranked": ranked}
+
+
+# ---------- talking: one plain question, in the version the card speaks, falling back once to the other ----------
+ACTS = re.compile(r"\b(apply|book|order|buy|purchase|pay|enquire|enquiry|post|send|commission|hire|subscribe|checkout|cancel|sign\s*up|register)\b", re.I)
+
+
+def question_for(need: str) -> tuple[str, bool]:
+    """What your agent sends: the need, read-only. A verb that would make a business act becomes a question."""
+    q = " ".join((need or "").split())[:300]
+    acted = bool(ACTS.search(q))
+    if acted:
+        q = ACTS.sub("find", q)
+    return q, acted
+
+
+def _reply(body: dict) -> dict:
+    res = body.get("result") if isinstance(body.get("result"), dict) else {}
+    res = res.get("task") or res.get("message") or res
+    status = res.get("status") or {}
+    parts = [p for a in res.get("artifacts") or [] if isinstance(a, dict) for p in a.get("parts") or []]
+    if not parts:
+        parts = (status.get("message") or {}).get("parts") or res.get("parts") or []
+    texts, data = [], []
+    for p in parts:
+        if not isinstance(p, dict):
+            continue
+        if isinstance(p.get("text"), str):
+            texts.append(p["text"])
+        elif isinstance(p.get("data"), (dict, list)):
+            data.append(p["data"])
+    text = "\n\n".join(texts)
+    state = str(status.get("state") or ("completed" if text or data else "")).lower().replace("task_state_", "")
+    return {"text": text[:REPLY_CHARS], "more": max(0, len(text) - REPLY_CHARS), "data": data[:2], "state": state,
+            "error": str((body.get("error") or {}).get("message") or "")[:200] if isinstance(body.get("error"), dict) else ""}
+
+
+async def talk(http: httpx.AsyncClient, endpoint: str, version: str, text: str) -> dict:
+    """One message each way. If the agent refuses the version its card named, try the other one once."""
+    tried = []
+    for v in ([version, "0.3" if version == "1.0" else "1.0"]):
+        v1 = v == "1.0"
+        sent = ra._rpc_v1(1, text) if v1 else ra._rpc(1, text)
+        t0 = time.time()
+        try:
+            raw = await ra._fetch(http, "POST", endpoint, extra_headers={"A2A-Version": "1.0"} if v1 else None,
+                                  max_bytes=ra.TALK_BYTES, total=25.0, json=sent, timeout=20.0)
+            body = json.loads(raw) if raw else {}
+        except (httpx.HTTPError, OSError, asyncio.TimeoutError, ValueError, UnsafeUrlError) as exc:
+            body = {"error": {"message": f"no answer ({type(exc).__name__})"}}
+        got = _reply(body if isinstance(body, dict) else {})
+        got.update({"version": v, "ms": round((time.time() - t0) * 1000), "raw_sent": ra._tidy(sent), "raw_got": ra._tidy(body)})
+        tried.append(v)
+        if got["text"] or got["data"]:
+            got["tried"] = tried
+            return got
+        if not got["error"]:
+            got["error"] = "it answered with nothing to read"
+    got["tried"] = tried
+    return got
+
+
+def links_on_site(text: str, site: str) -> list:
+    """Links in a reply that stay on the business's own site: only these become buttons."""
+    out = []
+    for u in re.findall(r"https://[^\s)\]>\"']+", text or ""):
+        u = u.rstrip(".,;:")
+        h = urlparse(u).hostname or ""
+        if site_of(h) == site and u not in out:
+            out.append(u)
+    return out[:4]

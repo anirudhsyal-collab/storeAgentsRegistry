@@ -13,6 +13,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from pathlib import Path
+from urllib.parse import urlparse
 from typing import Optional
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -22,6 +23,7 @@ import journey
 import journey_flights
 import marketplaces
 import places_search
+import directory
 import realagents
 import realshop
 import httpx
@@ -1035,6 +1037,70 @@ async def agent_marketplaces():
     if out["up"]:
         store.put("marketplaces:day", out)
     return out
+
+
+async def directory_rows(fresh: bool = False) -> dict:
+    """Every agent in our directory with today's checks. Checked at most once a day; a failed sweep is never kept."""
+    kept = store.get("directory:day")
+    if kept and not fresh and time.time() - kept.get("t", 0) < directory.CHECK_TTL:
+        return kept
+    async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (directory check)"}) as http:
+        rows = await directory.check_all(http, directory.approved())
+    out = {"t": time.time(), "at": now_iso(), "rows": rows}
+    if any(r.get("ok") for r in rows):
+        store.put("directory:day", out)
+    return out
+
+
+def directory_view(e: dict, r: dict) -> dict:
+    """One agent as the page shows it: our notes, its card's own words, and today's checks."""
+    return {"slug": e["slug"], "name": r.get("name") or e["slug"], "org": r.get("org") or "", "kind": e["kind"], "area": e["area"],
+            "can_buy": e["can_buy"], "shop": e.get("shop"), "card": e["card"], "site": directory.site_of(urlparse(e["card"]).hostname or ""),
+            "about": r.get("about") or "", "skills": [{"name": s["name"], "example": s["example"]} for s in (r.get("skills") or [])[:8]],
+            "version": r.get("version"), "state": r.get("state"), "why": r.get("why"), "checks": r.get("checks") or [], "ms": r.get("ms")}
+
+
+@app.get("/api/directory")
+async def our_directory():
+    """Our directory of business agents, each checked today. Free: no model."""
+    d = await directory_rows()
+    by = {r["slug"]: r for r in d["rows"]}
+    agents = [directory_view(e, by.get(e["slug"], {})) for e in directory.ENTRIES]
+    return {"at": d["at"], "agents": agents, "listed": sum(a["state"] == "listed" for a in agents), "total": len(agents)}
+
+
+@app.post("/api/directory/ask")
+async def ask_our_directory(request: Request, body: dict):
+    """Your agent searches our directory for a need, picks the best match (or the one you chose) and asks it. Free: no model."""
+    need = " ".join(str(body.get("need") or "").split())[:300]
+    if len(need) < 2:
+        raise HTTPException(status_code=400, detail="Tell your agent what you need.")
+    slug = body.get("slug") if isinstance(body.get("slug"), str) else None
+    d = await directory_rows()
+    by = {r["slug"]: r for r in d["rows"]}
+    found = directory.search(need, d["rows"])
+    listed = [e for e in directory.ENTRIES if by.get(e["slug"], {}).get("state") == "listed"]
+    out = {"need": need, "words": found["words"], "searched": len(listed), "total": len(directory.ENTRIES), "checked_at": d["at"],
+           "matches": [{**directory_view(directory.BY_SLUG[m["slug"]], by[m["slug"]]), "matched": m["matched"], "points": m["points"]}
+                       for m in found["ranked"][:5]],
+           "kinds": sorted({e["kind"] for e in listed})}
+    record(request, session_name(request) or "", "directory", area=need[:60])
+    if slug and slug in directory.BY_SLUG:
+        if by.get(slug, {}).get("state") != "listed":
+            return {**out, "ok": False, "why": f"that agent isn't listed today: {by.get(slug, {}).get('why') or 'not checked'}"}
+        pick = directory.BY_SLUG[slug]
+        chosen = "you"
+    elif found["ranked"]:
+        pick, chosen = directory.BY_SLUG[found["ranked"][0]["slug"]], "agent"
+    else:
+        return {**out, "ok": True, "pick": None}
+    r = by[pick["slug"]]
+    question, acted = directory.question_for(need)
+    async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (shopping agent)"}) as http:
+        reply = await directory.talk(http, r["endpoint"], r["version"], question)
+    site = directory.site_of(urlparse(pick["card"]).hostname or "")
+    return {**out, "ok": True, "chosen": chosen, "pick": directory_view(pick, r), "question": question, "acted": acted,
+            "reply": reply, "links": directory.links_on_site(reply.get("text") or "", site), "at": now_iso()}
 
 
 @app.get("/api/real-agents/hotel")

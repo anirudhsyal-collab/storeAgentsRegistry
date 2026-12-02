@@ -1,0 +1,77 @@
+// QA walk (free): my agent goes to our directory, searches it, picks a business agent and asks it, live. As the test login.
+const { open } = require('./lib.js');
+(async () => { for (const W of (process.env.WIDTHS || '1440,390').split(',').map(Number)) {
+  const q = await open(W), { p, log, ok, txt, has, vis, tap, clean, shot } = q;
+  const result = async () => { await p.waitForSelector('#flightPane .ticket, #flightPane .cameback, #flightPane .deal > .dflow .dstep.now:nth-child(2)', { timeout: 60000 }).catch(() => {});
+    await p.waitForFunction(() => !document.querySelector('#goDir')?.textContent.includes('in the directory…'), null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(1200); };
+  try {
+    // ---- get to my own agent's step 2, as every walk does: the guided run once, then setup
+    await q.signIn(); await tap('#welcomePane [data-play]', 'Play'); await p.waitForTimeout(800); await tap('#pPlay', 'Pause');
+    for (let i = 0; i < 8 && !/^07/.test(await txt('.st[aria-current="true"]')); i++) { await tap('#pNext', 'Next'); await p.waitForTimeout(600); }
+    await tap('[data-setup]', 'Create your agent'); await p.waitForTimeout(600);
+    for (let i = 0; i < 6; i++) { if (!(await has('#snext'))) break; await tap('#snext', 'next setup step'); } await tap('.nextup .btn', 'Where and what'); await p.waitForTimeout(1500);
+
+    // ---- 1. the directory as a choice, and the directory itself before any run
+    ok('What should it buy? offers our directory first', /our directory/i.test(await txt('.buy [data-cat]')), await txt('.buy [data-cat]'));
+    await tap('[data-cat="directory"]', 'Anything · our directory');
+    await p.waitForSelector('#flightPane .dlist .drow', { timeout: 60000 }).catch(() => {});
+    const rows = await p.$$eval('#flightPane .drow', (x) => x.length);
+    ok('the directory opens with every agent, each one tappable', rows >= 20, rows);
+    ok('the head says how many are listed and when they were checked', /\d+ business agents your agent can ask/.test(await txt('#flightPane .h2')) && /checked/i.test(await txt('#flightPane .eyebrow')), `${await txt('#flightPane .eyebrow')} | ${await txt('#flightPane .h2')}`);
+    ok('Send waits until I say what I need', await p.$eval('#goDir', (x) => x.disabled), 'enabled');
+    await clean('directory before a run'); await shot('dir-list');
+    await tap('#flightPane .drow[data-dir-agent="evas-designs"]', 'Evas Designs row');
+    ok('a row opens its checks in the drawer, every one passed', (await p.$$eval('#dBody .dchk .y', (x) => x.filter((e) => e.textContent === '✓').length)) >= 7 && !(await has('#dBody .dchk .n')), await txt('#dBody'));
+    ok('the drawer shows the agent\'s own description whole', /before any commitment\.?$/.test((await txt('#dBody .lede')).trim()), (await txt('#dBody .lede')).slice(-80));
+    if (W < 900) ok('on a phone the open drawer is not covered by the Send bar', !(await vis('#goDir')), 'Send bar visible over the drawer');
+    await shot('dir-drawer'); await tap('#drawer [data-close]', 'Close the drawer');
+
+    // ---- 2. an example need: search, pick, ask, every word shown
+    await tap('[data-dir-ex="A 3BHK interior in Gurgaon"]', 'example: 3BHK interior');
+    ok('the example fills my need and the read-back names it', /3BHK interior in Gurgaon/.test(await txt('#dirRead')) && !(await p.$eval('#goDir', (x) => x.disabled)), await txt('#dirRead'));
+    await tap('#goDir', 'Send my agent to the directory');
+    ok('while it works, the steps show where it is and the directory is swept', /Opens our directory/.test(await txt('#flightPane .dflow')) && await has('#flightPane .dlist.scanning'), await txt('#flightPane .dflow'));
+    await result();
+    ok('it picks Evas Designs and says why', /Picks Evas Designs/.test(await txt('#flightPane .dflow')) && /gurgaon/.test(await txt('#flightPane .dflow')), await txt('#flightPane .dflow'));
+    ok('Evas Designs answered, in its own words, with its figures', /answered/.test(await txt('#flightPane .ticket .band')) && /lakh|sq ft/i.test(await txt('#flightPane .dreply')), (await txt('#flightPane .dreply')).slice(0, 160));
+    ok('every message is there to open', (await p.$$eval('#flightPane .htalk details', (x) => x.length)) === 2, '');
+    ok('the next step sits under the answer, one primary', (await p.$$eval('#flightPane .nextup .btn.primary', (x) => x.length)) === 1, await txt('#flightPane .nextup'));
+    ok('the search step shows the matches, the picked one marked', await has('#flightPane .dmatches .drow.pick[data-dir-agent="evas-designs"]'), await txt('#flightPane .dmatches'));
+    ok('the full directory below shows the matches lit and the others dimmed', await has('#flightPane .dlist.searched .drow.pick'), '');
+    const prim = await p.evaluate(() => [...document.querySelectorAll('.side .btn.primary, .pane.on .btn.primary')].filter((b) => b.offsetParent && !b.disabled).map((b) => b.innerText));
+    ok('after the answer there is one primary: the next step under it', prim.length === 1 && /Ask it/.test(prim[0]), prim.join(' / '));
+    ok('Send becomes Ask the directory again', /Ask the directory again/.test(await txt('#goDir')), await txt('#goDir'));
+    if (W < 900) ok('on a phone, sending takes me to the answer', await p.$eval('#flightPane .dflow', (x) => { const r = x.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), '');
+    await clean('directory answer'); await shot('dir-answer');
+
+    // ---- 3. Back/reload keep my answer
+    await p.reload(); await p.waitForSelector('#flightPane .ticket', { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(1500);
+    ok('reload keeps my need and the answer', /Evas Designs/.test(await txt('#flightPane .ticket')) && (await p.$eval('#dirQ', (x) => x.value)) === 'A 3BHK interior in Gurgaon', await txt('#flightPane .ticket'));
+
+    // ---- 4. a follow-up to the same agent, from its own examples
+    const nextQ = await p.$eval('#flightPane .nextup .btn.primary', (x) => x.textContent).catch(() => '');
+    await tap('#flightPane .nextup .btn.primary', 'Ask it: …'); await result();
+    ok('the follow-up goes to Evas Designs, the one I picked', /Goes to Evas Designs/.test(await txt('#flightPane .dflow')) && /answered/.test(await txt('#flightPane .ticket .band')), `${nextQ} | ${await txt('#flightPane .dflow')}`);
+
+    // ---- 5. nothing fits: my agent comes back with what the directory holds
+    await p.fill('#dirQ', 'xyzzy quux'); await p.keyboard.press('Enter'); await result();
+    ok('nothing fits: it comes back with why and what the directory holds', /came back to you/i.test(await txt('#flightPane .cameback')) && (await p.$$eval('#flightPane .cameback [data-dir-ex]', (x) => x.length)) >= 10, (await txt('#flightPane .cameback')).slice(0, 200));
+    await shot('dir-cameback');
+    await tap('#flightPane .cameback [data-dir-ex="Parcel tracking"]', 'Parcel tracking'); await result();
+    ok('one tap on what it holds asks again and finds it', /lastscanned/.test(await txt('#flightPane .ticket')), await txt('#flightPane .dflow'));
+
+    // ---- 6. an action is asked, never done
+    await p.fill('#dirQ', 'Book a plumber in Virginia'); await tap('#goDir', 'send'); await result();
+    ok('asking to book is sent as a question, and says so', /asked, not acted/.test(await txt('#flightPane .htalk')) && !/Book a plumber/.test(await txt('#flightPane .htalk .bub:not(.them)')), (await txt('#flightPane .htalk')).slice(0, 200));
+
+    // ---- 7. an agent the app already shops with hands over to its category
+    await p.fill('#dirQ', 'a hotel with a pool in Spain'); await tap('#goDir', 'send'); await result();
+    ok('a hotel need picks iQuota', /iQuota/.test(await txt('#flightPane .ticket')), await txt('#flightPane .dflow'));
+    await tap('#flightPane [data-dir-shop]', 'Shop with iQuota Hotels'); await p.waitForTimeout(900);
+    ok('Shop with it opens Hotels with its form', await has('#goShop') && /Hotels/.test(await txt('#side h1')), await txt('#side h1'));
+    await tap('[data-cat="directory"]', 'back to the directory'); await p.waitForTimeout(900);
+    ok('coming back to the directory keeps my last answer', /iQuota/.test(await txt('#flightPane .ticket')), await txt('#flightPane .eyebrow'));
+    await clean('directory after hand-over');
+  } catch (e) { q.R.fail.push('crash: ' + String(e).slice(0, 300)); log('CRASH', e); }
+  await q.done();
+} })();

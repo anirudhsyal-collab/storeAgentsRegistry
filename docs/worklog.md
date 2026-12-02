@@ -481,3 +481,14 @@
 5. Proven by walking: the walks now live in `qa/` with a guide; a hotel price over budget reads "EUR 2,100, over your 400".
 6. Local proof from `qa/`: `walk_ux.js` 30 and 31 of 31 at 1440 and 390; `walk_deal.js` 14 of 14 at both. 146 tests pass.
 7. Production proof on 8643fcc as the test login, from `qa/`: `walk_ux.js` 30 and 31; `walk_journey.js` 220 and 219; `walk_deal.js` 14 and 14; `walk_search.js` 83 of 83 (kept answers: median under 1 s). 0 failed, no page errors, no failed requests. No screen has two primary buttons any more.
+
+## 2026-12-02 — Our directory: your agent searches it, picks one, asks it
+
+1. `directory.py`: 22 business agents (14 new: Evas Designs, MoveHome, Plumber/Electrician/Heat Pump Pros, Arborists, FrameAnyPhoto, Outfame, Synergy Studio, lastscanned, Worklittle, Lin Says, Money You're Owed, Podz; plus our 8 shops).
+2. Entry checks per agent: secure, a real web name (no bare IPs, nip.io), card at /.well-known, a readable card, a secure talk address on its own site, no login.
+3. A changed card pauses the agent until re-approved: fingerprints live in `directory_approved.json`, set by `scripts/directory_approve.py --write`.
+4. Protocol version is read from each card (0.3 or 1.0); a refused version is retried once in the other.
+5. Search is words matched in code, no model: same need, same order. Action verbs (book, order, pay…) are sent as questions.
+6. `/api/directory` (checked once a day, kept in the store) and `/api/directory/ask`; both behind sign-in.
+7. Screen: "Anything · our directory" in step 02. Steps shown in order: opens the directory, searches (matches lit, pick marked), picks with why, asks; every word and raw message; next step under the answer; comes back with what the directory holds when nothing fits; hands over to a shop's own category.
+8. Proof: 157 tests pass (11 new, planted bad cards included); `qa/walk_directory.js` 33 of 33 at 1440 and 35 of 35 at 390; walk_ux and walk_journey still pass at both widths.
