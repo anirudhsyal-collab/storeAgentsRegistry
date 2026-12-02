@@ -518,3 +518,4 @@
 6. Adversarial runs on 5 sites caught a listing of another company (Rezo.AI for iquota.io) shown as theirs; a listing now counts only when it points to the site or carries the brand name.
 7. A refused fake Googlebot is the host doing its job, so it no longer counts against the business; each result is kept a day, 30 fresh reads per login a day (each reads one paid Google listing).
 8. Proof: 166 tests pass (8 new); walk_directory 59/59 at 1440, 61/61 at 390; walk_ux 30, 31; walk_journey 225, 224; 0 errors.
+9. Security review follow-up: the 30-a-day cap could be passed by requests arriving together. Slots are now claimed atomically (one database row each) before any outside read; a 12-at-once test gets exactly 5 of 5.

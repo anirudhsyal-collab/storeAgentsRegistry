@@ -72,3 +72,13 @@ def test_routes_need_a_login_a_website_and_a_checked_agent(monkeypatch, tmp_path
     assert asyncio.run(go("/api/findme/ask", {"site": "evasdesigns.in"})) == 409   # never read, so never asked
     main.store.put("findme:x.in", {"t": 9e12, "v": {"agent": {"ok": False, "endpoint": "https://x.in/a2a"}}})
     assert asyncio.run(go("/api/findme/ask", {"site": "x.in"})) == 409            # failed a check: never asked
+
+
+def test_the_daily_cap_holds_when_requests_arrive_together(monkeypatch, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    import main
+    from store import RegistryStore
+    monkeypatch.setattr(main, "store", RegistryStore(str(tmp_path / "t.db")))
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(lambda _: main.take_slot("findme:tester:2026-12-03", 5), range(12)))
+    assert got.count(True) == 5

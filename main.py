@@ -1110,6 +1110,11 @@ FINDME_TTL = 24 * 3600
 FINDME_DAILY = 30   # fresh reads per login per day: each one reads a Google listing, which is paid
 
 
+def take_slot(name: str, cap: int) -> bool:
+    """Claim one of `cap` slots atomically: each slot is a row the database inserts once, so two requests at once can't share one."""
+    return any(store.try_lock(f"{name}:{i}", 10 ** 9) for i in range(cap))
+
+
 async def registry_by_site() -> dict:
     """The public A2A registry's agents by site, read at most once a day."""
     kept = store.get("a2areg:day")
@@ -1138,11 +1143,8 @@ async def find_this_business(request: Request, body: dict):
     kept = store.get(key)
     if kept and not body.get("fresh") and time.time() - kept.get("t", 0) < FINDME_TTL:
         return {**kept["v"], "kept": True}
-    day = f"findme:count:{who}:{time.strftime('%Y-%m-%d')}"
-    n = int((store.get(day) or {}).get("n", 0))
-    if n >= FINDME_DAILY:
+    if not take_slot(f"findme:{person_key(who)}:{time.strftime('%Y-%m-%d')}", FINDME_DAILY):   # claimed before any outside read
         raise HTTPException(status_code=429, detail=f"You've checked {FINDME_DAILY} businesses today. Checks open again tomorrow.")
-    store.put(day, {"n": n + 1})
     async with httpx.AsyncClient() as http:
         web = await findme.read_website(http, site)
         agent = await findme.read_agent(http, site)
