@@ -588,3 +588,4 @@
 1. Opening examples now run: 3BHK in Gurgaon, the dated Valencia room, Book a table in London, parcel, plumber, deposit; the Van Gogh print dropped to keep six.
 2. walk_directory checks the order and taps the London table: Surfing Dog, asked for places that take bookings, each with its booking link.
 3. Proof: local walk_directory 69/69 at 1440, 71/71 at 390.
+4. Production after e7c3c7b [deploy]: walk_directory 68/68 at 1440, 70/70 at 390; walk_booking 25/25 at both; 0 page errors.
