@@ -610,3 +610,5 @@
 6. Live run 1 (USD wallet, Cyber Hub, Gurugram): booked California Burrito, INR 660 paid as USD 7 at 1 INR = USD 0.0108 (ECB, 2 Dec).
 7. Live run 2 (same, rule on): booked nothing; came back with "Allow paying in INR" and "Hold SI coins"; each place cited the rule.
 8. Proof: 180 tests; walk_journey 226/225; walk_wallet 23/23 at 1440 and 390; walk_ux 31/32; walk_directory 69/71; walk_booking 42/42 (one empty IndiaInsurances answer at 390, the repeat passed). Spend recorded today: $0.11 for both live runs.
+9. Production after d54b0d6 showed two gaps: the wallet starts in INR for a login in India (walk assumed SI), and the guided run, saved before wallets, borrowed the viewer's INR wallet.
+10. Fix: a run saved before wallets shows SI coins, the wallet it paid from; the walk handles a wallet that starts in INR.

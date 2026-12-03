@@ -649,7 +649,7 @@
     const r = usdTo(held) / (usdTo(CUR) || RATE || 1);
     return { chip: `converted ${CUR} to ${held}`, tone: "warn", line: `The place takes ${CUR}; your wallet holds ${held}. Your agent converted ${money(local)} to <b>${wIn(paid)}</b> at 1 ${CUR} = ${held === "INR" ? "₹" : held + " "}${rateNum(r)} (${esc(srcOf(held, CUR))}).` }; };
   const limTxt = () => HELD === CUR ? money(P.auto_approve) : `${wIn(P.limit_coins ?? coinsFor(P.auto_approve))} (${money(P.auto_approve)})`;   // the limit in the wallet's currency, the place's beside it
-  const HELD = P.wallet_currency || ME.cur;   // the wallet this run paid from (a run before wallets: today's wallet)
+  const HELD = P.wallet_currency || "SI";   // the wallet this run paid from: a run from before wallets paid in SI coins, whatever the viewer holds today
   const wIn = (n) => walletIn(n, HELD);   // n in SI coins, in the run's wallet
   const CUR_RULE = (P.breakers || []).includes("another currency") && HELD !== "SI" && HELD !== CUR;
   const ruleName = (x) => x === "another currency" ? "paying in another currency" : x, upper1 = (x) => x[0].toUpperCase() + x.slice(1);

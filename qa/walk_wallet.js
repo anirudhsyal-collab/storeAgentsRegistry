@@ -20,6 +20,7 @@ const { open } = require('./lib.js');
 
     // ---- 2. rupees: every amount follows, the switch says what it did, Undo puts it back
     log('EXPECT: holding INR shows the wallet and the limit in rupees, with USD and SI coins beside them; one line says what changed, with Undo');
+    if ((await p.$eval('[data-wallet-cur="INR"]', (x) => x.getAttribute('aria-pressed'))) === 'true') { log('  the wallet starts in INR: this login is in India'); await tap('[data-wallet-cur="SI"]', 'Wallet holds SI coins first'); }
     await tap('[data-wallet-cur="INR"]', 'Wallet holds INR');
     const big = await txt('.money .box .big'), lim = await txt('#limN');
     ok('the wallet shows in rupees, with dollars and coins beside it', /^₹[\d,]+$/.test(big) && /[\d,]+ SI coins · USD [\d,]+/.test(await txt('.money .box .quiet')), `${big} | ${await txt('.money .box .quiet')}`);
