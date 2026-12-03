@@ -612,3 +612,6 @@
 8. Proof: 180 tests; walk_journey 226/225; walk_wallet 23/23 at 1440 and 390; walk_ux 31/32; walk_directory 69/71; walk_booking 42/42 (one empty IndiaInsurances answer at 390, the repeat passed). Spend recorded today: $0.11 for both live runs.
 9. Production after d54b0d6 showed two gaps: the wallet starts in INR for a login in India (walk assumed SI), and the guided run, saved before wallets, borrowed the viewer's INR wallet.
 10. Fix: a run saved before wallets shows SI coins, the wallet it paid from; the walk handles a wallet that starts in INR.
+11. Production after 16bf347 (login in India, wallet starts in INR): walk_wallet 23/23 at 1440 and 390; walk_journey 221/220; walk_ux 31/32; walk_directory 68/70; walk_booking 41/42 then Vedar re-asked 6/6 (one ERR_NETWORK_CHANGED on this Mac).
+12. walk_journey and walk_ux now expect the wallet's currency beside USD in budgets, not SI coins only.
+13. Not covered: Vedar answers in Russian to an English question; we pass no reply language yet.

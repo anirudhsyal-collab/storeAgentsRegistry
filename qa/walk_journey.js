@@ -91,7 +91,7 @@ const { open } = require('./lib.js');
       ok('a drawn box names itself from where it is', drawn.name !== tapped.name && Math.abs(drawn.lat - 1.3) < .2, JSON.stringify(drawn)); }
     for (const pl2 of ['day|Saturday', 'time|9 pm', 'party|4']) { await tap(`[data-plan="${pl2}"]`, pl2); ok(`${pl2} is pressed`, (await p.$eval(`[data-plan="${pl2}"]`, (x) => x.getAttribute('aria-pressed'))) === 'true', ''); }
     ok('the readback repeats my picks', /party of 4|for four/i.test(await txt('.readback')) && /Saturday/.test(await txt('.readback')) && /9 pm/.test(await txt('.readback')), (await txt('.readback')).slice(0, 170));
-    ok('the budget shows coins and dollars together', /SI COINS ≈ USD \d+/i.test(await txt('#budgetL')), await txt('#budgetL'));
+    ok('the budget shows the wallet\'s currency and dollars together', /(\d+ SI COINS|₹[\d,]+) ≈ USD \d+/i.test(await txt('#budgetL')), await txt('#budgetL'));
     await pick('sector 66 gurgaon'); await clean('where and what'); await shot('where');
     // ---- 6. every real-agent category: who it is, its controls, a live answer, its voice, back to the form
     const cats = { hotels: ['iQuota', '[data-shop-set="destination|Zahara de los Atunes"]'], stays: ['Visit Keswick', '[data-shop-set="vibe|dog-friendly"]'], food: ['TripDeDee', '[data-shop-set="dish|tom yum"]'],

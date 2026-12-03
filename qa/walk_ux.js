@@ -41,7 +41,7 @@ const { open } = require('./lib.js');
     await tap('[data-cat="flights"]', 'flights'); await p.waitForTimeout(1800);
     ok('flights: no Draw a box, and a world map until cities are picked', !(await p.locator('#drawBtn').isVisible()) && (await p.evaluate(() => document.querySelector('#mapnote').textContent)).includes('Pick where you fly'), await txt('#mapnote'));
     ok('flights: Send is on screen (dimmed until two cities)', await inView('#goFly'), '');
-    ok('flights: the budget shows coins and dollars', /SI COINS ≈ USD/i.test(await txt('#flyBudgetL')), await txt('#flyBudgetL'));
+    ok('flights: the budget shows the wallet\'s currency and dollars', /(\d+ SI COINS|₹[\d,]+) ≈ USD/i.test(await txt('#flyBudgetL')), await txt('#flyBudgetL'));
     await shot('ux-flights'); await clean('flights');
     await p.type('[data-fly="from"]', 'Delhi', { delay: 25 }); await p.waitForSelector('[data-sugg-for="from"]:not([hidden]) button', { timeout: 20000 }).catch(() => {});
     ok('flights: a city search answers through our server', await has('[data-sugg-for="from"] button'), await txt('[data-sugg-for="from"]'));
