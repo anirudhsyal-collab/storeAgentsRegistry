@@ -570,3 +570,4 @@
 5. scripts/copy_from_production.py seeds data/local.db read-only (194 kept reads, 30 businesses, 15 runs); scripts/copy_to_neon.py says production on purpose.
 6. /health names the store ("local file" or "production database").
 7. Proof: 174 tests pass (3 new); local walk 67/67 at 1440, 69/69 at 390; a laptop write landed locally while production's fingerprint stayed 194 rows, 4123c6c0.
+8. Production after 61b9d6d [deploy]: /health says production database, 30 businesses; walk 66/66 at 1440, 68/68 at 390, 0 errors.
