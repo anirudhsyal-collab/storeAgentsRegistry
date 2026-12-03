@@ -535,3 +535,12 @@
 3. Removed the field's label (it repeated the headline) and shortened the placeholder to "A need, or a website" (it was cut off).
 4. Walks updated for the new opening; the walk helper now opens a fold before tapping inside it, as a person would (never when the tap is the fold's own header).
 5. Proof: 167 tests pass; walk_directory 65/65 at 1440, 67/67 at 390; walk_ux 31, 32; walk_journey 226, 225; 0 errors.
+
+## 2026-12-03 — Deployed, and a listing bug found on production
+
+1. Deployed on his word ("if u are confident of the CX - deploy"): `8f1ffed [deploy]`, same tree as walked `da812b0`.
+2. Production read from Vercel's network differs: Lenskart lets all six visitors in from Vercel, and turned all six away from this Mac.
+3. Bug found there: the listing search used the page title "Lenskart.com®", found nothing, and told a chain with hundreds of stores to claim a listing.
+4. Fix: marks (® ™ ©) dropped, then the brand word tried if the title finds nothing; at most two paid searches. Lenskart, Evas and Haldiram's all find their listing again.
+5. Lenskart walk checks now follow what the read found, so they hold on either network.
+6. Proof: 169 tests pass (2 new); walk_directory 65/65 at 1440, 67/67 at 390 locally.

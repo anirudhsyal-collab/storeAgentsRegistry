@@ -82,3 +82,21 @@ def test_the_daily_cap_holds_when_requests_arrive_together(monkeypatch, tmp_path
     with ThreadPoolExecutor(8) as pool:
         got = list(pool.map(lambda _: main.take_slot("findme:tester:2026-12-03", 5), range(12)))
     assert got.count(True) == 5
+
+
+def test_the_listing_search_drops_marks_and_taglines_then_tries_the_brand():
+    assert f.queries_for("Lenskart.com®", "lenskart.com") == ["lenskart.com", "lenskart"]
+    assert f.queries_for("Interior Designer & Architect in Delhi | Evas Designs", "evasdesigns.in") == ["interior designer & architect in delhi | evas designs", "evasdesigns"]
+    assert f.queries_for("", "bikanervala.com") == ["bikanervala"]
+
+
+def test_a_missing_title_match_falls_back_to_the_brand(monkeypatch):
+    import asyncio
+    asked = []
+
+    async def fake(http, q, site=""):
+        asked.append(q)
+        return {"state": "found", "name": "Lenskart.com at Bhajanpura", "website": "", "match": "likely"} if q == "lenskart" else {"state": "missing", "query": q}
+    monkeypatch.setattr(f, "read_listing", fake)
+    got = asyncio.run(f.find_listing(None, "Lenskart.com®", "lenskart.com"))
+    assert asked == ["lenskart.com", "lenskart"] and got["state"] == "found"

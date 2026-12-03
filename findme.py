@@ -183,6 +183,24 @@ async def read_listing(http: httpx.AsyncClient, query: str, site: str = "") -> d
     return {"state": "found", "query": query, "match": is_theirs(best, site), **best}
 
 
+def queries_for(title: str, site: str) -> list:
+    """What to search Google's listings for: the whole page title (it often ends with the brand) without marks, then the brand word."""
+    t = " ".join(re.sub(r"[®™©]", "", title or "").split())
+    out = [x for x in (t, brand_of(site)) if x and len(x) > 2]
+    return list(dict.fromkeys(x.lower() for x in out))[:2]
+
+
+async def find_listing(http: httpx.AsyncClient, title: str, site: str) -> dict:
+    """Tries the title, then the brand word; stops at the first listing that is theirs. At most two paid searches."""
+    last = {"state": "missing", "query": site}
+    for q in queries_for(title, site):
+        got = await read_listing(http, q, site)
+        if got["state"] in ("found", "unread"):
+            return got
+        last = got if got["state"] == "unsure" or last["state"] == "missing" else last
+    return last
+
+
 def _row(p: dict) -> dict:
     return {"name": (p.get("displayName") or {}).get("text", ""), "address": p.get("formattedAddress", ""),
             "website": p.get("websiteUri") or "", "maps": p.get("googleMapsUri") or "", "rating": p.get("rating"),

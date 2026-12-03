@@ -1148,7 +1148,7 @@ async def find_this_business(request: Request, body: dict):
     async with httpx.AsyncClient() as http:
         web = await findme.read_website(http, site)
         agent = await findme.read_agent(http, site)
-        listing = await findme.read_listing(http, web["facts"]["title"] or findme.brand_of(site), site)
+        listing = await findme.find_listing(http, web["facts"]["title"], site)
     reg = await registry_by_site()
     ours = next((e["slug"] for e in directory.ENTRIES if directory.site_of(urlparse(e["card"]).hostname or "") == site), None)
     out = {"site": site, "at": now_iso(), "listing": listing, "web": web, "agent": agent, "doors": findme.doors(listing, web, agent, reg, site),

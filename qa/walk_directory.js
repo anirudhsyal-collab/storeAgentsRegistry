@@ -119,9 +119,12 @@ const { open } = require('./lib.js');
 
     // ---- 9. a business whose host turns agents away, and one whose listing isn't its own
     await p.fill('#dirQ', 'lenskart.com'); await tap('#goDir', 'See how agents find lenskart.com'); await doors();
-    ok('a host that turns shopper agents away closes the website door, and the fix says what to allow', /Its website\s*closed/.test(await txt('#flightPane .dstep:nth-child(2) .tt')) && /ChatGPT-User/.test(await txt('#flightPane .nextup')), `${await txt('#flightPane .dstep:nth-child(2) .tt')} | ${await txt('#flightPane .nextup')}`);
+    const lkShut = (await p.$$eval('#flightPane .dstep:nth-child(2) .drow', (x) => x.slice(0, 4).filter((e) => /turned away/.test(e.innerText)).length)) === 4;   // depends on the network we read from
+    ok(lkShut ? 'a host that turns shopper agents away closes the website door, and the fix says what to allow' : 'a host that lets shopper agents in leaves the website door open or partly open, with no allow-list fix',
+      lkShut ? /Its website\s*closed/.test(await txt('#flightPane .dstep:nth-child(2) .tt')) && /ChatGPT-User/.test(await txt('#flightPane .nextup')) : !/Its website\s*closed/.test(await txt('#flightPane .dstep:nth-child(2) .tt')) && !/ChatGPT-User/.test(await txt('#flightPane .nextup')), `${await txt('#flightPane .dstep:nth-child(2) .tt')} | ${await txt('#flightPane .nextup')}`);
     ok('fixes come in order, closed doors first, and nothing is offered to ask', (await p.$$eval('#flightPane .nextup .dchk', (x) => x.length)) >= 2 && !(await has('[data-biz-ask]')), await txt('#flightPane .nextup'));
-    ok('when every visitor is turned away it says the pages could not be read, never that they lack facts', /couldn't be read/.test(await txt('#flightPane .dstep:nth-child(2)')) && !/no business facts|no llms\.txt/.test(await txt('#flightPane .dstep:nth-child(2)')), await txt('#flightPane .dstep:nth-child(2) .chips'));
+    const allShut = (await p.$$eval('#flightPane .dstep:nth-child(2) .drow', (x) => x.filter((e) => !/let in/.test(e.innerText)).length)) === 6;
+    if (allShut) ok('when every visitor is turned away it says the pages could not be read, never that they lack facts', /couldn't be read/.test(await txt('#flightPane .dstep:nth-child(2)')) && !/no business facts|no llms\.txt/.test(await txt('#flightPane .dstep:nth-child(2)')), await txt('#flightPane .dstep:nth-child(2) .chips'));
     const cprim = await p.evaluate(() => [...document.querySelectorAll('.side .btn.primary, .pane.on .btn.primary')].filter((b) => b.offsetParent && !b.disabled).map((b) => b.innerText));
     ok('with no agent to ask, the one primary is copying the fixes', cprim.length === 1 && /Copy the \d+ fix/.test(cprim[0]), cprim.join(' / '));
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
