@@ -378,3 +378,32 @@ async def test_the_old_screen_is_gone(app_env, monkeypatch):
         assert (await c.get("/classic")).status_code == 404
         assert (await c.get("/app.js")).status_code == 404
         assert (await c.get("/")).status_code == 200
+
+
+async def test_your_agent_follows_you_to_any_device_and_the_newer_copy_wins(app_env, monkeypatch):
+    agent = {"me": {"persona": "Founder", "cur": "USD", "limit": 60, "breakers": ["another currency"]}, "plan": {"cat": "dinner"}, "sstep": 5, "t": 2000}
+    async with client() as c:
+        assert (await c.post("/api/agent", json=agent)).status_code == 401                    # signed out: nothing kept
+        c.cookies.set("a2a_session", main.make_cookie("Asha", email="asha@gmail.com"))
+        assert (await c.get("/api/me")).json()["agent"] is None                               # nothing kept yet
+        assert (await c.post("/api/agent", json=agent)).json() == {"kept": True, "t": 2000}
+    async with client() as phone:                                                             # another device, same login
+        phone.cookies.set("a2a_session", main.make_cookie("Asha", email="asha@gmail.com"))
+        got = (await phone.get("/api/me")).json()["agent"]
+        assert got["me"]["cur"] == "USD" and got["me"]["limit"] == 60 and got["sstep"] == 5
+        older = {**agent, "me": {**agent["me"], "cur": "INR"}, "t": 1000}
+        assert (await phone.post("/api/agent", json=older)).json() == {"kept": False, "t": 2000}  # an older copy never overwrites
+        assert (await phone.get("/api/me")).json()["agent"]["me"]["cur"] == "USD"
+        assert (await phone.post("/api/agent", json={"me": "x", "plan": {}, "t": 3})).status_code == 400
+        assert (await phone.post("/api/agent", json={**agent, "t": 9000, "plan": {"x": "y" * 40000}})).status_code == 413
+    async with client() as other:                                                             # someone else never sees it
+        other.cookies.set("a2a_session", main.make_cookie("Ravi", email="ravi@gmail.com"))
+        assert (await other.get("/api/me")).json()["agent"] is None
+
+
+async def test_the_tester_link_starts_with_no_kept_agent(app_env, monkeypatch):
+    monkeypatch.setenv("TEST_KEY", "k" * 30)
+    app_env.store.put(main.passport_key(main.TESTER), {"me": {"cur": "USD"}, "plan": {}, "sstep": 5, "t": 1})
+    async with client() as c:
+        assert (await c.get("/test", params={"key": "k" * 30})).status_code == 303
+        assert app_env.store.get(main.passport_key(main.TESTER)) is None

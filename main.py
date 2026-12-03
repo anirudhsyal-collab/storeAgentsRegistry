@@ -703,6 +703,38 @@ def walk_key(name: str) -> str:
     return "walked:" + " ".join(name.lower().split())[:60]
 
 
+AGENT_MAX = 32_000   # one person's agent settings, as JSON: a few KB in practice
+
+
+def passport_key(name: str, mail: str = "") -> Optional[str]:
+    """Each login's own agent (passport, wallet, rules, last plan), keyed like its runs; no login, nothing kept."""
+    name = " ".join((name or "").lower().split())[:60]
+    return f"agent:email:{mail.lower()}" if mail else f"agent:name:{name}" if name else None
+
+
+def own_passport_key(request: Request) -> Optional[str]:
+    return passport_key(session_name(request) or "", session_email(request))
+
+
+@app.post("/api/agent")
+async def save_agent(request: Request, body: dict):
+    """Keep this login's agent so it follows them to any device. The newer copy wins; an older one is never written over it."""
+    key = own_passport_key(request)
+    if not key:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    me_, plan, step, t = body.get("me"), body.get("plan"), body.get("sstep"), body.get("t")
+    if not isinstance(me_, dict) or not isinstance(plan, dict) or not isinstance(t, (int, float)):
+        raise HTTPException(status_code=400, detail="That isn't an agent's settings.")
+    kept = {"me": me_, "plan": plan, "sstep": max(0, min(5, int(step or 0))), "t": float(t)}
+    if len(json.dumps(kept, ensure_ascii=False)) > AGENT_MAX:
+        raise HTTPException(status_code=413, detail="Those settings are too large to keep.")
+    now = store.get(key) or {}
+    if float(now.get("t") or 0) > kept["t"]:
+        return {"kept": False, "t": now.get("t")}   # another device saved a newer one: that stays
+    store.put(key, {**kept, "at": now_iso()})
+    return {"kept": True, "t": kept["t"]}
+
+
 @app.get("/api/me")
 async def me(request: Request):
     name = session_name(request)
@@ -712,7 +744,8 @@ async def me(request: Request):
     country = (request.headers.get("x-vercel-ip-country") or "").upper()[:2]
     return {"name": name, "gate": bool(os.getenv("DEMO_PASSCODE")), "walked": bool(name and store.get(walk_key(name))),
             "team": team_member(request), "log": log_viewer(request),
-            "country": country, "currency": journey.COUNTRY_CUR.get(country)}   # the wallet's first currency, from where the person is
+            "country": country, "currency": journey.COUNTRY_CUR.get(country),   # the wallet's first currency, from where the person is
+            "agent": store.get(own_passport_key(request)) if own_passport_key(request) else None}   # their agent, on any device
 
 
 @app.get("/api/fx")
@@ -761,6 +794,7 @@ async def tester_entry(request: Request, key: str = ""):
     if len(want) < 24 or not hmac.compare_digest(key, want):
         raise HTTPException(status_code=404)
     store.delete(walk_key(TESTER))
+    store.delete(passport_key(TESTER))   # and its kept agent: a first visit every time, on every device
     res = RedirectResponse("/?fresh=1", status_code=303)
     res.headers["Cache-Control"] = "no-store"
     res.set_cookie("a2a_session", make_cookie(TESTER, tester=True), max_age=7 * 86400, httponly=True, samesite="lax",

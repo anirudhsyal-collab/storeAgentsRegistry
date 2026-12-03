@@ -625,3 +625,12 @@
 5. Proof: 181 tests; Vedar asked as a Russian reader answered in English, was asked again, and answered in Russian; walk_booking 44/44 at 1440 and 390 (Vedar 8/8); walk_directory 69/71.
 6. Production after 51113d1 (agent cards cleared): walk_booking 44/44 at 1440 and 390; walk_directory 68/70; 0 page errors.
 7. Architecture document written: https://claude.ai/artifact/MQSCppw7aDPXrGJZRki6NY
+
+## 2026-12-03 — Your agent follows you to any device
+
+1. Each login's agent (persona, loves, wallet, limit, rules, last plan) is kept under agent:email:{email} or agent:name:{name}.
+2. The page saves it through POST /api/agent 600 ms after the last change; /api/me returns it.
+3. On load the page uses whichever copy is newer, this device's or the login's; an older copy never overwrites a newer one.
+4. The tester link clears the kept agent too, so every tester visit is still a first visit.
+5. Fixed before shipping: my new agent_key() shadowed the hosted agents' key check; renamed passport_key, caught by test_gate_requires_sign_in.
+6. Proof: 183 tests (2 new); walk_devices 5/5 (laptop sets USD, USD 60, the rule; a phone opens with them; the phone's INR reaches the laptop); walk_journey 226/225, walk_wallet 23/23, walk_ux 31/32.

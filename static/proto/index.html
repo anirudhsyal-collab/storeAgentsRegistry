@@ -628,8 +628,13 @@
   const saved = { persona: P.persona, loves: JSON.parse(JSON.stringify(P.loves)),
     style: { price: sty("price"), pace: sty("pace"), talk: sty("talk"), new: sty("new") },   // the run's own settings, read as the deal step reads them
     objective: P.objective, limit: P.limit_coins ?? coins(P.auto_approve), contact: P.contact };
-  if (new URLSearchParams(location.search).has("fresh")) { try { localStorage.removeItem("am.me"); } catch {} history.replaceState(null, "", location.pathname + location.hash); }  // the tester link: a first visit every time
-  const kept = (() => { try { return JSON.parse(localStorage.getItem("am.me") || "null"); } catch { return null; } })();
+  const FRESH = new URLSearchParams(location.search).has("fresh");
+  if (FRESH) { try { localStorage.removeItem("am.me"); } catch {} history.replaceState(null, "", location.pathname + location.hash); }  // the tester link: a first visit every time
+  // your agent: this device's copy or the one kept with your login, whichever is newer, so it follows you to any device
+  const kept = (() => { let here = null; try { here = JSON.parse(localStorage.getItem("am.me") || "null"); } catch {}
+    const there = FRESH ? null : me.agent;
+    if (there && (!here || (+there.t || 0) > (+here.t || 0))) { try { localStorage.setItem("am.me", JSON.stringify(there)); } catch {} return there; }
+    return here; })();
   const ME = { ...JSON.parse(JSON.stringify(saved)), wallet: 500, ...(kept?.me || {}) };
   if (ME.persona === "Founder & CEO") ME.persona = "Founder"; if (P.persona === "Founder & CEO") P.persona = "Founder";  // older saved runs
   if (!Array.isArray(ME.breakers)) ME.breakers = [...(P.breakers || ["cash only", "full prepayment"])];
@@ -668,7 +673,11 @@
   if (PLAN.shop.hotels.checkin < new Date(Date.now() + 864e5).toISOString().slice(0, 10)) PLAN.shop.hotels.checkin = day60;
   PLAN.dir = { need: "", ...(PLAN.dir || {}) };
   PLAN.fly = { from: null, to: null, day: "Friday", travellers: 1, budget: 600, limit: 800, breakers: ["non-refundable", "overnight layover"], ...(PLAN.fly || {}) };
-  const keep = () => { try { localStorage.setItem("am.me", JSON.stringify({ me: ME, plan: PLAN, sstep })); } catch {} };
+  let keepT = null;
+  const keep = () => { const v = { me: ME, plan: PLAN, sstep, t: Date.now() };
+    try { localStorage.setItem("am.me", JSON.stringify(v)); } catch {}
+    if (!me.name) return;   // kept with the login too, a moment after the last change
+    clearTimeout(keepT); keepT = setTimeout(() => fetch("/api/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(v), keepalive: true }).catch(() => {}), 600); };
   const keptStep = () => { try { return Math.max(0, Math.min(5, +(JSON.parse(localStorage.getItem("am.me") || "{}").sstep) || 0)); } catch { return 0; } };
   let mine = false;  // true once the person starts setting up their own agent after the guided run
   let sstep = 0, personaNote = null;
