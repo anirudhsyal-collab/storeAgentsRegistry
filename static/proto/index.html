@@ -783,7 +783,8 @@
     h.innerHTML = html; h.classList.add("on"); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove("on"), 3800); };
   // during the guided run (or before a viewer has finished it) the agent's settings are an example, not a form
   const locked = () => auto || !WALKED || !mine;
-  const lockedHint = () => hint(!WALKED && !auto ? `<b>Complete the walk first.</b> Watch the run once, start to finish.` : `<b>Changing personas is not possible during the simulated run.</b> Create your agent after the run.`);
+  const OWN_RUN = () => LIVE && IS_OWNER && WALKED && !auto;   // your own sent run: its agent is yours to change for the next one
+  const lockedHint = () => hint(!WALKED && !auto ? `<b>Complete the walk first.</b> Watch the run once, start to finish.` : OWN_RUN() ? `<b>This run used your agent as it was when you sent it.</b> Tap Change my agent to change it for your next run.` : `<b>Changing personas is not possible during the simulated run.</b> Create your agent after the run.`);
   const jump = (n) => auto ? play(n) : go(n);
   const seenScenes = new Set();
   function showPlayer() { const last = cur === SCENES.length - 1;  // the last scene's one action is "Back to the start"
@@ -996,6 +997,9 @@
     const gate = !auto && !WALKED ? `<div class="askc walkfirst"><div class="mono" style="color:var(--amber)">Complete the walk first</div>
         <p class="q">Watch the run once, start to finish. Then <b>${IS_OWNER ? "you can change your agent" : "you can set up your own agent"}</b>; we remember it for ${esc(VIEWER)}.</p>
         <div class="cta" style="margin-top:14px"><button class="btn primary" data-play>Play the run</button></div></div>`
+      : !mine && OWN_RUN() ? `<div class="askc walkfirst" style="border-color:var(--line-2);background:transparent"><div class="mono" style="color:var(--accent)">Your last run · your agent as you sent it</div>
+        <p class="q"><b>This run used your agent as it was when you sent it.</b> Change it for your next run; this run stays as it was.</p>
+        <div class="cta" style="margin-top:14px"><button class="btn ghost" data-setup>Change my agent</button></div></div>`
       : !mine ? `<div class="askc walkfirst" style="border-color:var(--line-2);background:transparent"><div class="mono" style="color:var(--accent)">Simulated run · agent fixed</div>
         <p class="q"><b>Changing personas is not possible during the simulated run.</b> The run used this configured agent. Create yours after the run.</p>
         <div class="cta" style="margin-top:14px"><button class="btn ghost" data-setup>Create your agent</button></div></div>` : "";
@@ -1015,6 +1019,7 @@
   }
   $("#setupPane").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.edit && !mine && OWN_RUN()) { setMine(true); personaNote = null; agree(); sstep = +b.dataset.edit; keep(); PANES[1](); SIDES[1](); return; }   // Change on your own run opens that step
     if (locked() && b.id !== "snext") return lockedHint();
     if (b.dataset.persona) { if (b.dataset.persona === ME.persona) return; personaNote = { persona: ME.persona, objective: ME.objective, style: { ...ME.style } };
       ME.persona = b.dataset.persona; const d = PERSONAS[ME.persona]; ME.objective = d.objective; ME.style = { ...d.style }; }

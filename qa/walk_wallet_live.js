@@ -4,7 +4,10 @@ const { open } = require('./lib.js');
 (async () => { const W = +(process.env.WIDTHS || '1440').split(',')[0];
   const q = await open(W), { p, log, ok, txt, has, tap, clean, shot } = q;
   const toMoney = async () => { await tap('[data-go="1"]', '01 Your agent'); await p.waitForTimeout(800);
-    if (!(await has('[data-edit]')) && await has('[data-setup]')) { await tap('[data-setup]', 'Change my agent'); await p.waitForTimeout(800); }
+    const gate = await txt('#setupPane .walkfirst');
+    if (gate) ok('my own run\'s step 01 says it is my agent as sent, never "simulated"', /Your last run/i.test(gate) && !/simulated/i.test(gate), gate.slice(0, 160));
+    if (await has('#setupPane .walkfirst [data-setup]')) { await tap('#setupPane .walkfirst [data-setup]', 'Change my agent'); await p.waitForTimeout(800); }
+    else if (!(await has('[data-edit]')) && await has('[data-setup]')) { await tap('[data-setup]', 'Change my agent'); await p.waitForTimeout(800); }
     log('  setup shows:', (await txt('#setupPane')).replace(/\s+/g, ' ').slice(0, 160));
     if (await has('[data-edit="4"]')) await tap('[data-edit="4"]', 'Change money and reach'); else for (let i = 0; i < 5 && !(await has('[data-wallet-cur]')); i++) await tap('#snext', 'next setup step'); };
   const send = async (label) => {

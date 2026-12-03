@@ -651,3 +651,7 @@
 2. Now the passport carries the wallet's rate and the rule is written in the wallet's currency: ₹3,534 (Indian grouping), USD 38, or SI coins only for an SI wallet; no rate means coins, never a made-up figure.
 3. Flights unchanged: fares, budget and limit are in USD, the fares' own currency, with the wallet's amount beside them on the page.
 4. Proof: 187 tests (1 new).
+5. Live run on production (bccdd2f): run 1 passed, a USD wallet paid a Gurugram place in INR at the day's rate, and the run's card read "Pays alone up to USD 38"; $0.06.
+6. Run 2 failed before sending: on your own finished run, step 01 said "Simulated run · agent fixed" and its Change buttons did nothing.
+7. Fix: your own run's step 01 says "Your last run · your agent as you sent it", with Change my agent; each Change opens its step.
+8. Proof: 187 tests; walk_journey 226/225, walk_wallet 23/23, walk_ux 31/32 locally; run 2 reaches Send with a stand-in model.
