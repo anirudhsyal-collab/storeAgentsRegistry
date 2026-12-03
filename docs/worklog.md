@@ -559,3 +559,4 @@
 7. Production walk: 63/66 at 1440. Evas served a read kept from before the brand fix; Lenskart's fix count depends on the network; iQuota showed "Iquota Homes" in Lagos as its listing.
 8. Fixes: kept reads carry a version (a change in how a business is read discards older ones); a name-only listing counts only within 300 km of the person, never when the place is unknown; the walk's network-dependent checks follow the read.
 9. Proof: 171 tests pass (1 new); walk_directory 67/67 at 1440, 69/69 at 390 locally.
+10. Production after `9468883 [deploy]`: 25 of 26 agents listed (Dish Directory blocks Vercel); walk_directory 66/66 at 1440, 68/68 at 390, 0 errors; Evas found at DLF Phase 3, Gurugram, from production.
