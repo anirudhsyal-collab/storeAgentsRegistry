@@ -638,3 +638,4 @@
 8. Fix: only a verified Google login or the tester link keeps an agent on the server; a passcode guest's agent stays on its device (403, and /api/me says keeps:false).
 9. Fix: kept text is cleaned (no tag brackets, quotes made typographic, 300 characters, finite numbers) and no copy is dated past the server's clock.
 10. Proof: 185 tests (2 new: a passcode name can't read or overwrite; cleaning and the date cap); walk_devices 5/5, walk_wallet 23/23, walk_ux 31/32 locally.
+11. Production after 1567789: walk_devices 5/5 (laptop then phone, same login), walk_wallet 23/23 at 1440 and 390, walk_journey 221/220; 0 page errors.
