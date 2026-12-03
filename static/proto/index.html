@@ -636,6 +636,7 @@
     if (there && (!here || (+there.t || 0) > (+here.t || 0))) { try { localStorage.setItem("am.me", JSON.stringify(there)); } catch {} return there; }
     return here; })();
   const ME = { ...JSON.parse(JSON.stringify(saved)), wallet: 500, ...(kept?.me || {}) };
+  ME.wallet = Number.isFinite(+ME.wallet) ? +ME.wallet : 500; ME.limit = Number.isFinite(+ME.limit) ? +ME.limit : saved.limit;   // kept numbers stay numbers
   if (ME.persona === "Founder & CEO") ME.persona = "Founder"; if (P.persona === "Founder & CEO") P.persona = "Founder";  // older saved runs
   if (!Array.isArray(ME.breakers)) ME.breakers = [...(P.breakers || ["cash only", "full prepayment"])];
   if (!WALLETS.includes(ME.cur)) ME.cur = me.currency && WALLETS.includes(me.currency) ? me.currency : "SI";   // first visit: the currency of where you are
@@ -676,7 +677,7 @@
   let keepT = null;
   const keep = () => { const v = { me: ME, plan: PLAN, sstep, t: Date.now() };
     try { localStorage.setItem("am.me", JSON.stringify(v)); } catch {}
-    if (!me.name) return;   // kept with the login too, a moment after the last change
+    if (!me.keeps) return;   // kept with the login too (a Google sign-in), a moment after the last change
     clearTimeout(keepT); keepT = setTimeout(() => fetch("/api/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(v), keepalive: true }).catch(() => {}), 600); };
   const keptStep = () => { try { return Math.max(0, Math.min(5, +(JSON.parse(localStorage.getItem("am.me") || "{}").sstep) || 0)); } catch { return 0; } };
   let mine = false;  // true once the person starts setting up their own agent after the guided run

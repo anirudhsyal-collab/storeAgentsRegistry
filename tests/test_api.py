@@ -395,7 +395,8 @@ async def test_your_agent_follows_you_to_any_device_and_the_newer_copy_wins(app_
         assert (await phone.post("/api/agent", json=older)).json() == {"kept": False, "t": 2000}  # an older copy never overwrites
         assert (await phone.get("/api/me")).json()["agent"]["me"]["cur"] == "USD"
         assert (await phone.post("/api/agent", json={"me": "x", "plan": {}, "t": 3})).status_code == 400
-        assert (await phone.post("/api/agent", json={**agent, "t": 9000, "plan": {"x": "y" * 40000}})).status_code == 413
+        assert (await phone.post("/api/agent", json={**agent, "t": 2500, "plan": {"x": "y" * 40000}})).json()["kept"] is True
+        assert len((await phone.get("/api/me")).json()["agent"]["plan"]["x"]) == 300   # long text is cut, never kept whole
     async with client() as other:                                                             # someone else never sees it
         other.cookies.set("a2a_session", main.make_cookie("Ravi", email="ravi@gmail.com"))
         assert (await other.get("/api/me")).json()["agent"] is None
@@ -407,3 +408,27 @@ async def test_the_tester_link_starts_with_no_kept_agent(app_env, monkeypatch):
     async with client() as c:
         assert (await c.get("/test", params={"key": "k" * 30})).status_code == 303
         assert app_env.store.get(main.passport_key(main.TESTER)) is None
+
+
+async def test_a_passcode_name_never_reaches_someone_elses_kept_agent(app_env, monkeypatch):
+    monkeypatch.setenv("DEMO_PASSCODE", "open-sesame")
+    app_env.store.put(main.passport_key("", "asha@gmail.com"), {"me": {"cur": "USD"}, "plan": {}, "sstep": 5, "t": 1})
+    async with client() as c:
+        await c.post("/api/login", json={"name": "asha@gmail.com", "passcode": "open-sesame"})   # a name anyone can type
+        got = (await c.get("/api/me")).json()
+        assert got["keeps"] is False and got["agent"] is None
+        r = await c.post("/api/agent", json={"me": {"cur": "INR"}, "plan": {}, "sstep": 1, "t": 5})
+        assert r.status_code == 403
+    assert app_env.store.get(main.passport_key("", "asha@gmail.com"))["me"]["cur"] == "USD"
+
+
+async def test_a_kept_agent_is_cleaned_and_never_dated_ahead(app_env):
+    async with client() as c:
+        c.cookies.set("a2a_session", main.make_cookie("Asha", email="asha@gmail.com"))
+        bad = {"me": {"persona": '<img src=x onerror=alert(1)>"Founder\'', "limit": 60}, "plan": {"area": "Sagar's <b>"}, "sstep": 2, "t": 9e15}
+        assert (await c.post("/api/agent", json=bad)).json()["kept"] is True
+        got = (await c.get("/api/me")).json()["agent"]
+        assert "<" not in got["me"]["persona"] and '"' not in got["me"]["persona"] and "'" not in got["plan"]["area"]
+        assert got["plan"]["area"] == "Sagar’s b" and got["t"] < 9e15
+        r = await c.post("/api/agent", content='{"me": {}, "plan": {}, "t": NaN}', headers={"Content-Type": "application/json"})
+        assert r.status_code in (400, 422)

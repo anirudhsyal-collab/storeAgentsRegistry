@@ -7,6 +7,7 @@ import hmac
 import ipaddress
 import json
 import logging
+import math
 import os
 import time
 import uuid
@@ -712,20 +713,48 @@ def passport_key(name: str, mail: str = "") -> Optional[str]:
     return f"agent:email:{mail.lower()}" if mail else f"agent:name:{name}" if name else None
 
 
+def is_tester(request: Request) -> bool:
+    """Signed in by the secret tester link: the cookie carries a mark only that link makes."""
+    mark = str((session_data(request) or {}).get("t") or "")
+    return bool(mark) and len(os.getenv("TEST_KEY", "")) >= 24 and bool(os.getenv("SESSION_SECRET")) and hmac.compare_digest(mark, tester_mark())
+
+
 def own_passport_key(request: Request) -> Optional[str]:
-    return passport_key(session_name(request) or "", session_email(request))
+    """Kept only for a login we can tell apart: a verified Google address, or the tester link. A passcode sign-in is
+    a name anyone can type, so its agent stays on its own device."""
+    mail = session_email(request)
+    return passport_key("", mail) if mail else passport_key(TESTER) if is_tester(request) else None
+
+
+def clean_kept(x, depth: int = 0):
+    """A kept agent is shown back as HTML: no tag brackets, quotes made typographic, sizes and numbers bounded."""
+    if depth > 6:
+        return None
+    if isinstance(x, str):
+        return x[:300].replace("<", "").replace(">", "").replace('"', "\u201d").replace("'", "\u2019").replace("`", "\u2019")
+    if isinstance(x, bool) or x is None:
+        return x
+    if isinstance(x, (int, float)):
+        return x if math.isfinite(x) else 0
+    if isinstance(x, list):
+        return [clean_kept(v, depth + 1) for v in x[:60]]
+    if isinstance(x, dict):
+        return {str(clean_kept(str(k), depth + 1))[:60]: clean_kept(v, depth + 1) for k, v in list(x.items())[:60]}
+    return None
 
 
 @app.post("/api/agent")
 async def save_agent(request: Request, body: dict):
     """Keep this login's agent so it follows them to any device. The newer copy wins; an older one is never written over it."""
     key = own_passport_key(request)
-    if not key:
-        raise HTTPException(status_code=401, detail="Sign in first.")
+    if not key:   # signed out, or a passcode name: nothing kept on the server
+        raise HTTPException(status_code=401 if not session_name(request) else 403, detail="Your agent is kept on this device only. Sign in with Google to keep it on every device.")
     me_, plan, step, t = body.get("me"), body.get("plan"), body.get("sstep"), body.get("t")
-    if not isinstance(me_, dict) or not isinstance(plan, dict) or not isinstance(t, (int, float)):
+    if not isinstance(me_, dict) or not isinstance(plan, dict) or isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(t):
         raise HTTPException(status_code=400, detail="That isn't an agent's settings.")
-    kept = {"me": me_, "plan": plan, "sstep": max(0, min(5, int(step or 0))), "t": float(t)}
+    step = step if isinstance(step, int) and not isinstance(step, bool) else 0
+    # a device clock ahead of ours can't lock out newer saves: no copy is dated past now
+    kept = {"me": clean_kept(me_), "plan": clean_kept(plan), "sstep": max(0, min(5, step)), "t": min(float(t), time.time() * 1000)}
     if len(json.dumps(kept, ensure_ascii=False)) > AGENT_MAX:
         raise HTTPException(status_code=413, detail="Those settings are too large to keep.")
     now = store.get(key) or {}
@@ -745,6 +774,7 @@ async def me(request: Request):
     return {"name": name, "gate": bool(os.getenv("DEMO_PASSCODE")), "walked": bool(name and store.get(walk_key(name))),
             "team": team_member(request), "log": log_viewer(request),
             "country": country, "currency": journey.COUNTRY_CUR.get(country),   # the wallet's first currency, from where the person is
+            "keeps": bool(own_passport_key(request)),   # this login's agent is kept on the server (Google or the tester link)
             "agent": store.get(own_passport_key(request)) if own_passport_key(request) else None}   # their agent, on any device
 
 

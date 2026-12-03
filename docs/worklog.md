@@ -634,3 +634,7 @@
 4. The tester link clears the kept agent too, so every tester visit is still a first visit.
 5. Fixed before shipping: my new agent_key() shadowed the hosted agents' key check; renamed passport_key, caught by test_gate_requires_sign_in.
 6. Proof: 183 tests (2 new); walk_devices 5/5 (laptop sets USD, USD 60, the rule; a phone opens with them; the phone's INR reaches the laptop); walk_journey 226/225, walk_wallet 23/23, walk_ux 31/32.
+7. Security review of 33cb549 found two real issues: a passcode name (anyone can type it) reached that name's kept agent; kept text came back into the page as HTML.
+8. Fix: only a verified Google login or the tester link keeps an agent on the server; a passcode guest's agent stays on its device (403, and /api/me says keeps:false).
+9. Fix: kept text is cleaned (no tag brackets, quotes made typographic, 300 characters, finite numbers) and no copy is dated past the server's clock.
+10. Proof: 185 tests (2 new: a passcode name can't read or overwrite; cleaning and the date cap); walk_devices 5/5, walk_wallet 23/23, walk_ux 31/32 locally.
