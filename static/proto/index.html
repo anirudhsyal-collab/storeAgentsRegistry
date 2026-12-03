@@ -1425,7 +1425,7 @@
 
   /* ---------- our directory: your agent searches it, picks the agent that fits, and asks it. Free: no model. ---------- */
   const DIRECTING = () => PLAN.cat === "directory" && mine;
-  const DIR_EX = ["A 3BHK interior in Gurgaon", "A room in Valencia for 2, 15 to 17 January 2027", "Book a table in London", "Track my parcel", "A plumber in Virginia", "My landlord kept my deposit"];   // a real booking is one tap from the first screen
+  const DIR_EX = ["A 3BHK interior in Gurgaon", "A room in Valencia for 2, 15 to 17 January 2027", "Book a table in London", "Track my parcel", "A plumber in Virginia", "Health insurance for a family of 4 in Delhi"];   // a real booking is one tap from the first screen
   let DIRLIST = null, DIRRUN = (() => { try { return JSON.parse(sessionStorage.getItem("am.dir") || "null"); } catch { return null; } })();
   const keepDir = () => { try { DIRRUN && !DIRRUN.busy ? sessionStorage.setItem("am.dir", JSON.stringify(DIRRUN)) : sessionStorage.removeItem("am.dir"); } catch {} };
   const ageOf = (iso) => { const t = Date.parse(iso || ""); if (!t) return ""; const m = Math.round((Date.now() - t) / 6e4);
@@ -1507,9 +1507,10 @@
         <div class="dex">${d.kinds.map((k) => `<button class="pick" data-dir-ex="${esc(k)}" data-dir-go>${esc(k)}</button>`).join("")}</div></div>`;
     if (!d.pick) return "";
     const p = d.pick, r = d.reply || {}, ok = (r.text || (r.data || []).length) && r.state !== "failed", others = d.matches.filter((m) => m.slug !== p.slug);
+    const bareHost = (h) => String(h || "").replace(/^www\./, "");   // a page on the agent's own site needs no chip: every row would say it
     const f = r.found || {}, rows = f.items || [], thin = (r.text || "").length < 200 && rows.length;   // its answer is in data, not words: show what it found
     const row = (i) => `<div class="drow"><div><div class="nm">${esc(i.title)}</div><div class="sub">${[i.place, i.km != null ? `${Math.round(i.km)} km away` : "", i.about].filter(Boolean).map(esc).join(" · ")}</div></div>
-      <div class="rt">${i.price_from != null ? `<span class="chip plain">from ${Math.round(i.price_from).toLocaleString("en-US")}${i.price_unit ? " " + esc(i.price_unit) : ""}</span>` : ""}${i.host ? `<span class="chip info">book at ${esc(i.host.replace(/^www\./, ""))}</span>` : ""}</div></div>`;
+      <div class="rt">${i.price_from != null ? `<span class="chip plain">from ${Math.round(i.price_from).toLocaleString("en-US")}${i.price_unit ? " " + esc(i.price_unit) : ""}</span>` : ""}${i.host && (i.books || bareHost(i.host) !== bareHost(p.site)) ? `<span class="chip ${i.books ? "info" : "plain"}">${i.books ? "book at" : "on"} ${esc(bareHost(i.host))}</span>` : ""}</div></div>`;
     const found = thin ? `<div class="found dlist">${rows.slice(0, 6).map(row).join("")}${rows.length > 6 ? `<details><summary>See all ${rows.length}</summary>${rows.slice(6).map(row).join("")}</details>` : ""}
       ${f.count > rows.length ? `<p class="quiet" style="margin:6px 0 0">It sent ${f.count}; the first ${rows.length} are here, every one in its full reply below.</p>` : ""}</div>` : "";
     const said = (r.text ? mdLite(r.text, p.site) : rows.length ? "" : (r.data || []).length ? `<span class="tb">${esc(JSON.stringify(r.data[0]).slice(0, 600))}</span>` : esc(r.error || "No words came back.")) + found;

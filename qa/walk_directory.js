@@ -97,7 +97,8 @@ const { open } = require('./lib.js');
     await tap('[data-dir-ex="A room in Valencia for 2, 15 to 17 January 2027"]', 'example: a room in Valencia'); await tap('#goDir', 'send'); await result();
     if (await has('[data-dir-allnow]')) await tap('[data-dir-allnow]', 'Show it all now');
     ok('a dated room need picks pickyourmatch, and it answers with live totals for those nights', /pickyourmatch/i.test(await txt('#flightPane .ticket')) && /answered/.test(await txt('#flightPane .ticket .band')) && /2027-01-15/.test(await txt('#flightPane .dreply')) && /total/i.test(await txt('#flightPane .dreply')), (await txt('#flightPane .dreply')).slice(0, 160));
-    ok('the directory now holds 26 agents', /of 26|26 business agents|directory of 26/.test(await txt('#flightPane .dflow')), (await txt('#flightPane .dflow .tt')).slice(0, 80));
+    const nAll = await p.$$eval('#flightPane .dlist:not(.dmatches) .drow', (x) => x.length);
+    ok('the first step names every agent in the directory, the same count as its list', new RegExp(`directory of ${nAll} business agents`).test(await txt('#flightPane .dflow')), `${nAll} rows | ${(await txt('#flightPane .dflow .tt')).slice(0, 80)}`);
     await shot('dir-room');
 
     // ---- 7c. the London table from its example: restaurants with their own booking links, never a shop for the word

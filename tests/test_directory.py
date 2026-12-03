@@ -171,6 +171,13 @@ def test_an_answer_put_in_data_comes_back_as_rows():
     got = d.items_of(data)
     assert got["count"] == 3 and [i["title"] for i in got["items"]] == ["Floating Sauna", "Frognerseteren"]
     assert got["items"][0] == {"title": "Floating Sauna", "about": "90 minutes on the fjord", "place": "Oslo", "km": None,
-                               "price_from": 240, "price_unit": "", "host": "koknorge.no"}
+                               "price_from": 240, "price_unit": "", "host": "koknorge.no", "books": True}
     assert got["items"][1]["host"] == ""          # only a secure address is named
     assert d.items_of([{"note": "nothing listed"}]) == {"items": [], "count": 0}
+
+
+def test_norwegian_and_insurer_records_read_as_rows():
+    got = d.items_of([{"clinics": [{"navn": "TANNLEGE OSLO AS", "poststed": "OSLO", "hjemmeside": "https://oslotannlegeklinikk.no/"}]}])
+    assert got["items"][0]["title"] == "TANNLEGE OSLO AS" and got["items"][0]["place"] == "Oslo" and got["items"][0]["host"] == "oslotannlegeklinikk.no"
+    got = d.items_of([{"results": [{"name": "Family Health Optima", "insurer": "Star Health", "url": "https://indiainsurances.com/p"}]}])
+    assert got["items"][0]["about"] == "Star Health" and got["items"][0]["books"] is False   # a policy page is not a booking

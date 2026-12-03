@@ -79,6 +79,12 @@ ENTRIES = [
     {"slug": "podz", "card": "https://www.podzorganizer.com/.well-known/agent-card.json", "kind": "Family organiser app",
      "area": "Online", "can_buy": "Answers about the app; you sign up on its site",
      "words": "family organiser organizer calendar planner schedule group app kids chores"},
+    {"slug": "indiainsurances", "card": "https://indiainsurances.com/.well-known/agent-card.json", "kind": "Insurance policies, read clause by clause",
+     "area": "India", "can_buy": "Answers only: every policy on IRDAI's registers, with its own clauses; you buy from the insurer",
+     "words": "insurance insure insurer policy policies health mediclaim life term motor car bike two wheeler travel family cover premium claim claims waiting copay india indian irdai"},
+    {"slug": "finn-tannlege", "card": "https://finn-tannlege.com/.well-known/agent-card.json", "kind": "Dentists",
+     "area": "Norway", "can_buy": "Finds clinics, their treatments and Helfo agreement; you book with the clinic",
+     "words": "dentist dentists dental tannlege teeth tooth toothache clinic clinics implant braces invisalign emergency helfo oslo bergen trondheim stavanger norway"},
     {"slug": "pickyourmatch", "card": "https://pickyourmatch.com/.well-known/agent-card.json", "kind": "Rooms and holiday homes to book",
      "area": "Its partner hotels in Spain, Germany and Austria", "can_buy": "Finds the exact room with live prices; you book on its checkout link",
      "words": "hotel hotels room rooms stay stays apartment chalet holiday park accommodation book booking view valencia spain germany austria schladming ski alps night nights"},
@@ -325,8 +331,8 @@ def question_for(need: str) -> tuple[str, bool]:
     return q, acted
 
 
-TITLE_KEYS = ("title", "name", "label")
-LINK_KEYS = ("booking_url", "url", "website", "link", "listing_url")
+TITLE_KEYS = ("title", "name", "label", "navn")   # navn: Norwegian registers
+LINK_KEYS = ("booking_url", "url", "website", "link", "listing_url", "hjemmeside")
 
 
 def _first_list(x, depth: int = 0):
@@ -350,12 +356,14 @@ def items_of(data: list, cap: int = 50) -> dict:
         if not title:
             continue
         price = r.get("price_from") if isinstance(r.get("price_from"), (int, float)) else None
-        link = next((str(r[k]) for k in LINK_KEYS if isinstance(r.get(k), str) and r[k].startswith("https://")), "")
-        place = next((str(r[k]) for k in ("kommune", "city", "place", "area") if isinstance(r.get(k), str)), "")
+        key = next((k for k in LINK_KEYS if isinstance(r.get(k), str) and r[k].startswith("https://")), "")
+        link = r[key] if key else ""
+        place = next((str(r[k]).title() if k == "poststed" else str(r[k]) for k in ("kommune", "city", "place", "area", "poststed") if isinstance(r.get(k), str) and r[k]), "")
         km = r.get("distance_km") if isinstance(r.get("distance_km"), (int, float)) else None
-        out.append({"title": title[:120], "about": " ".join(str(r.get("description") or "").split())[:200],
+        about = next((str(r[k]) for k in ("description", "insurer", "category") if isinstance(r.get(k), str) and r[k].strip()), "")
+        out.append({"title": title[:120], "about": " ".join(about.split())[:200],
                     "place": place[:60], "km": km, "price_from": price, "price_unit": str(r.get("price_unit") or "")[:20],
-                    "host": (urlparse(link).hostname or "") if link else ""})
+                    "host": (urlparse(link).hostname or "") if link else "", "books": key == "booking_url"})   # only a booking link is called one
     return {"items": out, "count": len(rows)}
 
 

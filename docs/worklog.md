@@ -589,3 +589,12 @@
 2. walk_directory checks the order and taps the London table: Surfing Dog, asked for places that take bookings, each with its booking link.
 3. Proof: local walk_directory 69/69 at 1440, 71/71 at 390.
 4. Production after e7c3c7b [deploy]: walk_directory 68/68 at 1440, 70/70 at 390; walk_booking 25/25 at both; 0 page errors.
+
+## 2026-12-03 — India and everyday services in the directory
+
+1. Searched the registry (819 agents) for India, events, tickets, clinics, salons and classes: 94 hits, 64 pass our checks, no event or ticket seller among them.
+2. Asked the 8 that serve people one plain question each; kept 2: IndiaInsurances (every IRDAI-registered policy, clause by clause) and Finn-tannlege (978 Oslo dental clinics).
+3. Left out: OdileM2M (takes only its own JSON), the US clinic finders (they missed "IVF clinics in Boston"; only exact place words match), chelsea-hermes (code scans, nothing for people).
+4. Rows now read Norwegian records (navn, poststed, hjemmeside) and an insurer line; "book at" shows only for a real booking link, and a page on the agent's own site gets no chip.
+5. "Health insurance for a family of 4 in Delhi" replaces the deposit example on the first screen; the directory holds 28.
+6. Proof: 177 tests pass (1 new); local walk_booking 42/42 at 1440 and 390; walk_directory 69/69 and 71/71.
