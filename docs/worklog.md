@@ -547,3 +547,12 @@
 7. Production read again from Vercel: Lenskart, Haldiram's and Bikanervala found no listing. Proved Google ranks by the caller's place: "lenskart" near New York gives LensCrafters, near Delhi the Lenskart flagship.
 8. Fix: the listing is searched near the person (Vercel's reading of their connection), and the screen names the place ("No listing near Ashburn…"). Results are kept per site and place.
 9. Proof: 170 tests pass (1 new); walk_directory 64/64 at 1440, 66/66 at 390 locally.
+
+## 2026-12-03 — Four booking agents approved, and a listing search that finds the brand
+
+1. Searched all 817 A2A Registry agents for movies, tickets, bookings, tours: no movie or cinema agent exists; 10 booking-type agents pass our checks.
+2. On his "go for a": approved pickyourmatch (exact rooms, live prices), Surfing Dog (places that take bookings), Vedar Kamchatka (volcano tours) and Opplevagent (Norway activities). Directory: 26.
+3. Production from Gurugram matched "Evan Designs" for Evas; the listing search now uses the part of the title that is the brand's name ("Evas Designs"), then the brand word.
+4. Checked near Gurugram (all four demo businesses find their own listing) and near Virginia (Evas and Lenskart honestly say none nearby is theirs).
+5. New example in the field: "A sea-view room in Spain for 2" picks pickyourmatch and answers with prices.
+6. Proof: 170 tests pass; walk_directory 66/66 at 1440, 68/68 at 390 locally.

@@ -187,9 +187,11 @@ async def read_listing(http: httpx.AsyncClient, query: str, site: str = "", near
 
 
 def queries_for(title: str, site: str) -> list:
-    """What to search Google's listings for: the whole page title (it often ends with the brand) without marks, then the brand word."""
+    """What to search Google's listings for: the part of the title that is the brand's name (else the whole title), then the brand word."""
     t = " ".join(re.sub(r"[®™©]", "", title or "").split())
-    out = [x for x in (t, brand_of(site)) if x and len(x) > 2]
+    b = brand_of(site)
+    named = next((x.strip() for x in re.split(r"\s[|·–—-]\s|,\s", t) if len(b) >= 4 and re.sub(r"[^a-z0-9]", "", x.lower()).startswith(b)), "")
+    out = [x for x in (named or t, b) if x and len(x) > 2]   # the part of the title that is the brand's own name is the best search
     return list(dict.fromkeys(x.lower() for x in out))[:2]
 
 

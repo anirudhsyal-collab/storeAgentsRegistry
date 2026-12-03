@@ -91,6 +91,13 @@ const { open } = require('./lib.js');
     ok('coming back to the directory keeps my last answer', /iQuota/.test(await txt('#flightPane .ticket')), await txt('#flightPane .eyebrow'));
     await clean('directory after hand-over');
 
+    // ---- 7b. a booking agent from the registry: an exact room, live
+    await tap('[data-dir-ex="A sea-view room in Spain for 2"]', 'example: sea-view room'); await tap('#goDir', 'send'); await result();
+    if (await has('[data-dir-allnow]')) await tap('[data-dir-allnow]', 'Show it all now');
+    ok('a room need picks pickyourmatch, and it answers with prices', /pickyourmatch/i.test(await txt('#flightPane .ticket')) && /answered/.test(await txt('#flightPane .ticket .band')) && /price|€|EUR/i.test(await txt('#flightPane .dreply')), (await txt('#flightPane .dreply')).slice(0, 160));
+    ok('the directory now holds 26 agents', /of 26|26 business agents|directory of 26/.test(await txt('#flightPane .dflow')), (await txt('#flightPane .dflow .tt')).slice(0, 80));
+    await shot('dir-room');
+
     // ---- 8. a business, seen by agents: its listing, its website, its agent (the customer demo)
     const doors = async () => { await p.waitForFunction(() => !/looking for/i.test(document.querySelector('#goDir')?.textContent || '') && /doors open|couldn't read/.test(document.querySelector('#flightPane .h2')?.textContent || ''), null, { timeout: 90000 }).catch(() => {});
       if (await has('[data-dir-allnow]')) await tap('[data-dir-allnow]', 'Show it all now'); await p.waitForTimeout(900); };

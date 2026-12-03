@@ -86,7 +86,7 @@ def test_the_daily_cap_holds_when_requests_arrive_together(monkeypatch, tmp_path
 
 def test_the_listing_search_drops_marks_and_taglines_then_tries_the_brand():
     assert f.queries_for("Lenskart.com®", "lenskart.com") == ["lenskart.com", "lenskart"]
-    assert f.queries_for("Interior Designer & Architect in Delhi | Evas Designs", "evasdesigns.in") == ["interior designer & architect in delhi | evas designs", "evasdesigns"]
+    assert f.queries_for("Interior Designer & Architect in Delhi | Evas Designs", "evasdesigns.in") == ["evas designs", "evasdesigns"]
     assert f.queries_for("", "bikanervala.com") == ["bikanervala"]
 
 
