@@ -571,3 +571,13 @@
 6. /health names the store ("local file" or "production database").
 7. Proof: 174 tests pass (3 new); local walk 67/67 at 1440, 69/69 at 390; a laptop write landed locally while production's fingerprint stayed 194 rows, 4123c6c0.
 8. Production after 61b9d6d [deploy]: /health says production database, 30 businesses; walk 66/66 at 1440, 68/68 at 390, 0 errors.
+
+## 2026-12-03 — The four booking agents, end to end
+
+1. New walk qa/walk_booking.js: one need per agent from the field, each with its written expectation, plus its own follow-up.
+2. First run passed 24/24 but read badly: pickyourmatch has no Spain-wide stock (it offered Valencia city views for "sea-view"); Surfing Dog returned a games shop for "table"; Opplevagent sent only "Found 20 experiences".
+3. "Book …" now becomes "find … that takes bookings", so the booking intent stays read-only: Surfing Dog returns 10 London restaurants with their OpenTable or SevenRooms links.
+4. An answer sent as data now shows as rows (name, place, one line, from-price, where to book), 6 first and "See all 20"; only a secure address is named, never linked.
+5. pickyourmatch: area now its partner hotels in Spain, Germany and Austria; example is "A room in Valencia for 2, 15 to 17 January 2027", which returns live totals and an exact-room booking link.
+6. Proof: 176 tests pass (2 new); local walk_booking 25/25 at 1440 and 390; walk_directory 67/67 and 69/69.
+7. One run saw pickyourmatch time out at 20 s on a cold dated search; three repeats took 0.3 s. The screen said "didn't answer" with the reason.

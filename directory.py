@@ -80,8 +80,8 @@ ENTRIES = [
      "area": "Online", "can_buy": "Answers about the app; you sign up on its site",
      "words": "family organiser organizer calendar planner schedule group app kids chores"},
     {"slug": "pickyourmatch", "card": "https://pickyourmatch.com/.well-known/agent-card.json", "kind": "Rooms and holiday homes to book",
-     "area": "Europe", "can_buy": "Finds the exact room with live prices; you book on its checkout link",
-     "words": "hotel hotels room rooms stay stays apartment chalet holiday park accommodation book booking sea view beach spain italy europe night nights"},
+     "area": "Its partner hotels in Spain, Germany and Austria", "can_buy": "Finds the exact room with live prices; you book on its checkout link",
+     "words": "hotel hotels room rooms stay stays apartment chalet holiday park accommodation book booking view valencia spain germany austria schladming ski alps night nights"},
     {"slug": "surfingdog", "card": "https://surfingdog.ai/.well-known/agent-card.json", "kind": "Places you can book or order from",
      "area": "Worldwide, by city", "can_buy": "Finds businesses that take bookings; you book on their own page",
      "words": "book booking table restaurant restaurants reservation reserve salon appointment order near city london"},
@@ -309,7 +309,8 @@ def search(need: str, rows: list) -> dict:
 
 
 # ---------- talking: one plain question, in the version the card speaks, falling back once to the other ----------
-ACTS = re.compile(r"\b(apply|book|order|buy|purchase|pay|enquire|enquiry|post|send|commission|hire|subscribe|checkout|cancel|sign\s*up|register)\b", re.I)
+ACTS = re.compile(r"\b(apply|book|reserve|order|buy|purchase|pay|enquire|enquiry|post|send|commission|hire|subscribe|checkout|cancel|sign\s*up|register)\b", re.I)
+BOOKS = re.compile(r"\b(book|reserve)\b", re.I)
 
 
 def question_for(need: str) -> tuple[str, bool]:
@@ -317,8 +318,45 @@ def question_for(need: str) -> tuple[str, bool]:
     q = " ".join((need or "").split())[:300]
     acted = bool(ACTS.search(q))
     if acted:
+        wants_booking = bool(BOOKS.search(q)) and not re.search(r"\bbook(ing|able)s?\b|\breservations?\b", q, re.I)
         q = ACTS.sub("find", q)
+        if wants_booking:   # "book a table" asks for places that take bookings, never for the word "table"
+            q += " that takes bookings"
     return q, acted
+
+
+TITLE_KEYS = ("title", "name", "label")
+LINK_KEYS = ("booking_url", "url", "website", "link", "listing_url")
+
+
+def _first_list(x, depth: int = 0):
+    """The first list of records inside an agent's data: what it found, when it put that in data instead of words."""
+    if isinstance(x, list) and x and all(isinstance(i, dict) for i in x[:3]) and any(k in x[0] for k in TITLE_KEYS):
+        return x
+    if depth < 3 and isinstance(x, dict):
+        for v in x.values():
+            got = _first_list(v, depth + 1)
+            if got:
+                return got
+    return None
+
+
+def items_of(data: list, cap: int = 50) -> dict:
+    """Readable rows from an agent's data part: name, one line about it, place, price and where to book. Values only, never layout."""
+    rows = next((r for r in (_first_list(d) for d in data or []) if r), None) or []
+    out = []
+    for r in rows[:cap]:
+        title = next((str(r[k]) for k in TITLE_KEYS if isinstance(r.get(k), str) and r[k].strip()), "")
+        if not title:
+            continue
+        price = r.get("price_from") if isinstance(r.get("price_from"), (int, float)) else None
+        link = next((str(r[k]) for k in LINK_KEYS if isinstance(r.get(k), str) and r[k].startswith("https://")), "")
+        place = next((str(r[k]) for k in ("kommune", "city", "place", "area") if isinstance(r.get(k), str)), "")
+        km = r.get("distance_km") if isinstance(r.get("distance_km"), (int, float)) else None
+        out.append({"title": title[:120], "about": " ".join(str(r.get("description") or "").split())[:200],
+                    "place": place[:60], "km": km, "price_from": price, "price_unit": str(r.get("price_unit") or "")[:20],
+                    "host": (urlparse(link).hostname or "") if link else ""})
+    return {"items": out, "count": len(rows)}
 
 
 def _reply(body: dict) -> dict:
@@ -356,7 +394,8 @@ async def talk(http: httpx.AsyncClient, endpoint: str, version: str, text: str) 
         except (httpx.HTTPError, OSError, asyncio.TimeoutError, ValueError, UnsafeUrlError) as exc:
             body = {"error": {"message": f"no answer ({type(exc).__name__})"}}
         got = _reply(body if isinstance(body, dict) else {})
-        got.update({"version": v, "ms": round((time.time() - t0) * 1000), "raw_sent": ra._tidy(sent), "raw_got": ra._tidy(body)})
+        got.update({"version": v, "ms": round((time.time() - t0) * 1000), "raw_sent": ra._tidy(sent), "raw_got": ra._tidy(body),
+                    "found": items_of(got["data"])})
         tried.append(v)
         if got["text"] or got["data"]:
             got["tried"] = tried

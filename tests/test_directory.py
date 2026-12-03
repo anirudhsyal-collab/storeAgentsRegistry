@@ -155,3 +155,22 @@ def test_filler_words_and_card_prose_never_pick_an_agent():
     assert all(m["slug"] != "lin-says" for m in d.search("someone to fix my leaking tap", rows)["ranked"])
     assert d.search("my AC is broken", rows)["ranked"][0]["slug"] == "heat-pump-pros"
     assert all(any(w["pts"] >= 2 for w in m["where"]) for m in d.search("best biryani nearby", rows)["ranked"])
+
+
+def test_booking_keeps_its_meaning_as_a_question():
+    assert d.question_for("Book a table in London") == ("find a table in London that takes bookings", True)
+    assert d.question_for("Reserve a room") == ("find a room that takes bookings", True)
+    assert d.question_for("Book a salon with online booking")[0] == "find a salon with online booking"
+
+
+def test_an_answer_put_in_data_comes_back_as_rows():
+    data = [{"count": 3, "experiences": [
+        {"title": "Floating Sauna", "description": "90 minutes  on the fjord", "price_from": 240, "kommune": "Oslo", "booking_url": "https://koknorge.no/x"},
+        {"title": "Frognerseteren", "booking_url": "http://plain.no"},
+        {"description": "no name, so no row"}]}]
+    got = d.items_of(data)
+    assert got["count"] == 3 and [i["title"] for i in got["items"]] == ["Floating Sauna", "Frognerseteren"]
+    assert got["items"][0] == {"title": "Floating Sauna", "about": "90 minutes on the fjord", "place": "Oslo", "km": None,
+                               "price_from": 240, "price_unit": "", "host": "koknorge.no"}
+    assert got["items"][1]["host"] == ""          # only a secure address is named
+    assert d.items_of([{"note": "nothing listed"}]) == {"items": [], "count": 0}

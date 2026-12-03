@@ -92,9 +92,9 @@ const { open } = require('./lib.js');
     await clean('directory after hand-over');
 
     // ---- 7b. a booking agent from the registry: an exact room, live
-    await tap('[data-dir-ex="A sea-view room in Spain for 2"]', 'example: sea-view room'); await tap('#goDir', 'send'); await result();
+    await tap('[data-dir-ex="A room in Valencia for 2, 15 to 17 January 2027"]', 'example: a room in Valencia'); await tap('#goDir', 'send'); await result();
     if (await has('[data-dir-allnow]')) await tap('[data-dir-allnow]', 'Show it all now');
-    ok('a room need picks pickyourmatch, and it answers with prices', /pickyourmatch/i.test(await txt('#flightPane .ticket')) && /answered/.test(await txt('#flightPane .ticket .band')) && /price|€|EUR/i.test(await txt('#flightPane .dreply')), (await txt('#flightPane .dreply')).slice(0, 160));
+    ok('a dated room need picks pickyourmatch, and it answers with live totals for those nights', /pickyourmatch/i.test(await txt('#flightPane .ticket')) && /answered/.test(await txt('#flightPane .ticket .band')) && /2027-01-15/.test(await txt('#flightPane .dreply')) && /total/i.test(await txt('#flightPane .dreply')), (await txt('#flightPane .dreply')).slice(0, 160));
     ok('the directory now holds 26 agents', /of 26|26 business agents|directory of 26/.test(await txt('#flightPane .dflow')), (await txt('#flightPane .dflow .tt')).slice(0, 80));
     await shot('dir-room');
 
