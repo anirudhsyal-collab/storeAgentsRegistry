@@ -19,7 +19,7 @@ async function open(W) {
   const has = async (sel) => !!(await p.$(sel));
   const vis = (sel) => p.locator(sel).first().isVisible().catch(() => false);
   // a person's tap: scrolled into view, hit-tested, never forced
-  const tap = async (sel, what) => { try { await p.locator(sel).first().click({ timeout: 8000 }); await p.waitForTimeout(350); return true; } catch (e) { R.fail.push(`tap ${what || sel}: ${String(e).split('\n')[0].slice(0, 160)}`); log('FAIL tap', what || sel, String(e).split('\n').slice(0, 6).join(' ').slice(0, 300)); return false; } };
+  const tap = async (sel, what) => { try { await p.evaluate((q) => { const el = document.querySelector(q), d = el?.closest('details:not([open])'); if (d && !el.closest('summary')) d.querySelector('summary')?.click(); }, sel).catch(() => {}); await p.locator(sel).first().click({ timeout: 8000 }); await p.waitForTimeout(350); return true; } catch (e) { R.fail.push(`tap ${what || sel}: ${String(e).split('\n')[0].slice(0, 160)}`); log('FAIL tap', what || sel, String(e).split('\n').slice(0, 6).join(' ').slice(0, 300)); return false; } };
   const step = () => txt('.st[aria-current="true"]');
   const pane = () => p.$eval('.pane.on', (x) => x.id).catch(() => 'none');
   const bar = () => p.$eval('#player', (x) => x.classList.contains('on')).catch(() => false);

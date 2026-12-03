@@ -27,6 +27,8 @@
   .st[aria-current="true"]{background:var(--blue-tint);color:var(--ink)} .st[aria-current="true"] i{background:var(--accent);color:#07090f;border-color:var(--accent)}
   .signout{background:none;border:1px solid var(--line-2);border-radius:99px;color:var(--ink-2);font:inherit;font-size:12px;padding:4px 11px;cursor:pointer}
   .signout:hover{border-color:var(--accent);color:var(--ink)}
+  .buy.fold{margin:22px 0 6px;border-top:1px solid var(--line);padding-top:14px} .buy.fold summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:4px}
+  .buy.fold summary::-webkit-details-marker{display:none} .buy.fold summary .mono::after{content:" ›";color:var(--accent)} .buy.fold[open] summary .mono::after{content:" ⌄"} .buy.fold summary .quiet{margin:0;font-size:12.5px}
   .buy{margin:18px 0 6px} .buy>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .buy .pick[disabled]{opacity:.4;cursor:not-allowed} .buy .quiet{margin-top:8px}
   .connect{margin-top:34px;padding:26px;border:1px solid rgba(142,166,255,.35);border-radius:18px;background:rgba(142,166,255,.05)}
   .cform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px} .cform label{display:flex;flex-direction:column;gap:6px}
@@ -621,7 +623,7 @@
   if (!Array.isArray(ME.breakers)) ME.breakers = [...(P.breakers || ["cash only", "full prepayment"])];
   const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), party: PARTY, ...(kept?.plan || {}) };
   PLAN.party = Math.max(1, Math.min(8, +PLAN.party || 2));
-  PLAN.cat = ["directory", "flights", "hotels", "stays", "food", "restaurants", "products", "perfume", "business"].includes(PLAN.cat) ? PLAN.cat : "dinner";
+  PLAN.cat = ["directory", "flights", "hotels", "stays", "food", "restaurants", "products", "perfume", "business"].includes(PLAN.cat) || PLAN.cat === "dinner" ? PLAN.cat : "directory";
   const day60 = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10), sh = PLAN.shop || {};
   PLAN.shop = { hotels: { destination: "demo", checkin: day60, nights: 2, adults: 2, budget: 400, refundable_only: true, ...(sh.hotels || {}) },
     products: { query: "soat", budget: 200000, ...(sh.products || {}) }, perfume: { query: "vanilla and tobacco", ...(sh.perfume || {}) },
@@ -1095,8 +1097,10 @@
   const cuisines = () => (ME.loves.Food || []).filter((x) => !/street|vegetarian|vegan/i.test(x)).join(" or ") || "any cuisine";
   const vegMe = () => (ME.loves.Food || []).some((x) => /vegetarian|vegan/i.test(x));
   const FLYING = () => PLAN.cat === "flights" && mine;
-  const buyChips = () => `<div class="buy"><span class="mono">What should it buy?</span><div>${[["directory", "Anything · our directory"], ["dinner", "Dinner out"], ["flights", "Flights"], ["hotels", "Hotels"], ["stays", "Stays"], ["food", "Food delivery"], ["restaurants", "Restaurants"], ["products", "Products"], ["perfume", "Perfume"], ["business", "Business services"]].map(([k, l]) => `<button class="pick" data-cat="${k}" aria-pressed="${(mine ? PLAN.cat : "dinner") === k}">${l}</button>`).join("")}${["Groceries", "Movie tickets"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}</div>
-</div>`;
+  const CAT_CHIPS = () => `${[["directory", "Anything · our directory"], ["dinner", "Dinner out"], ["flights", "Flights"], ["hotels", "Hotels"], ["stays", "Stays"], ["food", "Food delivery"], ["restaurants", "Restaurants"], ["products", "Products"], ["perfume", "Perfume"], ["business", "Business services"]].map(([k, l]) => `<button class="pick" data-cat="${k}" aria-pressed="${(mine ? PLAN.cat : "dinner") === k}">${l}</button>`).join("")}${["Groceries", "Movie tickets"].map((x) => `<button class="pick soonp" disabled title="Being built">${x}<i>Soon</i></button>`).join("")}`;
+  const buyChips = () => mine && PLAN.cat === "directory"
+    ? `<details class="buy fold"><summary><span class="mono">Or pick a category</span><span class="quiet">Dinner, flights, hotels and 7 more, each with its own form</span></summary><div>${CAT_CHIPS()}</div></details>`
+    : `<div class="buy"><span class="mono">What should it buy?</span><div>${CAT_CHIPS()}</div></div>`;
   SIDES[2] = () => DIRECTING() ? dirSide()
     : SHOPPING() ? side(`${story("02 · Where and what", `${SHOP_CATS[PLAN.cat].label}, from <em>real</em> agents`, `Your agent talks to the shop's own agent, live. Your passport picks.`)}${buyChips()}${shopForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
     : FLYING() ? side(`${story("02 · Where and what", `Flights, <em>anywhere</em>`, `Pick two cities. Your agent asks a real flight agent, then talks to the airlines.`)}${buyChips()}${flyForm()}<div style="margin-top:22px">${idCard(false)}</div>`)
@@ -1439,7 +1443,7 @@
     return busy ? "Your agent is in the directory…" : dirAnswered(need) ? "Ask the directory again" : "Send my agent to the directory"; };
   function dirForm() {
     const need = PLAN.dir.need || "", site = siteOf(need), busy = site ? BIZRUN?.busy : DIRRUN?.busy;
-    return `<div class="where"><span class="mono">What do you need?</span><div class="dneed"><div class="placebox"><input class="flyq" id="dirQ" placeholder="A need, or a business's website: evasdesigns.in" value="${esc(need)}" autocomplete="off" aria-label="What do you need, or which business?"></div></div>
+    return `<div class="where"><div class="dneed"><div class="placebox"><input class="flyq" id="dirQ" placeholder="A need, or a website" value="${esc(need)}" autocomplete="off" aria-label="What do you need, or which business?"></div></div>
       <div class="dex">${DIR_EX.map((x) => `<button class="pick" data-dir-ex="${esc(x)}" aria-pressed="${need === x}">${esc(x)}</button>`).join("")}</div>
       <span class="mono" style="display:block;margin-top:14px">Or see a business as agents do</span>
       <div class="dex">${BIZ_EX.map((x) => `<button class="pick" data-dir-ex="${esc(x)}" aria-pressed="${need === x}">${esc(x)}</button>`).join("")}</div></div>
@@ -1447,7 +1451,7 @@
       <div class="cta send"><button class="btn ${dirAnswered(need) ? "ghost" : "primary"}" id="goDir"${need.trim().length < 2 || busy ? " disabled" : ""}>${goLabel(need, busy)}</button>${need.trim().length < 2 ? `<span class="quiet">Say what you need first, or tap an example.</span>` : ""}</div>
       <p class="quiet" style="margin-top:10px">${site ? "A live read of its listing, its website and its agent, about 15 seconds. Kept for a day." : "A live run, a few seconds, free. Your agent only asks: from the directory it books, orders and sends nothing."}</p>`;
   }
-  const dirSide = () => side(`${story("02 · Where and what", `Anything, from <em>our</em> directory`, `Say what you need: your agent searches our directory, picks the business agent that fits and asks it, live. Or type a business's website, and see it the way agents do.`)}${buyChips()}${dirForm()}<div style="margin-top:22px">${idCard(false)}</div>`);
+  const dirSide = () => side(`${story("02 · Where and what", `What do you <em>need</em>, ${esc(VIEWER)}?`, `Type it. Your agent finds the business agent that fits and asks it, live. Or type a business's website, and see it the way agents do.`)}${dirForm()}${buyChips()}<div style="margin-top:22px">${idCard(false)}</div>`);
   function showDir() { $$(".pane").forEach((p) => p.classList.toggle("on", p.id === "flightPane")); $("#feed").classList.remove("on"); $("#drawBtn").style.display = "none";
     renderDir(); if (!DIRLIST) dirLoad().then(() => { if (DIRECTING()) { renderDir(); const r = $("#dirRead"); if (r) r.innerHTML = dirReads(); } }); }
   function mdLite(text, site) {   // a business agent's words, shown as data: escaped first, then bold, bullets, tables and links on its own site

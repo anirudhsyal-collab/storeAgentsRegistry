@@ -527,3 +527,11 @@
 3. It is the one primary when the business has no agent to ask; a secondary when it has one.
 4. Fixed a false claim: when every visitor is turned away, the page now says its pages couldn't be read, not that it lacks facts or llms.txt.
 5. Local serve restarted with the atomic daily cap. Proof: 167 tests pass; walk_directory 62/62 at 1440, 64/64 at 390, 0 errors.
+
+## 2026-12-03 — Step 02 opens on one question
+
+1. On his go: your own agent's step 02 now opens on "What do you need, <name>?" with one field, for a need or a website.
+2. The 10 categories fold behind "Or pick a category", below the field; picking one shows them all again, ours first, as the way back.
+3. Removed the field's label (it repeated the headline) and shortened the placeholder to "A need, or a website" (it was cut off).
+4. Walks updated for the new opening; the walk helper now opens a fold before tapping inside it, as a person would (never when the tap is the fold's own header).
+5. Proof: 167 tests pass; walk_directory 65/65 at 1440, 67/67 at 390; walk_ux 31, 32; walk_journey 226, 225; 0 errors.

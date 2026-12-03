@@ -68,7 +68,9 @@ const { open } = require('./lib.js');
     for (let i = 0; i < 6; i++) { if (!(await has('#snext'))) break; await tap('#snext', 'Next'); }
     await tap('.nextup .btn', 'Next: where and what');
     // ---- 5. where and what: dinner
-    ok('where & what opens on Dinner with a place box and a map', /^02/.test(await step()) && await has('#placeQ') && (await pane()) === 'mapPane', `${await step()} ${await pane()}`);
+    ok('where & what opens on one question, by name, with the categories folded', /^02/.test(await step()) && await has('#dirQ') && /What do you need/.test(await txt('#side h1')) && await has('details.buy.fold:not([open])'), `${await step()} ${await txt('#side h1')}`);
+    await tap('[data-cat="dinner"]', 'Dinner out, from the folded categories'); await p.waitForTimeout(1200);
+    ok('Dinner opens with a place box and a map', /^02/.test(await step()) && await has('#placeQ') && (await pane()) === 'mapPane', `${await step()} ${await pane()}`);
     ok('no guided-run bar here', !(await bar()), '');
     await tap('.st[data-go="4"]', 'a dimmed step'); ok('a dimmed step explains itself and stays', /hasn.t run yet/i.test(await txt('#hint')) && /^02/.test(await step()), await txt('#hint'));
     const pick = async (text) => { await p.fill('#placeQ', ''); await p.type('#placeQ', text, { delay: 25 }); await p.waitForSelector('#sugg:not([hidden]) button', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(500); const first = await txt('#sugg button'); if (await has('#sugg button')) await tap('#sugg button', `first result for ${text}`); await p.waitForTimeout(2600); return first; };

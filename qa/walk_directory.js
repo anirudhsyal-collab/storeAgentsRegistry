@@ -12,8 +12,14 @@ const { open } = require('./lib.js');
     for (let i = 0; i < 6; i++) { if (!(await has('#snext'))) break; await tap('#snext', 'next setup step'); } await tap('.nextup .btn', 'Where and what'); await p.waitForTimeout(1500);
 
     // ---- 1. the directory as a choice, and the directory itself before any run
-    ok('What should it buy? offers our directory first', /our directory/i.test(await txt('.buy [data-cat]')), await txt('.buy [data-cat]'));
-    await tap('[data-cat="directory"]', 'Anything · our directory');
+    ok('step 02 opens on one question, by name, with the field first', /What do you need, \w+\?/.test(await txt('#side h1')) && await has('#dirQ'), await txt('#side h1'));
+    ok('the categories are folded behind one line, below the field', await has('details.buy.fold:not([open])') && (await p.$eval('details.buy.fold', (d) => d.getBoundingClientRect().top)) > (await p.$eval('#dirQ', (x) => x.getBoundingClientRect().top)), '');
+    const prim0 = await p.evaluate(() => [...document.querySelectorAll('.side .btn.primary, .pane.on .btn.primary')].filter((b) => b.offsetParent).length);
+    ok('one primary on the opening screen', prim0 === 1, prim0);
+    await shot('dir-open');
+    await p.click('details.buy.fold summary'); await p.waitForTimeout(300);
+    ok('opening the fold shows every category, ours first', (await p.$$eval('details.buy.fold[open] [data-cat]', (x) => x.length)) >= 10 && /our directory/i.test(await txt('.buy [data-cat]')), await txt('details.buy.fold'));
+    await p.click('details.buy.fold summary');
     await p.waitForSelector('#flightPane .dlist .drow', { timeout: 60000 }).catch(() => {});
     const rows = await p.$$eval('#flightPane .drow', (x) => x.length);
     ok('the directory opens with every agent, each one tappable', rows >= 20, rows);

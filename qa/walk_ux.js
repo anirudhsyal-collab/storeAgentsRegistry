@@ -19,6 +19,8 @@ const { open } = require('./lib.js');
     ok('with nothing picked, What it knows you love says so', /Nothing yet/.test(await txt('#idc')), '');
     await shot('ux-setup'); await clean('setup');
     for (let i = 0; i < 6; i++) { if (!(await has('#snext'))) break; await tap('#snext', 'n'); } await tap('.nextup .btn', 'where'); await p.waitForTimeout(2000);
+    ok('a first own agent opens step 02 on one question, categories folded', await has('#dirQ') && await has('details.buy.fold:not([open])'), await txt('#side h1'));
+    await tap('[data-cat="dinner"]', 'Dinner out, from the folded categories'); await p.waitForTimeout(1500);
     ok('a first own agent starts with no place borrowed from the guided run', (await p.$eval('#placeQ', (x) => x.value)) === '' && await p.$eval('#goLive', (x) => x.disabled) && /pick a place first/i.test(await txt('#side')), `${await p.$eval('#placeQ', (x) => x.value)} | disabled ${await p.$eval('#goLive', (x) => x.disabled)}`);
     ok('the map asks where, and shows none of the guided run\'s pins', /where should your agent shop/i.test(await txt('#mapnote')) && (await p.$$eval('#map .pin', (x) => x.filter((e) => e.offsetParent !== null).length)) === 0, await txt('#mapnote'));
     await p.type('#placeQ', 'khan market', { delay: 25 }); await p.waitForSelector('#sugg:not([hidden]) button', { timeout: 25000 }).catch(() => {}); await tap('#sugg button', 'Khan Market'); await p.waitForTimeout(2600);
