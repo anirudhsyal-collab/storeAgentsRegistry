@@ -598,3 +598,4 @@
 4. Rows now read Norwegian records (navn, poststed, hjemmeside) and an insurer line; "book at" shows only for a real booking link, and a page on the agent's own site gets no chip.
 5. "Health insurance for a family of 4 in Delhi" replaces the deposit example on the first screen; the directory holds 28.
 6. Proof: 177 tests pass (1 new); local walk_booking 42/42 at 1440 and 390; walk_directory 69/69 and 71/71.
+7. Production after 4b12ac4 [deploy]: 27 of 28 listed (Dish Directory blocks Vercel); walk_booking 42/42 at 1440 and 390; walk_directory 68/68 and 70/70; 0 page errors.
