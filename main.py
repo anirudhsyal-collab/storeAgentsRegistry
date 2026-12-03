@@ -173,6 +173,7 @@ async def serve_home():
 async def health():
     return {
         "status": "ok",
+        "store": store.kind,
         "indexed_merchants": len(store.list_merchants()),
         "model_key_configured": bool(os.getenv("ANTHROPIC_API_KEY")),
         "places_api_configured": bool(os.getenv("GOOGLE_PLACES_API_KEY")),

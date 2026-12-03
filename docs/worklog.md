@@ -560,3 +560,13 @@
 8. Fixes: kept reads carry a version (a change in how a business is read discards older ones); a name-only listing counts only within 300 km of the person, never when the place is unknown; the walk's network-dependent checks follow the read.
 9. Proof: 171 tests pass (1 new); walk_directory 67/67 at 1440, 69/69 at 390 locally.
 10. Production after `9468883 [deploy]`: 25 of 26 agents listed (Dish Directory blocks Vercel); walk_directory 66/66 at 1440, 68/68 at 390, 0 errors; Evas found at DLF Phase 3, Gurugram, from production.
+
+## 2026-12-03 — The laptop never writes into production
+
+1. The project's Python lived in an old session's temp folder; it was wiped, so .venv broke. Installed Python 3.12.16 at ~/.local/python/3.12 and rebuilt .venv.
+2. Pinned a2a-sdk==1.4.0 in requirements-dev.txt, because the rebuilt kit lacked it and tests/test_a2a_sdk.py failed.
+3. store.py now picks the database in code: production only on Vercel, or when a command says A2A_STORE=production; anywhere else data/local.db.
+4. Production refuses to start without its database, so it can never fall back to a throwaway file.
+5. scripts/copy_from_production.py seeds data/local.db read-only (194 kept reads, 30 businesses, 15 runs); scripts/copy_to_neon.py says production on purpose.
+6. /health names the store ("local file" or "production database").
+7. Proof: 174 tests pass (3 new); local walk 67/67 at 1440, 69/69 at 390; a laptop write landed locally while production's fingerprint stayed 194 rows, 4123c6c0.

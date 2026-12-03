@@ -10,6 +10,8 @@ from typing import Any, Optional
 from models import MerchantKnowledgeBase, OfferItem
 
 DB_PATH = os.getenv("A2A_DB_PATH", "a2a_registry.db")
+LOCAL_PATH = "data/local.db"   # where a laptop's runs live (data/ is never committed)
+HOSTED = lambda: any(os.getenv(k) for k in ("VERCEL", "VERCEL_ENV", "VERCEL_URL"))
 
 TABLES = [
     "CREATE TABLE IF NOT EXISTS merchants (slug TEXT PRIMARY KEY, payload TEXT NOT NULL)",
@@ -38,12 +40,27 @@ class RegistryStore:
 
     @classmethod
     def from_env(cls) -> "RegistryStore":
+        """The production database only where production runs (Vercel), or when a command says so on purpose
+        (A2A_STORE=production). Anywhere else, a local file: a run on a laptop can never write into what production shows."""
         if os.getenv("A2A_DB_PATH"):  # an explicit local file wins (test servers, walks)
             return cls(os.environ["A2A_DB_PATH"])
         if os.getenv("DEMO_FAKE_LLM") == "1":  # a free test model never writes to the production database
             return cls("a2a_test.db")
         url = os.getenv("DATABASE_URL_POOLED") or os.getenv("DATABASE_URL")
-        return cls(url=url) if url else cls()
+        if HOSTED():
+            if not url:
+                raise RuntimeError("Production has no DATABASE_URL: refusing to start on a throwaway file.")
+            return cls(url=url)
+        if os.getenv("A2A_STORE") == "production":
+            if not url:
+                raise RuntimeError("A2A_STORE=production, but DATABASE_URL is not set.")
+            return cls(url=url)
+        os.makedirs(os.path.dirname(LOCAL_PATH), exist_ok=True)
+        return cls(LOCAL_PATH)
+
+    @property
+    def kind(self) -> str:
+        return "production database" if self.url else "local file"
 
     # --- the one place SQL runs
 

@@ -6,6 +6,8 @@ import sys
 from dotenv import load_dotenv
 
 load_dotenv()
+import os  # noqa: E402
+os.environ["A2A_STORE"] = "production"   # this script exists to write into production: said here, on purpose
 from models import MerchantKnowledgeBase  # noqa: E402
 from store import RegistryStore  # noqa: E402
 
