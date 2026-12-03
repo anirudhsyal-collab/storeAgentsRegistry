@@ -581,3 +581,4 @@
 5. pickyourmatch: area now its partner hotels in Spain, Germany and Austria; example is "A room in Valencia for 2, 15 to 17 January 2027", which returns live totals and an exact-room booking link.
 6. Proof: 176 tests pass (2 new); local walk_booking 25/25 at 1440 and 390; walk_directory 67/67 and 69/69.
 7. One run saw pickyourmatch time out at 20 s on a cold dated search; three repeats took 0.3 s. The screen said "didn't answer" with the reason.
+8. Production after f27a555 [deploy]: walk_booking 25/25 at 1440 and 390; walk_directory 66/66 and 68/68; 0 page errors.
