@@ -672,3 +672,9 @@
 12. Two walks updated for the new design: the business check's primary is now "Build its own agent"; the connect form opens from its fold.
 13. walk_devices failed once when run beside walk_ux: both share the tester's one kept agent. Alone it passes; walks on one login run one at a time.
 14. Production (e46b1e4): walk_pack 44/44 at 1440 and 390, 0 page errors.
+
+## 2026-12-04 — The architecture document in git
+
+1. docs/architecture.md: the architecture doc, rebuilt from every edit made to it, current to build e46b1e4.
+2. The doc itself belongs to the old Claude account, so this account could not export it; the git copy is the one to keep.
+3. Brought up to date in the copy: pack and hostedok keys, walk_devices and walk_pack, and four gaps closed on 3 Dec.
