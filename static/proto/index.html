@@ -1425,7 +1425,7 @@
 
   /* ---------- our directory: your agent searches it, picks the agent that fits, and asks it. Free: no model. ---------- */
   const DIRECTING = () => PLAN.cat === "directory" && mine;
-  const DIR_EX = ["A 3BHK interior in Gurgaon", "A plumber in Virginia", "Track my parcel", "A framed print of a Van Gogh", "A room in Valencia for 2, 15 to 17 January 2027", "My landlord kept my deposit"];
+  const DIR_EX = ["A 3BHK interior in Gurgaon", "A room in Valencia for 2, 15 to 17 January 2027", "Book a table in London", "Track my parcel", "A plumber in Virginia", "My landlord kept my deposit"];   // a real booking is one tap from the first screen
   let DIRLIST = null, DIRRUN = (() => { try { return JSON.parse(sessionStorage.getItem("am.dir") || "null"); } catch { return null; } })();
   const keepDir = () => { try { DIRRUN && !DIRRUN.busy ? sessionStorage.setItem("am.dir", JSON.stringify(DIRRUN)) : sessionStorage.removeItem("am.dir"); } catch {} };
   const ageOf = (iso) => { const t = Date.parse(iso || ""); if (!t) return ""; const m = Math.round((Date.now() - t) / 6e4);

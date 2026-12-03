@@ -16,6 +16,8 @@ const { open } = require('./lib.js');
     ok('the categories are folded behind one line, below the field', await has('details.buy.fold:not([open])') && (await p.$eval('details.buy.fold', (d) => d.getBoundingClientRect().top)) > (await p.$eval('#dirQ', (x) => x.getBoundingClientRect().top)), '');
     const prim0 = await p.evaluate(() => [...document.querySelectorAll('.side .btn.primary, .pane.on .btn.primary')].filter((b) => b.offsetParent).length);
     ok('one primary on the opening screen', prim0 === 1, prim0);
+    const ex0 = await p.$$eval('#side [data-dir-ex]', (x) => x.map((e) => e.dataset.dirEx));
+    ok('the opening examples put a real booking one tap away: the dated room and the London table, right after Evas', /Valencia/.test(ex0[1] || '') && ex0[2] === 'Book a table in London', ex0.join(' | '));
     await shot('dir-open');
     await p.click('details.buy.fold summary'); await p.waitForTimeout(300);
     ok('opening the fold shows every category, ours first', (await p.$$eval('details.buy.fold[open] [data-cat]', (x) => x.length)) >= 10 && /our directory/i.test(await txt('.buy [data-cat]')), await txt('details.buy.fold'));
@@ -97,6 +99,12 @@ const { open } = require('./lib.js');
     ok('a dated room need picks pickyourmatch, and it answers with live totals for those nights', /pickyourmatch/i.test(await txt('#flightPane .ticket')) && /answered/.test(await txt('#flightPane .ticket .band')) && /2027-01-15/.test(await txt('#flightPane .dreply')) && /total/i.test(await txt('#flightPane .dreply')), (await txt('#flightPane .dreply')).slice(0, 160));
     ok('the directory now holds 26 agents', /of 26|26 business agents|directory of 26/.test(await txt('#flightPane .dflow')), (await txt('#flightPane .dflow .tt')).slice(0, 80));
     await shot('dir-room');
+
+    // ---- 7c. the London table from its example: restaurants with their own booking links, never a shop for the word
+    await tap('[data-dir-ex="Book a table in London"]', 'example: a table in London'); await tap('#goDir', 'send'); await result();
+    if (await has('[data-dir-allnow]')) await tap('[data-dir-allnow]', 'Show it all now');
+    ok('the London table picks Surfing Dog, asked for places that take bookings, and each comes with its booking link', /Surfing Dog/.test(await txt('#flightPane .ticket')) && /that takes bookings/.test(await txt('#flightPane .htalk')) && /book it at its own booking link/i.test(await txt('#flightPane .dreply')), (await txt('#flightPane .dreply')).slice(0, 200));
+    await shot('dir-table');
 
     // ---- 8. a business, seen by agents: its listing, its website, its agent (the customer demo)
     const doors = async () => { await p.waitForFunction(() => !/looking for/i.test(document.querySelector('#goDir')?.textContent || '') && /doors open|couldn't read/.test(document.querySelector('#flightPane .h2')?.textContent || ''), null, { timeout: 90000 }).catch(() => {});

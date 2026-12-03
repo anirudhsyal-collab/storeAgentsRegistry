@@ -582,3 +582,9 @@
 6. Proof: 176 tests pass (2 new); local walk_booking 25/25 at 1440 and 390; walk_directory 67/67 and 69/69.
 7. One run saw pickyourmatch time out at 20 s on a cold dated search; three repeats took 0.3 s. The screen said "didn't answer" with the reason.
 8. Production after f27a555 [deploy]: walk_booking 25/25 at 1440 and 390; walk_directory 66/66 and 68/68; 0 page errors.
+
+## 2026-12-03 — A real booking one tap from the first screen
+
+1. Opening examples now run: 3BHK in Gurgaon, the dated Valencia room, Book a table in London, parcel, plumber, deposit; the Van Gogh print dropped to keep six.
+2. walk_directory checks the order and taps the London table: Surfing Dog, asked for places that take bookings, each with its booking link.
+3. Proof: local walk_directory 69/69 at 1440, 71/71 at 390.
