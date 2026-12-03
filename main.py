@@ -175,6 +175,7 @@ async def serve_home():
 async def health():
     return {
         "status": "ok",
+        "build": (os.getenv("VERCEL_GIT_COMMIT_SHA") or "local")[:7],   # the commit being served: how a deploy is confirmed
         "store": store.kind,
         "indexed_merchants": len(store.list_merchants()),
         "model_key_configured": bool(os.getenv("ANTHROPIC_API_KEY")),

@@ -432,3 +432,10 @@ async def test_a_kept_agent_is_cleaned_and_never_dated_ahead(app_env):
         assert got["plan"]["area"] == "Sagar’s b" and got["t"] < 9e15
         r = await c.post("/api/agent", content='{"me": {}, "plan": {}, "t": NaN}', headers={"Content-Type": "application/json"})
         assert r.status_code in (400, 422)
+
+
+async def test_health_names_the_build_it_serves(app_env, monkeypatch):
+    async with client() as c:
+        assert (await c.get("/health")).json()["build"] == "local"
+        monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "1567789abcdef")
+        assert (await c.get("/health")).json()["build"] == "1567789"
