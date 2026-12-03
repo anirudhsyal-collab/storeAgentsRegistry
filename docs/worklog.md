@@ -623,3 +623,5 @@
 3. Tried first: a language line on every message. It broke two agents (IndiaInsurances searched on it; Surfing Dog stopped answering), so it was dropped.
 4. An agent's example questions are kept in every language its card gives; the page offers the one in the person's script ("Which Kamchatka tours have free seats next week?").
 5. Proof: 181 tests; Vedar asked as a Russian reader answered in English, was asked again, and answered in Russian; walk_booking 44/44 at 1440 and 390 (Vedar 8/8); walk_directory 69/71.
+6. Production after 51113d1 (agent cards cleared): walk_booking 44/44 at 1440 and 390; walk_directory 68/70; 0 page errors.
+7. Architecture document written: https://claude.ai/artifact/MQSCppw7aDPXrGJZRki6NY
