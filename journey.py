@@ -192,7 +192,24 @@ def code_rules(pp: dict) -> list:
     for r in (pp.get("objective"), style.get("price"), style.get("talk")):
         if r and r not in out:
             out.append(r)
-    return out + [f"Pays alone up to {pp.get('limit_coins')} SI coins"]
+    return out + [f"Pays alone up to {wallet_money(pp.get('limit_coins') or 0, pp.get('wallet_currency') or 'SI', pp.get('wallet_rate'))}"]
+
+
+def indian(n: int) -> str:
+    """Indian digit grouping: 3,534 · 46,495 · 1,00,000."""
+    s = str(abs(n))
+    head, tail = s[:-3], s[-3:]
+    while len(head) > 2:
+        tail, head = head[-2:] + "," + tail, head[:-2]
+    return ("-" if n < 0 else "") + (head + "," + tail if head else tail)
+
+
+def wallet_money(coins: float, cur: str, rate: Optional[float]) -> str:
+    """An amount kept in SI coins (1 coin = 1 USD), said in the wallet's own currency at the day's rate."""
+    if cur == "SI" or not rate:
+        return f"{round(coins):,} SI coins"
+    n = round(coins * rate)
+    return f"\u20b9{indian(n)}" if cur == "INR" else f"{cur} {n:,}"
 
 
 def clean_passport(raw) -> dict:
@@ -255,6 +272,7 @@ def build_passport(given: dict, name: str, box, shops: list, area: str, rates: O
         "contact": given.get("contact") or "WhatsApp",
         "pays_with": "SI wallet" if given.get("wallet_currency", "SI") == "SI" else f"{given['wallet_currency']} wallet",
         "wallet_currency": given.get("wallet_currency") or "SI", "currency": cur,
+        "wallet_rate": 1.0 if (given.get("wallet_currency") or "SI") in ("SI", "USD") else (rates or RATES).get(given.get("wallet_currency")),
         "want": f"Dinner {party_words(party)}, {day} {at}", "day": day, "time": at, "party": party,
         "cuisine": ", ".join(c for c in food if c.lower() not in NOT_CUISINE) or "any",
         "budget": budget, "auto_approve": auto,

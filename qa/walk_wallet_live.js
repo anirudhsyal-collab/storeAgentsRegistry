@@ -44,6 +44,7 @@ const { open } = require('./lib.js');
       ok('run 1: the wallet after is in dollars, and says what reached the place', /USD [\d,]+ paid, INR [\d,]+ to the place/.test(await txt('#dealPane .wal')), await txt('#dealPane .wal'));
     } else ok('run 1: a booking was made (converting is allowed)', false, deal.slice(0, 300));
     ok('run 1: the limit leads with the wallet\'s currency', /inside your USD \d+ \(INR [\d,]+\) limit/.test(deal), (deal.match(/At .{0,120}limit/) || [''])[0]);
+    ok('run 1: the run\'s own card says its limit in dollars, written so by the server, and no SI coins', /Pays alone up to USD \d+/.test(await txt('#idc')) && !/SI coins/i.test(await txt('#idc')), (await txt('#idc')).slice(-260));
     await clean('run 1 deal'); await shot('wallet-live-convert'); }
 
     // ---- run 2: never pay in another currency

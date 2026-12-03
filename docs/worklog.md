@@ -644,3 +644,10 @@
 
 1. /health now carries "build": the first 7 characters of the commit Vercel serves ("local" on a Mac).
 2. Proof: 186 tests (1 new); production checked after the deploy below.
+
+## 2026-12-03 — The run's limit in the wallet's own currency
+
+1. The server wrote the run's rule as "Pays alone up to 38 SI coins" whatever the wallet held; the page re-said it.
+2. Now the passport carries the wallet's rate and the rule is written in the wallet's currency: ₹3,534 (Indian grouping), USD 38, or SI coins only for an SI wallet; no rate means coins, never a made-up figure.
+3. Flights unchanged: fares, budget and limit are in USD, the fares' own currency, with the wallet's amount beside them on the page.
+4. Proof: 187 tests (1 new).

@@ -41,3 +41,15 @@ def test_an_airline_is_nonstop_only_where_it_is_known_to_be_and_flights_hear_not
     assert any(jf.draw_offer(c, trip, 4150, row, {"nonstop": True, "via": None})["nonstop"] for c in ("SQ", "AI", "6E", "UK"))
     pp = {"name": "T", "persona": "Founder", "objective": "Best price", "style": {}, "time": "8 pm", "day": "Friday", "party": 2, "loves": {}, "limit_coins": 800}
     assert set(jf.travel_passport(pp)) == {"name", "persona", "objective", "style", "limit_coins"}
+
+
+def test_the_runs_limit_is_said_in_the_wallets_own_currency():
+    rule = lambda cur, rate: journey.code_rules({"limit_coins": 38, "wallet_currency": cur, "wallet_rate": rate})[-1]
+    assert rule("INR", 92.99) == "Pays alone up to ₹3,534"
+    assert rule("USD", 1.0) == "Pays alone up to USD 38"
+    assert rule("SI", 1.0) == "Pays alone up to 38 SI coins"
+    assert rule("EUR", None) == "Pays alone up to 38 SI coins"   # no rate: said in coins, never a made-up figure
+    assert journey.indian(100000) == "1,00,000" and journey.indian(46495) == "46,495"
+    pp, cur, _ = journey.build_passport({"wallet_currency": "INR", "limit_coins": 38}, "Asha", (28.4, 77.0, 28.5, 77.1), [], "Gurugram",
+                                        {"INR": 92.99, "USD": 1.0})
+    assert pp["wallet_rate"] == 92.99 and pp["wallet_currency"] == "INR"
