@@ -94,9 +94,37 @@ def test_a_missing_title_match_falls_back_to_the_brand(monkeypatch):
     import asyncio
     asked = []
 
-    async def fake(http, q, site=""):
+    async def fake(http, q, site="", near=None):
         asked.append(q)
         return {"state": "found", "name": "Lenskart.com at Bhajanpura", "website": "", "match": "likely"} if q == "lenskart" else {"state": "missing", "query": q}
     monkeypatch.setattr(f, "read_listing", fake)
     got = asyncio.run(f.find_listing(None, "Lenskart.com®", "lenskart.com"))
     assert asked == ["lenskart.com", "lenskart"] and got["state"] == "found"
+
+
+def test_the_listing_is_searched_near_the_person_and_named(monkeypatch):
+    import asyncio
+    import httpx
+    import main
+    sent = []
+
+    def handler(req):
+        import json as _j
+        sent.append(_j.loads(req.content))
+        return httpx.Response(200, json={"places": []})
+    monkeypatch.setenv("GOOGLE_PLACES_API_KEY", "k")
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as h:
+            return await f.find_listing(h, "Lenskart.com®", "lenskart.com", (28.6, 77.2), "New Delhi")
+    got = asyncio.run(go())
+    assert sent[0]["locationBias"]["circle"]["center"] == {"latitude": 28.6, "longitude": 77.2}
+    assert got["near"] == "New Delhi"
+    door = f.doors(got, {"visits": [], "robots": {"rules": []}, "facts": {"types": ["x"]}, "host": ""}, {"state": "missing", "card": "https://lenskart.com/x"}, {"sites": {}}, "lenskart.com")[0]
+    assert "near New Delhi" in door["said"]
+
+    class R:
+        headers = {"x-vercel-ip-latitude": "28.61", "x-vercel-ip-longitude": "77.21", "x-vercel-ip-city": "New%20Delhi"}
+    assert main.near_person(R()) == ((28.61, 77.21), "New Delhi")
+    R.headers = {"x-vercel-ip-latitude": "nope"}
+    assert main.near_person(R()) == (None, "")

@@ -1110,6 +1110,20 @@ FINDME_TTL = 24 * 3600
 FINDME_DAILY = 30   # fresh reads per login per day: each one reads a Google listing, which is paid
 
 
+def near_person(request: Request) -> tuple:
+    """Where the person is, from the host's reading of their connection: (lat, lon) and a place name, or (None, "") when unknown."""
+    h = request.headers
+    try:
+        lat, lon = float(h.get("x-vercel-ip-latitude", "")), float(h.get("x-vercel-ip-longitude", ""))
+    except ValueError:
+        return None, ""
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None, ""
+    from urllib.parse import unquote
+    city = " ".join(unquote(h.get("x-vercel-ip-city", "")).split())[:40]
+    return (lat, lon), city
+
+
 def take_slot(name: str, cap: int) -> bool:
     """Claim one of `cap` slots atomically: each slot is a row the database inserts once, so two requests at once can't share one."""
     return any(store.try_lock(f"{name}:{i}", 10 ** 9) for i in range(cap))
@@ -1139,7 +1153,8 @@ async def find_this_business(request: Request, body: dict):
     site = findme.site_from(str(body.get("site") or ""))
     if not site:
         raise HTTPException(status_code=400, detail="Type a website, like evasdesigns.in.")
-    key = f"findme:{site}"
+    near, place = near_person(request)
+    key = f"findme:{site}" + (f":{round(near[0])},{round(near[1])}" if near else "")
     kept = store.get(key)
     if kept and not body.get("fresh") and time.time() - kept.get("t", 0) < FINDME_TTL:
         return {**kept["v"], "kept": True}
@@ -1148,7 +1163,7 @@ async def find_this_business(request: Request, body: dict):
     async with httpx.AsyncClient() as http:
         web = await findme.read_website(http, site)
         agent = await findme.read_agent(http, site)
-        listing = await findme.find_listing(http, web["facts"]["title"], site)
+        listing = await findme.find_listing(http, web["facts"]["title"], site, near, place)
     reg = await registry_by_site()
     ours = next((e["slug"] for e in directory.ENTRIES if directory.site_of(urlparse(e["card"]).hostname or "") == site), None)
     out = {"site": site, "at": now_iso(), "listing": listing, "web": web, "agent": agent, "doors": findme.doors(listing, web, agent, reg, site),
@@ -1164,7 +1179,8 @@ async def ask_this_business(request: Request, body: dict):
     if not session_name(request):
         raise HTTPException(status_code=401, detail="Sign in first.")
     site = findme.site_from(str(body.get("site") or ""))
-    kept = store.get(f"findme:{site}") if site else None
+    near, _ = near_person(request)
+    kept = store.get(f"findme:{site}" + (f":{round(near[0])},{round(near[1])}" if near else "")) if site else None
     a = (kept or {}).get("v", {}).get("agent") or {}
     if not a.get("ok") or not a.get("endpoint"):
         raise HTTPException(status_code=409, detail="This business has no agent that passed our checks. Check it again first.")

@@ -162,13 +162,16 @@ def is_theirs(p: dict, site: str) -> str:
     return "likely" if len(b) >= 4 and (b in name or (len(name) >= 5 and name in b)) else ""
 
 
-async def read_listing(http: httpx.AsyncClient, query: str, site: str = "") -> dict:
+async def read_listing(http: httpx.AsyncClient, query: str, site: str = "", near: Optional[tuple] = None) -> dict:
     """Google's listing for the business: one text search, the first match. Paid per call; the caller keeps the answer."""
     key = os.getenv("GOOGLE_PLACES_API_KEY")
     if not key:
         return {"state": "unread", "why": "our listing reader isn't switched on here"}
     try:
-        r = await http.post(PLACES_URL, json={"textQuery": query[:120], "pageSize": 3},
+        body = {"textQuery": query[:120], "pageSize": 3}
+        if near:   # Google ranks by where the search comes from: search near the person, never near our server
+            body["locationBias"] = {"circle": {"center": {"latitude": near[0], "longitude": near[1]}, "radius": 50000.0}}
+        r = await http.post(PLACES_URL, json=body,
                             headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": PLACES_MASK}, timeout=12)
         r.raise_for_status()
         got = r.json().get("places") or []
@@ -190,15 +193,15 @@ def queries_for(title: str, site: str) -> list:
     return list(dict.fromkeys(x.lower() for x in out))[:2]
 
 
-async def find_listing(http: httpx.AsyncClient, title: str, site: str) -> dict:
+async def find_listing(http: httpx.AsyncClient, title: str, site: str, near: Optional[tuple] = None, place: str = "") -> dict:
     """Tries the title, then the brand word; stops at the first listing that is theirs. At most two paid searches."""
     last = {"state": "missing", "query": site}
     for q in queries_for(title, site):
-        got = await read_listing(http, q, site)
+        got = await read_listing(http, q, site, near)
         if got["state"] in ("found", "unread"):
-            return got
+            return {**got, "near": place}
         last = got if got["state"] == "unsure" or last["state"] == "missing" else last
-    return last
+    return {**last, "near": place}
 
 
 def _row(p: dict) -> dict:
@@ -276,10 +279,10 @@ def doors(listing: dict, web: dict, agent: dict, reg: Optional[dict], site: str)
                                                 if not listing.get("website") else f"Your listing points to {listing['website']}, not {site}. Make them the same.")})
     elif listing.get("state") == "unsure":
         c = listing["closest"]
-        out.append({"door": "listing", "state": "closed", "said": f"No Google listing we can be sure is yours. The closest, {c['name']}, points to {c['website'] or 'no website'}.",
+        out.append({"door": "listing", "state": "closed", "said": f"No Google listing{' near ' + listing['near'] if listing.get('near') else ''} we can be sure is yours. The closest, {c['name']}, points to {c['website'] or 'no website'}.",
                     "fix": "Make your Google listing's name and website match this site, so an assistant links the two."})
     elif listing.get("state") == "missing":
-        out.append({"door": "listing", "state": "closed", "said": f"No Google listing matched “{listing.get('query', '')}”.",
+        out.append({"door": "listing", "state": "closed", "said": f"No Google listing{' near ' + listing['near'] if listing.get('near') else ''} matched “{listing.get('query', '')}”.",
                     "fix": "Claim your Google Business Profile with the same name your website uses."})
     else:
         out.append({"door": "listing", "state": "unread", "said": listing.get("why", "not read"), "fix": None})

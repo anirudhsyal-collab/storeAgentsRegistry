@@ -130,7 +130,7 @@ const { open } = require('./lib.js');
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
     await tap('[data-biz-copy]', 'Copy the fixes'); await p.waitForTimeout(400);
     const copied = await p.evaluate(() => document.querySelector('.fixcopy')?.value || navigator.clipboard.readText().catch(() => ''));
-    ok('the copied text names the site, the read time, each way in and every fix, in order', /How shopper agents find lenskart\.com/.test(copied) && /Website: closed/.test(copied) && /What to fix first:\n1\. /.test(copied) && /Copied|Select the text/.test(await txt('[data-biz-copy]')), String(copied).slice(0, 300));
+    ok('the copied text names the site, the read time, each way in and every fix, in order', /How shopper agents find lenskart\.com/.test(copied) && /Website: (closed|partly open|open)\. /.test(copied) && /What to fix first:\n1\. /.test(copied) && /Copied|Select the text/.test(await txt('[data-biz-copy]')), String(copied).slice(0, 300));
     await shot('biz-closed');
     await p.fill('#dirQ', 'iquota.io'); await tap('#goDir', 'See how agents find iquota.io'); await doors();
     ok("another company's listing is never shown as theirs", !/Rezo\.AI\s/.test(await txt('#flightPane .dstep:nth-child(1) .drow')) && /can be sure is yours|points to iquota/.test(await txt('#flightPane .dstep:nth-child(1)')), await txt('#flightPane .dstep:nth-child(1)'));

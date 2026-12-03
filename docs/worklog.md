@@ -544,3 +544,6 @@
 4. Fix: marks (® ™ ©) dropped, then the brand word tried if the title finds nothing; at most two paid searches. Lenskart, Evas and Haldiram's all find their listing again.
 5. Lenskart walk checks now follow what the read found, so they hold on either network.
 6. Proof: 169 tests pass (2 new); walk_directory 65/65 at 1440, 67/67 at 390 locally.
+7. Production read again from Vercel: Lenskart, Haldiram's and Bikanervala found no listing. Proved Google ranks by the caller's place: "lenskart" near New York gives LensCrafters, near Delhi the Lenskart flagship.
+8. Fix: the listing is searched near the person (Vercel's reading of their connection), and the screen names the place ("No listing near Ashburn…"). Results are kept per site and place.
+9. Proof: 170 tests pass (1 new); walk_directory 64/64 at 1440, 66/66 at 390 locally.
