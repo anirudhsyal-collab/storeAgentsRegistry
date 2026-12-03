@@ -1070,7 +1070,7 @@ def directory_view(e: dict, r: dict) -> dict:
     """One agent as the page shows it: our notes, its card's own words, and today's checks."""
     return {"slug": e["slug"], "name": r.get("name") or e["slug"], "org": r.get("org") or "", "kind": e["kind"], "area": e["area"],
             "can_buy": e["can_buy"], "shop": e.get("shop"), "card": e["card"], "site": directory.site_of(urlparse(e["card"]).hostname or ""),
-            "about": r.get("about") or "", "skills": [{"name": s["name"], "example": s["example"]} for s in (r.get("skills") or [])[:8]],
+            "about": r.get("about") or "", "skills": [{"name": s["name"], "example": s["example"], "examples": s.get("examples") or []} for s in (r.get("skills") or [])[:8]],
             "version": r.get("version"), "state": r.get("state"), "why": r.get("why"), "checks": r.get("checks") or [], "ms": r.get("ms"),
             "via": e.get("via"), "endpoint": r.get("endpoint"), "skill_count": len(r.get("skills") or []), "login": "none" if r.get("ok") else None}
 
@@ -1113,7 +1113,7 @@ async def ask_our_directory(request: Request, body: dict):
     r = by[pick["slug"]]
     question, acted = directory.question_for(need)
     async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (shopping agent)"}) as http:
-        reply = await directory.talk(http, r["endpoint"], r["version"], question)
+        reply = await directory.talk(http, r["endpoint"], r["version"], question, directory.language_of(request.headers.get("accept-language", "")))
     site = directory.site_of(urlparse(pick["card"]).hostname or "")
     return {**out, "ok": True, "chosen": chosen, "pick": directory_view(pick, r), "question": question, "acted": acted,
             "reply": reply, "links": directory.links_on_site(reply.get("text") or "", site), "at": now_iso()}
@@ -1204,7 +1204,7 @@ async def ask_this_business(request: Request, body: dict):
         raise HTTPException(status_code=409, detail="This business has no agent that passed our checks. Check it again first.")
     q, acted = directory.question_for(" ".join(str(body.get("q") or "").split())[:300] or "Who are you, and what can you do for a customer?")
     async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (shopping agent)"}) as http:
-        reply = await directory.talk(http, a["endpoint"], a["version"], q)
+        reply = await directory.talk(http, a["endpoint"], a["version"], q, directory.language_of(request.headers.get("accept-language", "")))
     return {"site": site, "question": q, "acted": acted, "reply": reply, "links": directory.links_on_site(reply.get("text") or "", site), "at": now_iso()}
 
 

@@ -4,7 +4,7 @@ const { open } = require('./lib.js');
 const NEEDS = [
   { q: 'A room in Valencia for 2, 15 to 17 January 2027', pick: 'pickyourmatch', name: /pickyourmatch/i, says: /2027-01-15[\s\S]*total/i, expect: 'pickyourmatch answers with rooms free on those nights, each with its total and a link to book that exact room' },
   { q: 'Book a table in London', pick: 'surfingdog', name: /Surfing Dog/i, says: /book it at its own booking link/i, expect: 'Surfing Dog answers with London places whose own booking link it names, never a shop for the word table' },
-  { q: 'A volcano tour in Kamchatka', pick: 'vedar-kamchatka', name: /Vedar|Kamchatka/i, says: /tour|volcano|seat|Kamchatka|тур|вулкан/i, expect: 'Vedar answers with live tours (in English or Russian: it picks its own language)' },
+  { q: 'A volcano tour in Kamchatka', pick: 'vedar-kamchatka', name: /Vedar|Kamchatka/i, says: /tour|volcano|seat|Kamchatka/i, english: true, expect: 'Vedar answers with live tours, in English: we ask every agent to answer in the person\'s language' },
   { q: 'Family activities in Oslo', pick: 'opplevagent', name: /Opplev/i, says: /Oslo/, rows: 6, expect: 'Opplevagent answers in data: its experiences show as named rows with place and price, never a bare count' },
   { q: 'Health insurance for a family of 4 in Delhi', pick: 'indiainsurances', name: /IndiaInsurances/i, says: /Health/i, rows: 6, expect: 'IndiaInsurances answers with family health policies by name and insurer, never a bare count' },
   { q: 'A dentist in Oslo', pick: 'finn-tannlege', name: /tannlege/i, says: /Oslo/i, rows: 6, expect: 'Finn-tannlege answers with Oslo clinics by name and place, never a bare count' },
@@ -27,12 +27,16 @@ const NEEDS = [
       const band = await txt('#flightPane .ticket .band'), reply = await txt('#flightPane .dreply');
       ok(`"${n.q}" picks ${n.pick}`, picked === n.pick && n.name.test(await txt('#flightPane .ticket')), `${picked} | ${(await txt('#flightPane .dflow')).slice(0, 200)}`);
       ok(`${n.pick} answered, in its own words`, /answered/.test(band) && n.says.test(reply) && reply.length > 40, `${band} | ${reply.slice(0, 200)}`);
+      const cyr = (x) => { const l = x.slice(0, 400).match(/\p{L}/gu) || []; return l.filter((c) => /\p{Script=Cyrillic}/u.test(c)).length / Math.max(1, l.length); };
+      const lead = reply.split(/[:•\n]/)[0];   // its own opening words; tour names it quotes may stay Russian
+      if (n.english) ok(`${n.pick} answers in English, as asked (its own names may stay Russian)`, lead.length > 8 && cyr(lead) < 0.1, `${Math.round(cyr(reply) * 100)}% Cyrillic overall | lead: ${lead.slice(0, 120)}`);
       if (n.rows) ok(`${n.pick}'s rows say "book at" only where the agent sent a booking link`, n.pick === 'opplevagent' ? /book at koknorge\.no/.test(await txt('#flightPane .dreply .found')) : !/book at/.test(await txt('#flightPane .dreply .found')), await txt('#flightPane .dreply .found'));
       if (n.rows) ok(`${n.pick}'s finds show as ${n.rows} named rows, the rest behind See all`, (await p.$$eval('#flightPane .dreply .found > .drow', (x) => x.length)) === n.rows && /See all \d+/i.test(await txt('#flightPane .dreply .found')), await txt('#flightPane .dreply'));
       log(`ANSWER ${n.pick} (${reply.length} chars): ${reply.replace(/\s+/g, ' ').slice(0, 400)}`);
       await clean(`${n.pick} answer`); await shot(`book-${n.pick}`);
       await p.$eval('#flightPane .dreply', (x) => x.scrollIntoView({ block: 'start' })).catch(() => {}); await p.waitForTimeout(400); await shot(`book-${n.pick}-reply`);
       const nextQ = await p.$eval('#flightPane .nextup .btn.primary', (x) => x.textContent).catch(() => '');
+      if (n.english) ok(`${n.pick}: the next question it offers is in English`, /^Ask it/.test(nextQ) && cyr(nextQ) === 0, nextQ);
       if (/^Ask it/.test(nextQ)) {
         await tap('#flightPane .nextup .btn.primary', nextQ); await result();
         const r2 = await txt('#flightPane .dreply');

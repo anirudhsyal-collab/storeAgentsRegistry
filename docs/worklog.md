@@ -615,3 +615,11 @@
 11. Production after 16bf347 (login in India, wallet starts in INR): walk_wallet 23/23 at 1440 and 390; walk_journey 221/220; walk_ux 31/32; walk_directory 68/70; walk_booking 41/42 then Vedar re-asked 6/6 (one ERR_NETWORK_CHANGED on this Mac).
 12. walk_journey and walk_ux now expect the wallet's currency beside USD in budgets, not SI coins only.
 13. Not covered: Vedar answers in Russian to an English question; we pass no reply language yet.
+
+## 2026-12-03 — Agents answer in the person's language
+
+1. The person's language comes from their browser's first choice (Accept-Language); unknown means English.
+2. The question goes out as asked. Only if the answer's opening words come back in another script do we ask once more, adding "Please answer in English".
+3. Tried first: a language line on every message. It broke two agents (IndiaInsurances searched on it; Surfing Dog stopped answering), so it was dropped.
+4. An agent's example questions are kept in every language its card gives; the page offers the one in the person's script ("Which Kamchatka tours have free seats next week?").
+5. Proof: 181 tests; Vedar asked as a Russian reader answered in English, was asked again, and answered in Russian; walk_booking 44/44 at 1440 and 390 (Vedar 8/8); walk_directory 69/71.

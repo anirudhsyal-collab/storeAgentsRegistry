@@ -186,9 +186,10 @@ def _skills(card: dict) -> list:
     for s in (card.get("skills") or [])[:12]:
         if not isinstance(s, dict):
             continue
-        ex = next((x for x in s.get("examples") or [] if isinstance(x, str) and x.strip() and not x.strip().startswith(("{", "["))), "")
+        exs = [x.strip()[:140] for x in s.get("examples") or [] if isinstance(x, str) and x.strip() and not x.strip().startswith(("{", "["))][:4]
         out.append({"name": ra._tidy(str(s.get("name") or s.get("id") or ""))[:70], "about": str(s.get("description") or "")[:220],
-                    "example": ex[:140], "tags": [str(t)[:40] for t in (s.get("tags") or [])[:10]]})
+                    "example": exs[0] if exs else "", "examples": exs,   # every language the card gives; the page shows the person's
+                    "tags": [str(t)[:40] for t in (s.get("tags") or [])[:10]]})
     return out
 
 
@@ -388,7 +389,58 @@ def _reply(body: dict) -> dict:
             "error": str((body.get("error") or {}).get("message") or "")[:200] if isinstance(body.get("error"), dict) else ""}
 
 
-async def talk(http: httpx.AsyncClient, endpoint: str, version: str, text: str) -> dict:
+LANGS = {"en": "English", "hi": "Hindi", "ru": "Russian", "no": "Norwegian", "nb": "Norwegian", "nn": "Norwegian", "es": "Spanish",
+         "de": "German", "fr": "French", "it": "Italian", "pt": "Portuguese", "nl": "Dutch", "sv": "Swedish", "da": "Danish",
+         "fi": "Finnish", "pl": "Polish", "tr": "Turkish", "ar": "Arabic", "ja": "Japanese", "ko": "Korean", "zh": "Chinese",
+         "th": "Thai", "id": "Indonesian", "vi": "Vietnamese", "uk": "Ukrainian", "ta": "Tamil", "bn": "Bengali", "mr": "Marathi"}
+
+
+def language_of(accept_language: str) -> tuple[str, str]:
+    """The person's language, from their browser's first choice: (code, name). Unknown or absent: English."""
+    first = (accept_language or "").split(",")[0].split(";")[0].strip().lower()
+    code = first.split("-")[0] if first else "en"
+    return (code, LANGS[code]) if code in LANGS else ("en", "English")
+
+
+SCRIPTS = {"ru": "Cyrillic", "uk": "Cyrillic", "hi": "Devanagari", "mr": "Devanagari", "ar": "Arabic", "ja": "Han", "zh": "Han",
+           "ko": "Hangul", "th": "Thai", "ta": "Tamil", "bn": "Bengali"}   # every other language we name writes in Latin letters
+RANGES = [("Latin", 0x41, 0x24F), ("Cyrillic", 0x400, 0x4FF), ("Arabic", 0x600, 0x6FF), ("Devanagari", 0x900, 0x97F), ("Bengali", 0x980, 0x9FF),
+          ("Tamil", 0xB80, 0xBFF), ("Thai", 0xE00, 0xE7F), ("Hangul", 0xAC00, 0xD7AF), ("Han", 0x3040, 0x9FFF)]
+
+
+def script_of(text: str) -> str:
+    """The script most of an answer's first 80 letters are in: how we tell a reply came back in another language."""
+    count: dict = {}
+    for ch in [c for c in (text or "") if c.isalpha()][:80]:
+        name = next((n for n, lo, hi in RANGES if lo <= ord(ch) <= hi), "other")
+        count[name] = count.get(name, 0) + 1
+    return max(count, key=count.get) if count else ""
+
+
+def lead_of(text: str) -> str:
+    """An answer's own opening words: before the first colon, bullet or line break, quoted names left out."""
+    bare = re.sub(r'"[^"]*"|“[^”]*”|«[^»]*»', " ", text or "")
+    lead = re.split(r"[:•\n]", bare.strip(), maxsplit=1)[0]
+    return lead if sum(c.isalpha() for c in lead) >= 10 else bare
+
+
+def in_other_language(text: str, lang: tuple[str, str]) -> bool:
+    got = script_of(lead_of(text))
+    return bool(got) and got != SCRIPTS.get(lang[0], "Latin")
+
+
+async def talk(http: httpx.AsyncClient, endpoint: str, version: str, text: str, lang: tuple[str, str] = ("en", "English")) -> dict:
+    """The question as asked; if the answer comes back in another script than the person's, the same question once more,
+    asking for their language. Sent only then: some agents search on every word they get, and one refuses anything extra."""
+    got = await _talk(http, endpoint, version, text)
+    if got.get("text") and in_other_language(got["text"], lang):
+        again = await _talk(http, endpoint, got.get("version") or version, f"{text}\n\nPlease answer in {lang[1]}.")
+        if again.get("text") and not in_other_language(again["text"], lang):
+            return {**again, "asked_again_in": lang[1], "first_in": script_of(lead_of(got["text"]))}
+    return got
+
+
+async def _talk(http: httpx.AsyncClient, endpoint: str, version: str, text: str) -> dict:
     """One message each way. If the agent refuses the version its card named, try the other one once."""
     tried = []
     for v in ([version, "0.3" if version == "1.0" else "1.0"]):

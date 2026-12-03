@@ -181,3 +181,15 @@ def test_norwegian_and_insurer_records_read_as_rows():
     assert got["items"][0]["title"] == "TANNLEGE OSLO AS" and got["items"][0]["place"] == "Oslo" and got["items"][0]["host"] == "oslotannlegeklinikk.no"
     got = d.items_of([{"results": [{"name": "Family Health Optima", "insurer": "Star Health", "url": "https://indiainsurances.com/p"}]}])
     assert got["items"][0]["about"] == "Star Health" and got["items"][0]["books"] is False   # a policy page is not a booking
+
+
+def test_an_answer_in_another_script_is_asked_again_in_the_persons_language():
+    assert d.language_of("en-IN,en;q=0.9,hi;q=0.8") == ("en", "English")
+    assert d.language_of("nb-NO,nb;q=0.9") == ("nb", "Norwegian")
+    assert d.language_of("") == ("en", "English") and d.language_of("xx-YY") == ("en", "English")
+    ru = "Вулканные туры на платформе Ведар — по сезону и уровню подготовки."
+    en = 'Volcano tours on Vedar: "Восхождение на вулкан Горелый" — 12 h, 15 000 ₽'
+    assert d.script_of(ru) == "Cyrillic" and d.script_of(d.lead_of(en)) == "Latin"
+    assert d.in_other_language(ru, ("en", "English")) and not d.in_other_language(en, ("en", "English"))
+    assert not d.in_other_language("Tannlege i Oslo sentrum", ("en", "English"))   # Norwegian is Latin: never re-asked
+    assert not d.in_other_language(ru, ("ru", "Russian"))
