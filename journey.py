@@ -107,6 +107,9 @@ def broken_rules(tk: dict, pp: dict) -> list:
         out.append("cash only")
     if "full prepayment" in pp.get("breakers", []) and "full prepayment" in dep:
         out.append("full prepayment")
+    held, priced = pp.get("wallet_currency") or "SI", pp.get("currency")
+    if "another currency" in pp.get("breakers", []) and priced and held not in ("SI", priced):   # SI coins settle in any currency
+        out.append("another currency")
     return out
 
 
@@ -133,7 +136,14 @@ LOVES_OK = {"Food": {"Indian", "South Indian", "Vegetarian", "Vegan", "Italian",
             "Gadgets": {"Apple", "Android", "Audio", "Cameras", "Wearables"},
             "Travel": {"City breaks", "Beaches", "Mountains"}, "Fitness": {"Running", "Yoga", "Gym"}}
 DAYS_OK, TIMES_OK = {"Tonight", "Friday", "Saturday"}, {"7 pm", "8 pm", "9 pm"}
-BREAKERS_OK = ["cash only", "full prepayment"]
+BREAKERS_OK = ["cash only", "full prepayment", "another currency"]
+DEFAULT_BREAKERS = ["cash only", "full prepayment"]   # paying in another currency is allowed unless the person says never
+RULE_WORDS = {"another currency": "pay in a currency your wallet doesn't hold"}
+
+
+def rule_words(rules: list) -> str:
+    return " or ".join(RULE_WORDS.get(r, r) for r in rules)
+WALLETS_OK = ["SI"] + sorted(RATES)   # SI coins, or a currency we hold a rate for
 # words that show a place serves a cuisine, read from its Google type and name
 CUISINE_WORDS = {"indian": ["indian", "dosa", "biryani", "tandoor", "udupi", "chettinad", "punjabi", "thali"],
                  "south indian": ["south indian", "dosa", "idli", "udupi", "chettinad", "kerala", "andhra"],
@@ -206,21 +216,22 @@ def _known_passport(raw) -> dict:
             "style": {k: pick(style.get(k), ok, STYLE_DEFAULT[k]) for k, ok in STYLE_OK.items()},
             "loves": {d: [x for x in loves[d] if isinstance(x, str) and x in ok][:7]
                       for d, ok in LOVES_OK.items() if isinstance(loves.get(d), list) and any(x in ok for x in loves[d] if isinstance(x, str))},
-            "breakers": [b for b in BREAKERS_OK if b in raw["breakers"]] if isinstance(raw.get("breakers"), list) else list(BREAKERS_OK),
+            "breakers": [b for b in BREAKERS_OK if b in raw["breakers"]] if isinstance(raw.get("breakers"), list) else list(DEFAULT_BREAKERS),
             "day": pick(raw.get("day"), DAYS_OK, "Friday"), "time": pick(raw.get("time"), TIMES_OK, "8 pm"),
             "budget_coins": num(raw.get("budget_coins"), 10, 1200, 68), "limit_coins": num(raw.get("limit_coins"), 5, 300, 38),
-            "party": num(raw.get("party"), 1, 8, 2)}
+            "party": num(raw.get("party"), 1, 8, 2), "wallet_currency": pick(raw.get("wallet_currency"), WALLETS_OK, "SI")}
 
 
 def clean_party(given: dict) -> int:
     return max(1, min(8, int(given.get("party") or 2)))
 
-def build_passport(given: dict, name: str, box, shops: list, area: str) -> tuple[dict, str, Optional[float]]:
-    """The run's passport, in the currency of the place scanned. Money given in SI coins is converted at RATES."""
+def build_passport(given: dict, name: str, box, shops: list, area: str, rates: Optional[dict] = None) -> tuple[dict, str, Optional[float]]:
+    """The run's passport, in the currency of the place scanned. Money given in SI coins (1 coin = 1 USD) is converted
+    at the day's rates (fx.usd_rates), else at RATES."""
     cur = next((s["place"]["price_range"]["currency"] for s in shops if (s["place"].get("price_range") or {}).get("currency")), None)
     country = next((s["place"].get("country") for s in shops if s["place"].get("country")), None)
     cur = cur or COUNTRY_CUR.get(country or "", "USD")
-    rate = RATES.get(cur)
+    rate = (rates or RATES).get(cur)
     loves = given.get("loves") or {}
     food = [x for x in loves.get("Food", [])]
     veg = any(x.lower() in DIETS for x in food)
@@ -241,12 +252,14 @@ def build_passport(given: dict, name: str, box, shops: list, area: str) -> tuple
         "name": name, "lives": area, "persona": given.get("persona") or "Founder",
         "about": ("Vegetarian. " if veg else "") + (f"Likes {', '.join(c for c in food if c.lower() not in NOT_CUISINE)} food." if food else ""),
         "loves": loves, "style": style, "objective": given.get("objective") or "Save my time",
-        "contact": given.get("contact") or "WhatsApp", "pays_with": "SI wallet",
+        "contact": given.get("contact") or "WhatsApp",
+        "pays_with": "SI wallet" if given.get("wallet_currency", "SI") == "SI" else f"{given['wallet_currency']} wallet",
+        "wallet_currency": given.get("wallet_currency") or "SI", "currency": cur,
         "want": f"Dinner {party_words(party)}, {day} {at}", "day": day, "time": at, "party": party,
         "cuisine": ", ".join(c for c in food if c.lower() not in NOT_CUISINE) or "any",
         "budget": budget, "auto_approve": auto,
         "must": (["vegetarian menu"] if veg else []) + [f"table for {party} at {at} {day}"],
-        "breakers": list(given["breakers"]) if isinstance(given.get("breakers"), list) else list(BREAKERS_OK),
+        "breakers": list(given["breakers"]) if isinstance(given.get("breakers"), list) else list(DEFAULT_BREAKERS),
         "cuisine_must": [c.lower() for c in food if c.lower() not in NOT_CUISINE],
         "min_rating": 4.0, "min_agent_score": 45, "radius_km": radius, "home": centre,
         "budget_coins": round(budget_coins), "limit_coins": round(limit_coins),
@@ -443,13 +456,13 @@ def hold_rules(pp: dict, talks: list, dec: dict, cur: str) -> dict:
     norm = lambda x: re.sub(r"[^a-z0-9]", "", (x or "").lower())[:18]
     win = next((tk for tk in talks if dec.get("winner") and norm(tk["name"]) == norm(dec["winner"])), None)
     if win and broken_rules(win, pp):
-        dec = {**dec, "winner": None, "why": f"{win['name']} broke your rule ({', '.join(broken_rules(win, pp))}), so your agent didn't book it.",
+        dec = {**dec, "winner": None, "why": f"{win['name']} broke your rule (never {rule_words(broken_rules(win, pp))}), so your agent didn't book it.",
                "needs_you": False, "ask_you": None}
         win = None
     others = [o for o in dec.get("others") or [] if not any(norm(o["name"]) == norm(tk["name"]) and broken_rules(tk, pp) for tk in talks)]
     for tk in talks:
         if broken_rules(tk, pp):
-            others.append({"name": tk["name"], "why_not": f"Your rule: never {' or '.join(broken_rules(tk, pp))}. It asked for that, so it was ruled out.",
+            others.append({"name": tk["name"], "why_not": f"Your rule: never {rule_words(broken_rules(tk, pp))}. It asked for that, so it was ruled out.",
                            "lost_because": "deal-breaker"})
     dec = {**dec, "others": others}
     base = final_price(win) if win else None   # the limit counts what the wallet pays: price plus service
@@ -493,7 +506,7 @@ async def scan(box, area: str, want: str, meter: SpendMeter, emit) -> dict:
             "read_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "shops": shops}
 
 
-async def run(box, area: str, given: dict, name: str, meter: SpendMeter) -> AsyncIterator[dict]:
+async def run(box, area: str, given: dict, name: str, meter: SpendMeter, rates: Optional[dict] = None) -> AsyncIterator[dict]:
     """The whole journey as a stream of events; the last is {"type": "result", "scan": ..., "talk": ...}."""
     given = clean_passport(given)
     q: asyncio.Queue = asyncio.Queue()
@@ -508,7 +521,7 @@ async def run(box, area: str, given: dict, name: str, meter: SpendMeter) -> Asyn
         if not sc["shops"]:
             await emit({"type": "error", "message": "No restaurants found in this box. Draw a bigger one, or somewhere busier."})
             return
-        pp, cur, rate = build_passport(given, name, box, sc["shops"], area)
+        pp, cur, rate = build_passport(given, name, box, sc["shops"], area, rates)
         await emit({"type": "stage", "text": f"Giving each of the {len(sc['shops'])} businesses its own agent, with a personality from its reviews…"})
         agents, _ = await asyncio.gather(personas(sc["shops"], pp, cur, meter), write_mandate(pp, meter))
         await emit({"type": "agents", "agents": agents})

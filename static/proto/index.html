@@ -160,6 +160,7 @@
   .lostrow .cite{margin-top:8px;font-size:13px;color:var(--accent)} .lostrow .cite span{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;margin-right:8px;color:var(--ink-3)}
   .wonwhy{margin-top:10px;font-size:13.5px;color:var(--ink-2)} .wonwhy b{color:var(--green);font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;margin-right:8px}
   .soont{font:500 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;font-style:normal;padding:2px 6px;border-radius:99px;background:var(--amber-tint);color:var(--amber);margin-left:6px}
+  .soont.here{background:var(--blue-tint);color:var(--accent)} .fxline{margin:10px 0 0;font-size:13px;color:var(--ink-2);line-height:1.55}
   @media (max-width:700px){.awr{grid-template-columns:1fr;gap:3px}}
   .lost .h2{font-weight:300;font-size:clamp(26px,2.4vw,34px);margin:10px 0 6px} .lost .h2 em{font-family:var(--serif);font-style:italic;color:var(--red)}
   .lost .sub{color:var(--ink-2);font-size:15px;max-width:70ch;margin:0 0 18px}
@@ -547,7 +548,8 @@
   const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
   let LIVE = new URLSearchParams(location.search).has("live");
   const saved_run = () => Promise.all([fetch("/proto/scan.json").then((r) => r.json()), fetch("/proto/talk.json").then((r) => r.json())]);
-  const [data, me] = await Promise.all([LIVE ? fetch("/api/journey/last").then((r) => r.json()).catch(() => ({})) : null, fetch("/api/me").then((r) => r.json()).catch(() => ({}))]);
+  const [data, me, FX] = await Promise.all([LIVE ? fetch("/api/journey/last").then((r) => r.json()).catch(() => ({})) : null, fetch("/api/me").then((r) => r.json()).catch(() => ({})),
+    fetch("/api/fx").then((r) => r.json()).catch(() => null)]);
   if (LIVE && !data?.talk) LIVE = false;
   const today = (x) => x && JSON.parse(JSON.stringify(x).replace(/"(price|set_menu|offer)_for_two"/g, '"$1_for_party"'));
   const [scan, talk] = (LIVE ? [data.scan, data.talk] : await saved_run()).map(today);
@@ -570,8 +572,17 @@
   const NAME_COMMON = new Set(["vegan", "vegetarian", "bar", "pub", "cafe", "coffee", "tea", "juice", "brunch", "breakfast", "fusion", "asian", "european", "continental", "american", "noodle"]);
   const coins = (local) => RATE ? Math.round(local / RATE) : Math.round(local);
   const money = (n) => n == null ? "—" : `${CUR} ${Math.round(n).toLocaleString("en-SG")}`;
-  const moneyC = (n) => n == null ? "—" : RATE ? `${money(n)} · ${coins(n).toLocaleString("en-SG")} SI coins` : money(n);
-  const coinLine = () => `1 SI coin is about USD 1${RATE && CUR !== "USD" ? `, about ${CUR} ${RATE >= 10 ? Math.round(RATE) : RATE}` : ""}.`;
+  const moneyC = (n) => n == null ? "—" : CUR === HELD ? money(n) : `${money(n)} · ${wIn(coinsFor(n))}`;   // a run's money: the place's, then the run's wallet
+  const coinLine = () => `1 SI coin is about USD 1${usdTo(CUR) && CUR !== "USD" ? `, about ${CUR} ${rateNum(usdTo(CUR))} (${rateSrc(CUR)})` : ""}.`;
+  // the wallet's currency: SI coins, US dollars or a local one. Amounts are kept in SI coins (1 coin = 1 USD) and shown in the wallet's currency at the day's rate.
+  const usdTo = (c) => c === "SI" || c === "USD" ? 1 : FX?.rates?.[c] ?? (c === CUR ? RATE : null);
+  const curName = (c) => c === "SI" ? "SI coins" : c;
+  const fmtCur = (n, c) => c === "SI" ? `${Math.round(n).toLocaleString("en-US")} SI coins` : c === "INR" ? `₹${Math.round(n).toLocaleString("en-IN")}` : `${c} ${Math.round(n).toLocaleString("en-US")}`;
+  const rateNum = (x) => x >= 1000 ? Math.round(x).toLocaleString("en-US") : x >= 1 ? x.toFixed(2) : String(Number(x.toPrecision(3)));   // a rate keeps its decimals: ₹92.99, USD 0.0108
+  const rateSrc = (c) => FX?.live?.[c] ? `${FX.source}, ${new Date(FX.date + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : (FX?.fixed_source || "our fixed reference rate, not live");
+  const WALLETS = [...new Set(["SI", "USD", "INR", me.currency].filter((c) => c && usdTo(c)))];   // SI coins, dollars, rupees, and where the person is
+  const ADD = (c) => c === "SI" || c === "USD" ? 500 : c === "INR" ? 50000 : Number((500 * usdTo(c)).toPrecision(1));
+
   const OWNER = cap(P.name), VIEWER = cap((me.name || "").split(" ")[0]) || OWNER;
   const IS_OWNER = VIEWER.toLowerCase() === OWNER.toLowerCase();
   if (me.name && /[?&]signin_error=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash);
@@ -622,6 +633,26 @@
   const ME = { ...JSON.parse(JSON.stringify(saved)), wallet: 500, ...(kept?.me || {}) };
   if (ME.persona === "Founder & CEO") ME.persona = "Founder"; if (P.persona === "Founder & CEO") P.persona = "Founder";  // older saved runs
   if (!Array.isArray(ME.breakers)) ME.breakers = [...(P.breakers || ["cash only", "full prepayment"])];
+  if (!WALLETS.includes(ME.cur)) ME.cur = me.currency && WALLETS.includes(me.currency) ? me.currency : "SI";   // first visit: the currency of where you are
+  const walletIn = (n, c = ME.cur) => fmtCur(n * usdTo(c), c);   // n in SI coins
+  const alsoIn = (n) => WALLETS.filter((c) => c !== ME.cur).map((c) => walletIn(n, c)).join(" · ");
+  const walletUsd = (n) => `${walletIn(n)}${ME.cur === "USD" ? "" : ` ≈ USD ${Math.round(n).toLocaleString("en-US")}`}`;   // n in SI coins: the wallet's currency, dollars beside it
+  const fromWallet = (amount, c) => c === ME.cur || !usdTo(c) ? "" : ` · ≈ ${walletIn(amount / usdTo(c))} from your wallet`;   // a seller's own currency, in the wallet's
+  const rateLine = () => { const local = WALLETS.find((c) => !["SI", "USD"].includes(c)) || "INR";
+    return `1 SI coin is about USD 1 · 1 USD = ${local === "INR" ? "₹" : local + " "}${rateNum(usdTo(local))} · ${esc(rateSrc(local))}`; };
+  let curNote = null;   // the last wallet switch, with what to undo
+  const coinsFor = (local) => usdTo(CUR) ? local / usdTo(CUR) : coins(local);   // a place's price in SI coins, at the day's rate
+  const srcOf = (a, b) => [a, b].every((c) => c === "SI" || c === "USD" || FX?.live?.[c]) ? rateSrc(a === "USD" || a === "SI" ? b : a) : (FX?.fixed_source || "our fixed reference rate, not live");
+  const payNote = (local) => { const held = HELD, paid = coinsFor(local);
+    if (held === CUR) return { chip: `paid in ${CUR}`, tone: "ok", line: `Paid in ${CUR} from your ${CUR} wallet: no conversion.` };
+    if (held === "SI") return { chip: "paid by SI wallet", tone: "ok", line: `Paid by SI wallet: ${fmtCur(paid, "SI")}, settled with the place in ${CUR}.` };
+    const r = usdTo(held) / (usdTo(CUR) || RATE || 1);
+    return { chip: `converted ${CUR} to ${held}`, tone: "warn", line: `The place takes ${CUR}; your wallet holds ${held}. Your agent converted ${money(local)} to <b>${wIn(paid)}</b> at 1 ${CUR} = ${held === "INR" ? "₹" : held + " "}${rateNum(r)} (${esc(srcOf(held, CUR))}).` }; };
+  const limTxt = () => HELD === CUR ? money(P.auto_approve) : `${wIn(P.limit_coins ?? coinsFor(P.auto_approve))} (${money(P.auto_approve)})`;   // the limit in the wallet's currency, the place's beside it
+  const HELD = P.wallet_currency || ME.cur;   // the wallet this run paid from (a run before wallets: today's wallet)
+  const wIn = (n) => walletIn(n, HELD);   // n in SI coins, in the run's wallet
+  const CUR_RULE = (P.breakers || []).includes("another currency") && HELD !== "SI" && HELD !== CUR;
+  const ruleName = (x) => x === "another currency" ? "paying in another currency" : x, upper1 = (x) => x[0].toUpperCase() + x.slice(1);
   const PLAN = { area: scan.area, day: DAY, time: TIME, budget: P.budget_coins ?? coins(P.budget), party: PARTY, ...(kept?.plan || {}) };
   PLAN.party = Math.max(1, Math.min(8, +PLAN.party || 2));
   PLAN.cat = ["directory", "flights", "hotels", "stays", "food", "restaurants", "products", "perfume", "business"].includes(PLAN.cat) || PLAN.cat === "dinner" ? PLAN.cat : "directory";
@@ -651,16 +682,18 @@
   let linkNote = null;
   const linkLine = () => linkNote ? `<p class="quiet" style="margin-top:14px">${esc(linkNote.text)}<button class="linkb" data-undo-link>Undo</button></p>` : "";
   if (kept?.me) agree();
-  const edited = () => { if (mine) return true; const { wallet, breakers, ...rest } = ME;
+  const edited = () => { if (mine) return true; const { wallet, breakers, cur: _held, ...rest } = ME;
     return JSON.stringify(rest) !== JSON.stringify(saved) || JSON.stringify(breakers) !== JSON.stringify(P.breakers || ["cash only", "full prepayment"]); };
+  // the run's own rules, its limit said in the wallet's currency (the server writes it in SI coins)
+  const runRules = () => (P.rules || []).map((r) => r.replace(/^Pays alone up to ([\d,]+) SI coins$/, (_, n) => `Pays alone up to ${wIn(+n.replace(/,/g, ""))}`));
   const mandate = () => {
-    if (!edited()) return { text: P.mandate, rules: P.rules, by: IS_OWNER ? "Written by your agent from your passport" : `Written by ${OWNER}'s agent from ${OWNER}'s passport` };
+    if (!edited()) return { text: P.mandate, rules: runRules(), by: IS_OWNER ? "Written by your agent from your passport" : `Written by ${OWNER}'s agent from ${OWNER}'s passport` };
     const food = (ME.loves.Food || []).join(", ");
     return { text: `You buy for ${VIEWER}, ${/^[AEIOU]/.test(ME.persona) ? "an" : "a"} ${ME.persona}: ${OBJ[ME.objective].toLowerCase()}. ${ME.style.price}, ${ME.style.pace.toLowerCase()}, ${ME.style.talk.toLowerCase()}${food ? `; food: ${food}` : ""}.`,
-      rules: [...new Set([ME.objective, ME.style.price, ME.style.talk])].concat(`Pays alone up to ${ME.limit} SI coins`), by: mine ? "Drafted from your passport · used on your next live scan" : `Drafted from your changes · this run used ${OWNER}'s passport` };
+      rules: [...new Set([ME.objective, ME.style.price, ME.style.talk])].concat(`Pays alone up to ${walletIn(ME.limit)}`), by: mine ? "Drafted from your passport · used on your next live scan" : `Drafted from your changes · this run used ${OWNER}'s passport` };
   };
   const idCard = (full) => { const ofRun = !full && !(mine && cur <= 2), A = ofRun ? { persona: P.persona, style: { ...saved.style }, loves: P.loves || {}, limit: saved.limit, contact: P.contact } : ME;
-    const m = ofRun ? { text: P.mandate, rules: P.rules, by: `The passport this run used` } : mandate(), nm = ofRun ? OWNER : edited() ? VIEWER : OWNER;
+    const m = ofRun ? { text: P.mandate, rules: runRules(), by: `The passport this run used` } : mandate(), nm = ofRun ? OWNER : edited() ? VIEWER : OWNER;
     return `<div class="idc ${full ? "" : "compact"}" id="idc"><div class="row"><div class="av">${esc(nm[0])}</div><div><div class="nm">${esc(nm)}'s agent</div>
       <div class="ps">Persona type: ${esc(A.persona)}</div></div></div>
       <div class="lbl">Its brief · what it is told to do</div><div class="mandate">${esc(m.text)}<small>${esc(m.by)}</small></div>
@@ -668,9 +701,9 @@
       <div class="lbl">Its tone with businesses</div><div class="trait">${esc(A.style.talk)}</div>
       <div class="lbl">Its rules · it never breaks these</div><div class="chips">${m.rules.map((r) => `<span class="chip ok">${esc(r)}</span>`).join("")}</div>
       ${full && !Object.values(A.loves).flat().length ? `<div class="lbl">What it knows you love</div><div class="trait" style="color:var(--ink-3)">Nothing yet: you pick these in step 2</div>` : full ? `<div class="lbl">What it knows you love</div><div class="chips">${Object.values(A.loves).flat().map((l) => `<span class="chip info">${esc(l)}</span>`).join("")}</div>` : ""}
-      ${(() => { const paid = cur >= 6 && winner?.last?.price_for_party && !(needYes() && dealYes !== "book") ? coins(Math.round(winner.last.price_for_party * 1.1)) : 0;   // nothing leaves the wallet before your yes
-        return `<div class="lim"><span>${paid ? "Wallet after booking" : "Wallet"}</span><b>${(ME.wallet - paid).toLocaleString()} SI coins</b></div>`; })()}
-      <div class="lim"><span>Pays alone up to</span><b>${A.limit} SI coins${ofRun ? (RATE && CUR !== "USD" ? ` · about ${money(Math.round(A.limit * RATE))}` : "") : ` · about USD ${A.limit}`}</b></div>
+      ${(() => { const paid = cur >= 6 && winner?.last?.price_for_party && !(needYes() && dealYes !== "book") ? coinsFor(Math.round(winner.last.price_for_party * 1.1)) : 0;   // nothing leaves the wallet before your yes
+        return `<div class="lim"><span>${paid ? "Wallet after booking" : "Wallet"}</span><b>${(ofRun ? wIn : walletIn)(ME.wallet - paid)}</b></div>`; })()}
+      <div class="lim"><span>Pays alone up to</span><b>${ofRun ? `${wIn(A.limit)}${CUR !== HELD && usdTo(CUR) ? ` · about ${money(Math.round(A.limit * usdTo(CUR)))}` : ""}` : `${walletIn(A.limit)}${ME.cur === "USD" ? "" : ` · about USD ${A.limit}`}`}</b></div>
       ${full ? `<div class="lim"><span>Reaches you on</span><b>${esc(A.contact)}</b></div>` : ""}</div>`; };
   document.addEventListener("click", (e) => { const r = e.target.closest(".idc.compact .row"); if (r && innerWidth < 900) r.parentElement.classList.toggle("open"); });
   const refreshId = () => { const el = $("#idc"); if (!el) return; el.outerHTML = idCard(cur === 1); $("#idc").classList.add("flash"); };
@@ -834,7 +867,7 @@
   const T = Object.fromEntries(talked.map((t) => [t.id, terms(t)]));
   const lostOn = (t) => { const x = T[t.id], out = [];
     if (x.payment.ok === false) out.push("cash only"); if (x.deposit.ok === false) out.push("full prepayment");
-    if (x.table.ok === false) out.push(`no ${TIME} table`); return out; };
+    if (x.table.ok === false) out.push(`no ${TIME} table`); if (CUR_RULE) out.push("another currency"); return out; };
   const otherWhy = (t) => (dec.others || []).find((o) => sameShop(o.name, t.name));
   // why a place lost, from the facts first: a broken rule, then a higher price, then a lower rating; the model's word only if none
   const lossReason = (t) => { const on = lostOn(t); if (on.length) return on;
@@ -925,7 +958,7 @@
       mine ? `Make it <em>yours</em>` : IS_OWNER ? `The agent that <em>ran</em>` : `${esc(OWNER)}'s <em>passport</em>`,
       mine ? `Its passport. It shops only inside these lines.` : `Fixed for this run. It shopped only inside these lines.`,
       "")}`);
-  const summary = (i) => [ME.persona, Object.values(ME.loves).flat().join(", ") || "nothing yet", Object.values(ME.style).join(" · "), ME.objective, `${ME.wallet} SI coins · up to ${ME.limit} alone · never ${ME.breakers.join(" or ") || "nothing"} · ${ME.contact}`][i];
+  const summary = (i) => [ME.persona, Object.values(ME.loves).flat().join(", ") || "nothing yet", Object.values(ME.style).join(" · "), ME.objective, `${walletIn(ME.wallet)} · up to ${walletIn(ME.limit)} alone · never ${ME.breakers.map(ruleName).join(" or ") || "nothing"} · ${ME.contact}`][i];
   PANES[1] = () => {
     const body = [
       () => `<h2>Who are <em>you</em>?</h2><p class="why">Pick the closest. It sets defaults you can change in the next steps.</p>
@@ -938,11 +971,14 @@
       () => `<h2>What is it <em>for</em>?</h2><p class="why">The one thing it optimises when two options are close.</p>
         <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.entries(OBJ).map(([k, v]) => `<button class="tile" data-obj="${esc(k)}" aria-pressed="${ME.objective === k}"><b>${esc(k)}</b><span>${esc(v)}</span></button>`).join("")}</div>${linkLine()}`,
       () => `<h2>Money and <em>reach</em></h2><p class="why">Your agent pays from this wallet. Above the limit, it asks you first.</p>
-        <div class="money"><div class="box"><div class="mono">Wallet · demo money</div><b class="big">${ME.wallet.toLocaleString()}</b><span class="quiet">SI coins · 1 coin is about 1 USD · nothing real moves</span>
-          <div class="cta" style="margin-top:12px"><button class="btn ghost sm" id="addCoins">Add 500 SI coins</button></div></div>
-          <div class="box"><div class="mono">Pays alone up to</div><b class="big" id="limN">${ME.limit}</b><input type="range" min="10" max="150" step="2" value="${ME.limit}" id="lim" aria-label="Pays alone up to">
-          <span class="quiet">SI coins per purchase</span></div></div>
-        <div class="seg"><span>Never book if</span><div>${["cash only", "full prepayment"].map((x) => `<button class="pick" data-breaker="${x}" aria-pressed="${ME.breakers.includes(x)}">${x[0].toUpperCase() + x.slice(1)}</button>`).join("")}</div></div>
+        <div class="seg"><span>Wallet holds</span><div>${WALLETS.map((c) => `<button class="pick" data-wallet-cur="${c}" aria-pressed="${ME.cur === c}">${curName(c)}${c === me.currency ? `<i class="soont here">where you are</i>` : ""}</button>`).join("")}</div></div>
+        ${curNote ? `<p class="quiet" style="margin:10px 0 0">${curNote.text}<button class="linkb" data-undo-cur>Undo</button></p>` : ""}
+        <div class="money"><div class="box"><div class="mono">Wallet · demo money</div><b class="big">${walletIn(ME.wallet)}</b><span class="quiet">${alsoIn(ME.wallet)} · nothing real moves</span>
+          <div class="cta" style="margin-top:12px"><button class="btn ghost sm" id="addCoins">Add ${fmtCur(ADD(ME.cur), ME.cur)}</button></div></div>
+          <div class="box"><div class="mono">Pays alone up to</div><b class="big" id="limN">${walletIn(ME.limit)}</b><input type="range" min="10" max="150" step="2" value="${ME.limit}" id="lim" aria-label="Pays alone up to">
+          <span class="quiet" id="limA">${alsoIn(ME.limit)} per purchase</span></div></div>
+        <p class="quiet" style="margin:10px 0 0">${rateLine()}. A place that prices in another currency is paid at the day's rate, unless you say never.</p>
+        <div class="seg"><span>Never book if</span><div>${["cash only", "full prepayment", "another currency"].map((x) => `<button class="pick" data-breaker="${x}" aria-pressed="${ME.breakers.includes(x)}">${upper1(ruleName(x))}</button>`).join("")}</div></div>
         <div class="seg" style="border:0"><span>Reach me on<i class="soont" title="For now your agent asks you on screen">Soon</i></span><div>${["WhatsApp", "Email", "In the app"].map((x) => `<button class="pick" data-contact="${x}" aria-pressed="${ME.contact === x}">${x}</button>`).join("")}</div></div>`,
     ];
     const done = SETUP.slice(0, Math.min(sstep, SETUP.length)).map((t, i) => `<div class="doneline"><span><span class="ok">✓ ${String(i + 1).padStart(2, "0")}</span>${t}: <b>${esc(summary(i))}</b></span><button data-edit="${i}">Change</button></div>`).join("");
@@ -983,14 +1019,17 @@
     else if (b.hasAttribute("data-undo-link")) { if (linkNote) { ME.objective = linkNote.was.objective; ME.style.price = linkNote.was.price; } linkNote = null; }
     else if (b.dataset.contact) ME.contact = b.dataset.contact;
     else if (b.dataset.breaker) { const x = b.dataset.breaker; ME.breakers = ME.breakers.includes(x) ? ME.breakers.filter((y) => y !== x) : [...ME.breakers, x]; }
-    else if (b.id === "addCoins") ME.wallet += 500;
+    else if (b.id === "addCoins") ME.wallet += ADD(ME.cur) / usdTo(ME.cur);
+    else if (b.dataset.walletCur) { const c = b.dataset.walletCur; if (c === ME.cur) return; curNote = { was: ME.cur,
+        text: `Your wallet now holds ${curName(c)}: ${walletIn(ME.wallet, c)}, the same ${walletIn(ME.wallet, ME.cur)}${c === "SI" || ME.cur === "SI" ? "" : ` at the day's rate`}. ` }; ME.cur = c; }
+    else if (b.hasAttribute("data-undo-cur")) { if (curNote) ME.cur = curNote.was; curNote = null; }
     else if (b.id === "snext") { if (auto) return; sstep++; personaNote = null; linkNote = null;
       if (sstep === SETUP.length) fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "agent", persona: ME.persona }) }).catch(() => {}); }  // while playing, the run advances itself
     else if (b.dataset.edit) sstep = +b.dataset.edit;
     else return;
     keep(); PANES[1](); if (b.id === "snext" || b.dataset.edit) SIDES[1](); else refreshId();
   });
-  $("#setupPane").addEventListener("input", (e) => { if (e.target.id !== "lim") return; if (locked()) { e.target.value = ME.limit; return lockedHint(); } ME.limit = +e.target.value; $("#limN").textContent = ME.limit; keep(); refreshId(); });
+  $("#setupPane").addEventListener("input", (e) => { if (e.target.id !== "lim") return; if (locked()) { e.target.value = ME.limit; return lockedHint(); } ME.limit = +e.target.value; $("#limN").textContent = walletIn(ME.limit); $("#limA").textContent = `${alsoIn(ME.limit)} per purchase`; keep(); refreshId(); });
 
   /* ============ map: where and what, then the live scan ============ */
   const map = L.map("map", { zoomControl: false, attributionControl: true, maxZoom: 17 }).setView([12, 100], 3);
@@ -1111,15 +1150,15 @@
         <span class="mono">When</span><div>${["Tonight", "Friday", "Saturday"].map((x) => `<button class="pick" data-plan="day|${x}" aria-pressed="${PLAN.day === x}">${x}</button>`).join("")}</div>
           <div class="times">${["7 pm", "8 pm", "9 pm"].map((x) => `<button class="pick" data-plan="time|${x}" aria-pressed="${PLAN.time === x}">${x}</button>`).join("")}</div>
         <span class="mono">How many</span><div>${[1, 2, 3, 4, 6, 8].map((n) => `<button class="pick" data-plan="party|${n}" aria-pressed="${PLAN.party === n}">${n === 1 ? "Just me" : n}</button>`).join("")}</div>
-        <span class="mono" id="budgetL">Budget ${forParty(PLAN.party)} · ${PLAN.budget} SI coins ≈ USD ${PLAN.budget}</span><input type="range" min="10" max="${Math.max(200, PLAN.party * 100)}" step="4" value="${PLAN.budget}" id="budget" aria-label="Budget ${forParty(PLAN.party)}"></div>
-      <div class="readback">Your agent reads this as <b>restaurants</b> · <b>${PLAN.party === 1 ? "just you" : `party of ${PLAN.party}`}</b> · <b>${esc(PLAN.day)} ${esc(PLAN.time)}</b> · <b>${esc(cuisines())}</b> from what you love · up to <b id="budgetR">${PLAN.budget} SI coins ${forParty(PLAN.party)}</b>, paid in the local currency.
-        <div class="chips">${vegMe() ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for ${PLAN.party} at ${esc(PLAN.time)}</span>${ME.breakers.map((m) => `<span class="chip bad">never ${esc(m)}</span>`).join("")}</div></div>
+        <span class="mono" id="budgetL">Budget ${forParty(PLAN.party)} · ${walletUsd(PLAN.budget)}</span><input type="range" min="10" max="${Math.max(200, PLAN.party * 100)}" step="4" value="${PLAN.budget}" id="budget" aria-label="Budget ${forParty(PLAN.party)}"></div>
+      <div class="readback">Your agent reads this as <b>restaurants</b> · <b>${PLAN.party === 1 ? "just you" : `party of ${PLAN.party}`}</b> · <b>${esc(PLAN.day)} ${esc(PLAN.time)}</b> · <b>${esc(cuisines())}</b> from what you love · up to <b id="budgetR">${walletIn(PLAN.budget)} ${forParty(PLAN.party)}</b>, paid in the local currency at the day's rate.
+        <div class="chips">${vegMe() ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">table for ${PLAN.party} at ${esc(PLAN.time)}</span>${ME.breakers.map((m) => `<span class="chip bad">never ${esc(ruleName(m))}</span>`).join("")}<span class="chip info">pays from ${esc(curName(ME.cur))}</span></div></div>
       <div class="cta send"><button class="btn primary" id="goLive"${needPlace() ? " disabled" : ""}>Send my agent here</button>${needPlace() ? `<span class="quiet">Pick a place first: search above, or tap the map.</span>` : ""}</div>
       <p class="quiet" style="margin-top:10px">A live run: real listings, reviews, websites and agent conversations, about two minutes. Table times, deposits and payment terms are simulated.</p>
       <div style="margin-top:22px">${idCard(false)}</div>`);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "placeQ" && e.target.value.trim()) findPlace(e.target.value.trim()); });
   document.addEventListener("input", (e) => { if (e.target.id === "budget") { PLAN.budget = +e.target.value; keep();
-    $("#budgetL").textContent = `Budget ${forParty(PLAN.party)} · ${PLAN.budget} SI coins ≈ USD ${PLAN.budget}`; $("#budgetR").textContent = `${PLAN.budget} SI coins ${forParty(PLAN.party)}`; } });
+    $("#budgetL").textContent = `Budget ${forParty(PLAN.party)} · ${walletUsd(PLAN.budget)}`; $("#budgetR").textContent = `${walletIn(PLAN.budget)} ${forParty(PLAN.party)}`; } });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-plan]"); if (b) { const [k, v] = b.dataset.plan.split("|");
       if (k === "party") { const n = +v; PLAN.budget = Math.max(10, Math.min(1200, Math.round(PLAN.budget * n / PLAN.party / 4) * 4)); PLAN.party = n; }  // the budget follows the table size
       else PLAN[k] = v; keep(); SIDES[2](); }
@@ -1293,22 +1332,22 @@
         <span class="mono">Check in</span>${typed("checkin", "Check in", s.checkin, "date")}
         <span class="mono">Nights</span><div>${[1, 2, 3, 5].map((n) => set("nights", n, n, s.nights === n)).join("")}</div>
         <span class="mono">Guests</span><div>${[1, 2, 3, 4].map((n) => set("adults", n, n === 1 ? "Just me" : n, s.adults === n)).join("")}</div>
-        <span class="mono" id="shopBudgetL">Budget · €${s.budget} for the stay</span><input type="range" min="50" max="3000" step="25" value="${s.budget}" data-shop-range="budget" aria-label="Hotel budget">
+        <span class="mono" id="shopBudgetL">Budget · €${s.budget} for the stay${fromWallet(s.budget, "EUR")}</span><input type="range" min="50" max="3000" step="25" value="${s.budget}" data-shop-range="budget" aria-label="Hotel budget">
         <span class="mono">Never book if</span><div>${set("refundable_only", s.refundable_only ? 0 : 1, "Non-refundable", s.refundable_only)}</div>`;
     else if (c === "products") rows = `<span class="mono">Looking for</span><div>${PRODUCT_WORDS.map(([q, l]) => set("query", q, l, s.query === q)).join("")}</div>${typed("query", "Or type it in Uzbek or Russian", PRODUCT_WORDS.some(([q]) => q === s.query) ? "" : s.query)}
-        <span class="mono" id="shopBudgetL">Budget · ${uzs(s.budget)} with delivery</span><input type="range" min="50000" max="2000000" step="10000" value="${s.budget}" data-shop-range="budget" aria-label="Product budget">`;
+        <span class="mono" id="shopBudgetL">Budget · ${uzs(s.budget)} with delivery${fromWallet(s.budget, "UZS")}</span><input type="range" min="50000" max="2000000" step="10000" value="${s.budget}" data-shop-range="budget" aria-label="Product budget">`;
     else if (c === "stays") rows = `<span class="mono">A place that's</span><div>${["quiet", "dog-friendly", "family-friendly", "romantic"].map((v) => set("vibe", v, cap1(v), s.vibe === v)).join("")}</div>
         <span class="mono">Check in</span>${typed("checkin", "Check in", s.checkin, "date")}
         <span class="mono">Nights</span><div>${[1, 2, 3, 5].map((n) => set("nights", n, n, s.nights === n)).join("")}</div>
         <span class="mono">Guests</span><div>${[1, 2, 3, 4].map((n) => set("adults", n, n === 1 ? "Just me" : n, s.adults === n)).join("")}</div>
-        <span class="mono" id="shopBudgetL">Budget · £${s.budget} for the stay</span><input type="range" min="100" max="3000" step="25" value="${s.budget}" data-shop-range="budget" aria-label="Stay budget">`;
+        <span class="mono" id="shopBudgetL">Budget · £${s.budget} for the stay${fromWallet(s.budget, "GBP")}</span><input type="range" min="100" max="3000" step="25" value="${s.budget}" data-shop-range="budget" aria-label="Stay budget">`;
     else if (c === "food") rows = `<span class="mono">A dish</span><div>${DISHES.map((q) => set("dish", q, cap1(q), s.dish === q)).join("")}</div>${typed("dish", "Or any dish, in English or Thai", DISHES.includes(s.dish) ? "" : s.dish)}
         <span class="mono">Deliver to</span><div>${FOOD_AREAS.map(([k, l]) => set("area", k, l, s.area === k)).join("")}<p class="quiet" style="margin:6px 0 0;font-size:12.5px">Where TripDeDee's agent has shops that deliver today. Fewer dishes outside Old Town.</p></div>
-        <span class="mono" id="shopBudgetL">Budget · ฿${s.budget} a dish</span><input type="range" min="30" max="500" step="10" value="${s.budget}" data-shop-range="budget" aria-label="Dish budget">`;
+        <span class="mono" id="shopBudgetL">Budget · ฿${s.budget} a dish${fromWallet(s.budget, "THB")}</span><input type="range" min="30" max="500" step="10" value="${s.budget}" data-shop-range="budget" aria-label="Dish budget">`;
     else if (c === "restaurants") rows = `<span class="mono">Cuisine</span><div>${["Thai", "Italian", "Indian", "Mexican"].map((q) => set("cuisine", q, q, s.cuisine === q)).join("")}</div>
         <span class="mono">City</span><div>${CITIES.map((c) => set("city", c, c, s.city === c)).join("")}</div>${typed("city", "Or another city (it lists mostly US cities)", CITIES.includes(s.city) ? "" : s.city)}`;
     else if (c === "business") rows = `<span class="mono">Connect</span><div>${FLOWS.map(([k, l]) => `<button class="pick" data-shop-flow="${k}" aria-pressed="${s.flows.includes(k)}">${l}</button>`).join("")}</div>
-        <span class="mono" id="shopBudgetL">Budget · $${s.budget} a month</span><input type="range" min="50" max="2000" step="50" value="${s.budget}" data-shop-range="budget" aria-label="Monthly budget">`;
+        <span class="mono" id="shopBudgetL">Budget · $${s.budget} a month${fromWallet(s.budget, "USD")}</span><input type="range" min="50" max="2000" step="50" value="${s.budget}" data-shop-range="budget" aria-label="Monthly budget">`;
     else rows = `<span class="mono">A scent with</span><div>${SCENTS.map((q) => set("query", q, cap1(q), s.query === q)).join("")}</div>${typed("query", "Or any notes, a house or a perfume", SCENTS.includes(s.query) ? "" : s.query)}`;
     const real = { hotels: `<b>Real:</b> iQuota Hotels' own agent, its rooms, rates and terms. It can book: you pay at the hotel, no card. <b>For now</b> only its test hotel books, after your yes.`,
       products: `<b>Real:</b> Birinchi Shop's own agent, a store in Uzbekistan: its stock, prices and delivery. It takes cash-on-delivery orders; <b>real orders stay off</b> for now.`,
@@ -1419,7 +1458,8 @@
   document.addEventListener("input", (e) => {
     const t = e.target; if (!SHOPPING() || !t.dataset || !(t.dataset.shop || t.dataset.shopRange)) return;
     const s = PLAN.shop[PLAN.cat];
-    if (t.dataset.shopRange) { s.budget = +t.value; $("#shopBudgetL").textContent = { hotels: `Budget · €${s.budget} for the stay`, stays: `Budget · £${s.budget} for the stay`, food: `Budget · ฿${s.budget} a dish`, business: `Budget · $${s.budget} a month` }[PLAN.cat] || `Budget · ${uzs(s.budget)} with delivery`; }
+    if (t.dataset.shopRange) { s.budget = +t.value; $("#shopBudgetL").textContent = ({ hotels: `Budget · €${s.budget} for the stay`, stays: `Budget · £${s.budget} for the stay`, food: `Budget · ฿${s.budget} a dish`, business: `Budget · $${s.budget} a month` }[PLAN.cat] || `Budget · ${uzs(s.budget)} with delivery`)
+      + fromWallet(s.budget, { hotels: "EUR", stays: "GBP", food: "THB", business: "USD" }[PLAN.cat] || "UZS"); }
     else { const v = t.value.trim(), k = t.dataset.shop; s[k] = v || ({ destination: "demo", dish: "pad thai", city: "Austin" }[k] || (k === "query" ? (PLAN.cat === "products" ? "soat" : "vanilla and tobacco") : s[k])); }
     keep(); $("#shopRead").innerHTML = shopReads(); });
 
@@ -1698,10 +1738,10 @@
         <span class="mono">To</span>${box("to", "A city: Singapore, Sydney, London…")}
         <span class="mono">When</span><div>${["Friday", "Saturday", "Sunday"].map((x) => `<button class="pick" data-fly-set="day|${x}" aria-pressed="${f.day === x}">${x}</button>`).join("")}</div>
         <span class="mono">Travellers</span><div>${[1, 2, 3, 4].map((n) => `<button class="pick" data-fly-set="travellers|${n}" aria-pressed="${f.travellers === n}">${n === 1 ? "Just me" : n}</button>`).join("")}</div>
-        <span class="mono" id="flyBudgetL">Budget for ${who} · ${f.budget} SI coins ≈ USD ${f.budget}${f.budgetSet || !both ? "" : " · set from the distance"}</span><input type="range" min="100" max="5000" step="50" value="${f.budget}" id="flyBudget" aria-label="Flight budget">
-        <span class="mono" id="flyLimitL">Pays alone up to · ${f.limit} SI coins · above that it asks you</span><input type="range" min="0" max="5000" step="50" value="${f.limit}" id="flyLimit" aria-label="Pays alone up to">
+        <span class="mono" id="flyBudgetL">Budget for ${who} · ${walletUsd(f.budget)}${f.budgetSet || !both ? "" : " · set from the distance"}</span><input type="range" min="100" max="5000" step="50" value="${f.budget}" id="flyBudget" aria-label="Flight budget">
+        <span class="mono" id="flyLimitL">Pays alone up to · ${walletUsd(f.limit)} · above that it asks you</span><input type="range" min="0" max="5000" step="50" value="${f.limit}" id="flyLimit" aria-label="Pays alone up to">
         <span class="mono">Never book if</span><div>${FLY_BREAKERS.map((b) => `<button class="pick" data-fly-brk="${b}" aria-pressed="${f.breakers.includes(b)}">${cap1(b)}</button>`).join("")}</div></div>
-      <div class="readback">Your agent reads this as <b>flights</b> · <b>${both ? `${esc(city(f.from))} to ${esc(city(f.to))}` : "pick both cities"}</b> · <b>${f.day}</b> · <b>${f.travellers === 1 ? "just you" : `${f.travellers} travellers`}</b> · up to <b id="flyBudgetR">${f.budget} SI coins</b>, about USD ${f.budget} · it pays alone up to <b id="flyLimitR">${f.limit} SI coins</b>
+      <div class="readback">Your agent reads this as <b>flights</b> · <b>${both ? `${esc(city(f.from))} to ${esc(city(f.to))}` : "pick both cities"}</b> · <b>${f.day}</b> · <b>${f.travellers === 1 ? "just you" : `${f.travellers} travellers`}</b> · up to <b id="flyBudgetR">${walletIn(f.budget)}</b>${ME.cur === "USD" ? "" : `, about USD ${f.budget}`} · it pays alone up to <b id="flyLimitR">${walletIn(f.limit)}</b>
         <div class="chips">${f.breakers.map((b) => `<span class="chip bad">never ${esc(b)}</span>`).join("")}</div></div>
       <div class="cta send"><button class="btn primary" id="goFly"${both ? "" : " disabled"}>Send my agent to book flights</button></div>
       <p class="quiet" style="margin-top:10px">A live run, about a minute. <b>Real:</b> airports, airline ratings and disruptions, from FlightLogic, a live public agent. <b>Simulated:</b> fares and booking terms, because no airline lets an outside agent book yet.</p>
@@ -1718,9 +1758,9 @@
   document.addEventListener("input", (e) => {
     if (e.target.matches?.(".flyq")) { clearTimeout(flyT); const k = e.target.dataset.fly, q = e.target.value.trim(); flyT = setTimeout(() => flySuggest(k, q), 350); }
     if (e.target.id === "flyLimit") { PLAN.fly.limit = +e.target.value; keep();
-      $("#flyLimitL").textContent = `Pays alone up to · ${PLAN.fly.limit} SI coins · above that it asks you`; $("#flyLimitR").textContent = `${PLAN.fly.limit} SI coins`; }
+      $("#flyLimitL").textContent = `Pays alone up to · ${walletUsd(PLAN.fly.limit)} · above that it asks you`; $("#flyLimitR").textContent = walletIn(PLAN.fly.limit); }
     if (e.target.id === "flyBudget") { PLAN.fly.budget = +e.target.value; PLAN.fly.budgetSet = true; keep(); const who = PLAN.fly.travellers === 1 ? "one" : `all ${PLAN.fly.travellers}`;
-      $("#flyBudgetL").textContent = `Budget for ${who} · ${PLAN.fly.budget} SI coins ≈ USD ${PLAN.fly.budget}`; $("#flyBudgetR").textContent = `${PLAN.fly.budget} SI coins`; } });
+      $("#flyBudgetL").textContent = `Budget for ${who} · ${walletUsd(PLAN.fly.budget)}`; $("#flyBudgetR").textContent = walletIn(PLAN.fly.budget); } });
   document.addEventListener("click", (e) => {
     const c = e.target.closest("[data-cat]"); if (c) { if (auto || !WALKED) return lockedHint(); if (!mine) setMine(true);  // picking what to buy starts your own agent
       PLAN.cat = c.dataset.cat; keep(); SIDES[2](); PANES[2](); return; }
@@ -1818,30 +1858,30 @@
     const wr = win && rows.find((r) => r.id === win.id);
     const verdict = (r) => { const t = tBy[r.id];
       if (win && r.id === win.id) return { tag: "YOUR AGENT'S PICK", tone: "ok", by: `Broke none of your rules; fit ${r.fit} of 100 for ${S.price}` };
-      if (!r.passed) return { tag: r.reasons[0], tone: "bad", by: /rated/.test(r.reasons[0]) ? "Quality floor: airlines rated 7 of 10 or more (FlightLogic, real)" : `Your budget: ${R.trip.budget_coins} SI coins` };
+      if (!r.passed) return { tag: r.reasons[0], tone: "bad", by: /rated/.test(r.reasons[0]) ? "Quality floor: airlines rated 7 of 10 or more (FlightLogic, real)" : `Your budget: ${walletUsd(R.trip.budget_coins)}` };
       if (!t) return { tag: "not asked", tone: "", by: `Deciding: ${S.pace} talks to the top ${S.talk_to}` };
       if (t.broke?.length) return { tag: t.broke.join(", "), tone: "bad", by: `Your rule: never book if ${t.broke.join(" or ")}` };
       const o = (D.others || []).find((x) => x.name === r.name); return { tag: "a better match won", tone: "warn", by: o?.why_not || "Your agent weighed it against your passport" }; };
     const brk = talks.filter((t) => t.broke?.length), nb = rows.filter((r) => r.reasons.some((x) => /over your/.test(x))).length, nr = rows.filter((r) => r.reasons.some((x) => /rated/.test(x))).length;
     const setRows = [
-      ["Budget", `${R.trip.budget_coins} SI coins`, nb ? `${nb} dropped: fare over it` : "No airline priced over it", nb ? "bad" : ""],
+      ["Budget", walletUsd(R.trip.budget_coins), nb ? `${nb} dropped: fare over it` : "No airline priced over it", nb ? "bad" : ""],
       ["On price", S.price, `Scored price ${S.weights.price_fit} and rating ${S.weights.rating} of 100 points, plus safety, nonstop and punctuality`, ""],
       ["Deciding", S.pace, talks.length ? `Talked to the top ${talks.length} of the ${rows.filter((r) => r.passed).length} that fit` : "Talked to none: no airline fit", ""],
       ["Negotiating", S.talk, S.talk === "Never haggles" ? "Took the asking fare; only checked the terms" : `${S.talk === "Haggles hard" ? "Pushed hard" : "Asked politely"}, up to ${S.rounds} round${S.rounds === 1 ? "" : "s"}${win ? win.came_down > 0 ? `; ${cut(win.name)} came down ${usd(win.came_down)}` : `; ${cut(win.name)} held its fare` : ""}`, win?.came_down > 0 ? "ok" : ""],
       ["Never book if", esc(R.trip.breakers.join(" or ") || "nothing"), brk.length ? `${brk.length} ruled out: ${brk.map((t) => cut(t.name)).join(", ")}` : "No airline offered that", brk.length ? "bad" : ""],
-      ["Pays alone up to", `${lim} SI coins`, !win ? "Nothing to pay" : over ? `${usd(win.fare)} is over it: your agent asked you first` : `${usd(win.fare)} is within it: booked without asking`, !win ? "" : over ? "warn" : "ok"],
+      ["Pays alone up to", walletUsd(lim), !win ? "Nothing to pay" : over ? `${usd(win.fare)}${fromWallet(win.fare, "USD")} is over it: your agent asked you first` : `${usd(win.fare)}${fromWallet(win.fare, "USD")} is within it: booked without asking`, !win ? "" : over ? "warn" : "ok"],
       ["Quality floor", "7 of 10", nr ? `${nr} dropped: rated below it (FlightLogic, real)` : "No airline below it", nr ? "bad" : ""]];
     side(`${story("02 · Flights", !win ? `Nothing <em>booked</em>` : over && !FLY.choice ? `Booked, with <em>one</em> question` : FLY.choice === "skip" ? `You said <em>no</em>` : `Booked <em>${cut(win.name)}</em>`, esc(D.why),
       `<button class="btn ghost" data-go="2">Change the trip</button>`)}`);
     const flyBack = win ? "" : (() => { const brk = (R.trip.breakers || []).filter((b) => talks.some((t) => (t.broke || []).includes(b))), overB = rows.filter((r) => (r.reasons || []).some((x) => /over your USD/.test(x))).length;
-      const btns = [...brk.map((b) => `<button class="btn primary" data-fly-again="brk|${esc(b)}">Allow ${esc(b)} and send again</button>`), overB && `<button class="btn primary" data-fly-again="budget|${Math.ceil(Math.min(...rows.flatMap((r) => (r.reasons || []).filter((x) => /over your USD/.test(x)).map((x) => +(x.match(/USD (\d+)/) || [0, 0])[1]))) / 50) * 50}">Raise the budget to ${Math.ceil(Math.min(...rows.flatMap((r) => (r.reasons || []).filter((x) => /over your USD/.test(x)).map((x) => +(x.match(/USD (\d+)/) || [0, 0])[1]))) / 50) * 50} SI coins and send again</button>`, `<button class="btn ghost" data-go="2">Change the trip</button>`].filter(Boolean);
+      const btns = [...brk.map((b) => `<button class="btn primary" data-fly-again="brk|${esc(b)}">Allow ${esc(b)} and send again</button>`), overB && `<button class="btn primary" data-fly-again="budget|${Math.ceil(Math.min(...rows.flatMap((r) => (r.reasons || []).filter((x) => /over your USD/.test(x)).map((x) => +(x.match(/USD (\d+)/) || [0, 0])[1]))) / 50) * 50}">Raise the budget to ${walletIn(Math.ceil(Math.min(...rows.flatMap((r) => (r.reasons || []).filter((x) => /over your USD/.test(x)).map((x) => +(x.match(/USD (\d+)/) || [0, 0])[1]))) / 50) * 50)} and send again</button>`, `<button class="btn ghost" data-go="2">Change the trip</button>`].filter(Boolean);
       btns.forEach((b, i) => { if (i) btns[i] = b.replace("btn primary", "btn ghost"); });
       return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div><p class="q">${esc(D.why)} ${brk.length ? `Your rule ${brk.map((b) => `“never ${esc(b)}”`).join(" and ")} ruled out ${talks.filter((t) => (t.broke || []).length).length} of the ${talks.length} it talked to.` : ""}${overB ? ` ${overB} ${overB === 1 ? "was" : "were"} over your USD ${R.trip.budget_coins} budget.` : ""} Change one thing and it goes again.</p><div class="cta">${btns.join("")}</div></div>`; })();
     $("#flightPane").innerHTML = `<div class="deal">${flyBack}
       ${win ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Flight · ${esc(R.trip.day)} · ${esc(R.reads.from.iata)} → ${esc(R.reads.to.iata)}</span><span class="chip ${ok && FLY.choice !== "skip" ? "ok" : "warn"}">${FLY.choice === "skip" ? "not booked: your no" : ok ? (FLY.choice ? "booked on your yes" : "booked by your agent") : "waiting for your yes"}</span></div>
         <div class="body"><div><div style="font-size:19px">${esc(win.name)}</div><div class="persona">Rated ${esc(wr.ratings.overall)} of 10 · safety ${esc(wr.ratings.safetyScore)} (FlightLogic, real)</div><div class="price">${usd(win.fare)}</div>
           <div class="quiet" style="margin-top:6px">${R.trip.travellers === 1 ? "one traveller" : `${R.trip.travellers} travellers`} · departs ${esc(win.offer.departs)} · ${legs(win.offer)} · about ${win.offer.hours} h · ${win.offer.refundable ? "refundable" : "non-refundable"} · ${esc(win.offer.bags)} · fare and terms simulated</div>
-          <div class="wonwhy"><b>Why it won</b>It broke none of your rules and scored ${wr.fit} of 100 on fit for ${esc(S.price)}. ${over ? `At ${usd(win.fare)} it is over your ${lim}-coin limit, so it needs your yes.` : `At ${usd(win.fare)} it is inside your ${lim}-coin limit.`}</div></div></div></div>` : ""}
+          <div class="wonwhy"><b>Why it won</b>It broke none of your rules and scored ${wr.fit} of 100 on fit for ${esc(S.price)}. ${over ? `At ${usd(win.fare)}${fromWallet(win.fare, "USD")} it is over your ${walletUsd(lim)} limit, so it needs your yes.` : `At ${usd(win.fare)}${fromWallet(win.fare, "USD")} it is inside your ${walletUsd(lim)} limit.`}</div></div></div></div>` : ""}
       ${over && win ? `<div class="askc ${FLY.choice ? "settled" : ""}"><div class="mono" style="color:${FLY.choice ? "var(--ink-3)" : "var(--amber)"}">${FLY.choice ? "You answered" : "Your agent asks you"}</div><p class="q">${esc(D.ask_you)}</p>
         <div class="cta">${FLY.choice ? `<button class="btn done">✓ ${FLY.choice === "book" ? "Booked" : "Not booked"}</button><button class="btn ghost sm" data-fly-choice="undo">Undo</button>` : `<button class="btn primary" data-fly-choice="book">Book it</button><button class="btn ghost" data-fly-choice="skip">Don't book</button>`}</div></div>` : ""}
       <div class="realband"><div class="eyebrow">Side by side · real and simulated</div><div class="rb">${readsCard(R.reads, (R.reads.airlines || []).length)}
@@ -1904,7 +1944,7 @@
     try {
       const res = await fetch("/api/journey/stream", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ box, area: PLAN.area, passport: { persona: ME.persona, loves: ME.loves, style: ME.style, objective: ME.objective, contact: ME.contact,
-          limit_coins: ME.limit, budget_coins: PLAN.budget, breakers: ME.breakers, day: PLAN.day, time: PLAN.time, party: PLAN.party } }) });
+          limit_coins: ME.limit, budget_coins: PLAN.budget, breakers: ME.breakers, wallet_currency: ME.cur, day: PLAN.day, time: PLAN.time, party: PLAN.party } }) });
       if (!res.ok) { const j = await res.json().catch(() => ({})); return fail(typeof j.detail === "string" ? j.detail : "Your agent couldn't start."); }
       const rd = res.body.getReader(), dec8 = new TextDecoder(); let buf = "";
       for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec8.decode(value, { stream: true });
@@ -1965,14 +2005,14 @@
       noPrice > 0 && `${noPrice} publish${noPrice === 1 ? "es" : ""} no price, so a bigger budget can't help ${noPrice === 1 ? "it" : "them"}`, other > 0 && `${other} failed another check`].filter(Boolean).join("; ");
     return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div>
       <p class="q">It read ${gated.length} restaurants in ${esc(scan.area)} and none fit: ${why}. ${coinLine()} Change one thing and it goes again.</p>
-      <div class="cta">${nf ? `<button class="btn primary" data-again="cuisine">Try any cuisine</button>` : ""}${canRaise ? `<button class="btn ${nf ? "ghost" : "primary"}" data-again="budget|${needC}">Raise the budget to ${needC} SI coins</button>` : ""}<button class="btn ${nf || canRaise ? "ghost" : "primary"}" data-again="area">Pick another area</button></div></div>`;
+      <div class="cta">${nf ? `<button class="btn primary" data-again="cuisine">Try any cuisine</button>` : ""}${canRaise ? `<button class="btn ${nf ? "ghost" : "primary"}" data-again="budget|${needC}">Raise the budget to ${walletIn(needC)}</button>` : ""}<button class="btn ${nf || canRaise ? "ghost" : "primary"}" data-again="area">Pick another area</button></div></div>`;
   }
   document.addEventListener("click", (e) => { const a = e.target.closest("[data-again]"); if (!a) return; if (auto) stop(); if (!WALKED) return lockedHint();
     const [k, v] = a.dataset.again.split("|"); setMine(true); sstep = 5; agree();
     if (k === "cuisine") { const diet = (ME.loves.Food || []).filter((x) => /vegetarian|vegan/i.test(x)); if (diet.length) ME.loves.Food = diet; else delete ME.loves.Food; }
     if (k === "budget") PLAN.budget = Math.min(Math.max(200, PLAN.party * 100), +v || PLAN.budget);
     PLAN.cat = "dinner"; keep(); go(2);
-    hint(k === "cuisine" ? `<b>Any cuisine now.</b> Check the place, then send your agent again.` : k === "budget" ? `<b>Budget raised to ${PLAN.budget} SI coins.</b> Check it, then send your agent again.` : `<b>Pick another area</b>: search, or tap the map.`); });
+    hint(k === "cuisine" ? `<b>Any cuisine now.</b> Check the place, then send your agent again.` : k === "budget" ? `<b>Budget raised to ${walletIn(PLAN.budget)}.</b> Check it, then send your agent again.` : `<b>Pick another area</b>: search, or tap the map.`); });
   SIDES[4] = () => side(`${idCard(false)}${story("04 · Discovery", `${gated.length} read. <em>${passed.length}</em> fit.`, `Each one drops at the first check it fails.`,
       `<button class="btn primary" data-go="5">Talk to the top ${talked.length}</button>`)}`);
   PANES[4] = async () => {
@@ -2115,8 +2155,8 @@
   const sameTime = (a, b) => String(a || "").toLowerCase().replace(/\s|:00/g, "") === String(b || "").toLowerCase().replace(/\s|:00/g, "");
   const allIn = (n) => Math.round(n * 1.1);
   const WEIGHTS = { "Cheapest": { price_fit: 40, rating: 10 }, "Fair price": { price_fit: 20, rating: 25 }, "Best quality": { price_fit: 5, rating: 40 } };  // as journey.PRICE_WEIGHTS
-  const RULES = ["cash only", "full prepayment"];
-  const cite = (x) => RULES.includes(x) ? `Your rule: never book if ${x}` : /table/.test(x) ? `Your ask: a table for ${PARTY} at ${TIME}, ${DAY}`
+  const RULES = ["cash only", "full prepayment", "another currency"];
+  const cite = (x) => x === "another currency" ? `Your rule: never pay in a currency your wallet doesn't hold. It prices in ${CUR}; your wallet holds ${curName(HELD)}` : RULES.includes(x) ? `Your rule: never book if ${x}` : /table/.test(x) ? `Your ask: a table for ${PARTY} at ${TIME}, ${DAY}`
     : x === "price" && winner ? `On price: ${sty("price")}. It cost more than ${short(winner.name)}`
     : x === "rated lower" ? `On price: ${sty("price")} gives rating ${WEIGHTS[sty("price")].rating} of 100 points` : `Your agent weighed it against your passport`;
   function atWork(b, price) {
@@ -2131,7 +2171,7 @@
       ["Deciding", sty("pace"), `Talked to the top ${talked.length} of the ${passed.length} that fit`, ""],
       ["Negotiating", sty("talk"), sty("talk") === "Never haggles" ? "Took the asking price; only checked the terms"
         : `${sty("talk") === "Haggles hard" ? "Pushed hard for a lower price" : "Asked politely for a better price"}${b ? came > 0 ? `; ${esc(short(b.name))} came down ${money(came)}` : `; ${esc(short(b.name))} held its price` : ""}`, came > 0 ? "ok" : ""],
-      ["Never book if", esc((P.breakers || []).join(" or ") || "nothing"), brk.length ? `${brk.length} ruled out: ${brk.map((t) => esc(short(t.name))).join(", ")}` : "No one asked for it", brk.length ? "bad" : ""],
+      ["Never book if", esc((P.breakers || []).map(ruleName).join(" or ") || "nothing"), brk.length ? `${brk.length} ruled out: ${brk.map((t) => esc(short(t.name))).join(", ")}` : "No one asked for it", brk.length ? "bad" : ""],
       ["Pays alone up to", moneyC(P.auto_approve), !b ? "Nothing to pay" : over ? `${money(total)} all-in is over it: your agent asked you first` : `${money(total)} all-in is within it: booked without asking`, !b ? "" : over ? "warn" : "ok"],
       ["New places", esc((P.style || {}).new || sty("new")), "Soon: your agent has no history yet", "soon"],
       ["Reach me on", esc(P.contact || "WhatsApp"), "Soon: for now your agent asks you on screen", "soon"]];
@@ -2139,6 +2179,11 @@
       <p class="quiet" style="margin:0 0 10px">Every setting, and what it did in this run.</p>
       ${rows.map(([k, v, e, tone], i) => `<div class="awr" style="--i:${i}"><span class="k">${k}</span><b>${v}</b><span class="e ${tone}">${e}</span></div>`).join("")}</div>`;
   }
+  document.addEventListener("click", (e) => { const a = e.target.closest("[data-cur-again]"); if (!a) return; if (auto) stop(); if (!WALKED) return lockedHint();
+    setMine(true); sstep = 5; agree();
+    if (a.dataset.curAgain === "allow") ME.breakers = ME.breakers.filter((x) => x !== "another currency"); else ME.cur = "SI";
+    PLAN.cat = "dinner"; keep(); go(2);
+    hint(a.dataset.curAgain === "allow" ? `<b>Paying in ${esc(CUR)} is allowed now.</b> Your agent converts at the day's rate. Send it again.` : `<b>Your wallet holds SI coins now.</b> They settle in any currency. Send your agent again.`); });
   document.addEventListener("click", (e) => { const y = e.target.closest("[data-deal-yes]"); if (!y) return; dealYes = y.dataset.dealYes === "undo" ? null : y.dataset.dealYes; PANES[6](); SIDES[6](); });
   SIDES[6] = () => side(`${idCard(false)}${story("06 · The deal", choice === "switch" ? `Switched to <em>${esc(short(alt.t.name))}</em>` : !winner ? `Nothing booked: <em>every</em> place broke a rule` : needYes() && dealYes !== "book" ? (dealYes === "skip" ? `Not booked: your <em>no</em>` : `One <em>question</em> before booking`)
       : needYes() ? `Booked, on your <em>yes</em>` : alt && !choice ? `Booked, with <em>one</em> question` : `Booked, <em>without</em> asking ${LIVE || IS_OWNER ? "you" : esc(OWNER)}`,
@@ -2148,12 +2193,15 @@
     const price = sw ? alt.x.price.n : last.price_for_party, spent = allIn(price);
     $("#dealPane").innerHTML = `<div class="deal">${b ? `<div class="ticket"><div class="band"><span class="mono" style="color:var(--green)">Booking · ${esc(DAY)}</span><span class="chip ${needYes() && dealYes !== "book" ? "warn" : "ok"}">${sw ? "switched on your yes" : !needYes() ? "booked by your agent" : dealYes === "book" ? "booked on your yes" : dealYes === "skip" ? "not booked: your no" : "waiting for your yes"}</span></div>
         <div class="body"><div><div style="font-size:19px">${esc(b.name)}</div><div class="persona">${esc(ag(b.id).persona)}</div><div class="price">${money(price)}</div>
-          <div class="quiet" style="margin-top:6px">${FORP} · ${esc(sw ? alt.x.table.v : last.table_time || "")} · deposit ${esc((sw ? alt.x.deposit.v : last.deposit) || "none")} · paid by SI wallet · plus 10% service, ${money(spent)} all-in</div>
+          <div class="quiet" style="margin-top:6px">${FORP} · ${esc(sw ? alt.x.table.v : last.table_time || "")} · deposit ${esc((sw ? alt.x.deposit.v : last.deposit) || "none")} · ${esc(payNote(spent).chip)} · plus 10% service, ${money(spent)} all-in</div>
           <div class="chips">${sw ? `<span class="chip warn">table at ${esc(alt.x.table.v)}</span>${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}<span class="chip ok">card and wallet</span>` : `${VEG ? `<span class="chip ok">vegetarian menu</span>` : ""}${last.table_time && !sameTime(last.table_time, TIME) ? `<span class="chip warn">table at ${esc(last.table_time)} · you asked ${esc(TIME)}</span>` : `<span class="chip ok">table for ${PARTY} at ${esc(TIME)}</span>`}<span class="chip ok">not cash-only</span><span class="chip ok">no full prepayment</span>`}</div>
           <div class="wonwhy"><b>Why it won</b>${(() => { const rk = [...talked].filter((t) => !lostOn(t).length).sort((x, y) => (gById[y.id]?.fit || 0) - (gById[x.id]?.fit || 0)), r = rk.findIndex((t) => t.id === b.id) + 1;
-            return `It broke none of your rules.${r ? ` Of the ${rk.length} that didn't, it ${r === 1 ? "scored highest" : `ranked #${r}`} on fit for ${esc(sty("price"))}: ${gById[b.id]?.fit ?? "—"} of 100.` : ""} ${allIn(price) > P.auto_approve ? `At ${money(allIn(price))} all-in it is over your ${money(P.auto_approve)} limit, so it needed your yes.` : `At ${money(allIn(price))} all-in it is inside your ${money(P.auto_approve)} limit.`}`; })()}</div></div>
-          ${needYes() && dealYes !== "book" ? `<div class="wal"><span>Wallet</span><b>${ME.wallet.toLocaleString()} SI coins</b><span>nothing paid: ${dealYes === "skip" ? "you said no" : "waiting for your yes"} · demo money</span></div>`
-            : `<div class="wal"><span>Wallet after</span><b data-from="${ME.wallet}">${(ME.wallet - coins(spent)).toLocaleString()} SI coins</b><span>${coins(spent)} coins paid${RATE && CUR !== "USD" ? `, about ${money(spent)}` : ""} · demo money</span></div>`}</div></div>` : ""}
+            return `It broke none of your rules.${r ? ` Of the ${rk.length} that didn't, it ${r === 1 ? "scored highest" : `ranked #${r}`} on fit for ${esc(sty("price"))}: ${gById[b.id]?.fit ?? "—"} of 100.` : ""} ${allIn(price) > P.auto_approve ? `At ${moneyC(allIn(price))} all-in it is over your ${limTxt()} limit, so it needed your yes.` : `At ${moneyC(allIn(price))} all-in it is inside your ${limTxt()} limit.`}`; })()}</div></div>
+          ${needYes() && dealYes !== "book" ? `<div class="wal"><span>Wallet</span><b>${wIn(ME.wallet)}</b><span>nothing paid: ${dealYes === "skip" ? "you said no" : "waiting for your yes"} · demo money</span></div>`
+            : `<div class="wal"><span>Wallet after</span><b>${wIn(ME.wallet - coinsFor(spent))}</b><span>${wIn(coinsFor(spent))} paid${HELD !== CUR ? `, ${money(spent)} to the place` : ""} · demo money</span></div>`}
+          <p class="fxline"><span class="chip ${payNote(spent).tone}">${esc(payNote(spent).chip)}</span> ${payNote(spent).line}</p></div></div>` : CUR_RULE ? `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div>
+        <p class="q">Every place it talked to prices in <b>${esc(CUR)}</b>. Your wallet holds <b>${esc(curName(HELD))}</b>, and your rule says never pay in a currency it doesn't hold, so it booked nothing. Change one thing and it goes again.</p>
+        <div class="cta"><button class="btn primary" data-cur-again="allow">Allow paying in ${esc(CUR)}</button><button class="btn ghost" data-cur-again="si">Hold SI coins: they settle in any currency</button></div></div>` : ""}
       ${needYes() && b ? `<div class="askc ${dealYes ? "settled" : ""}" id="dealAsk"><div class="mono" style="color:${dealYes ? "var(--ink-3)" : "var(--amber)"}">${dealYes ? "You answered" : "Your agent asks you"}</div><p class="q">${esc(dec.ask_you || "Book it?")}</p>
         <div class="cta">${dealYes ? `<button class="btn done">✓ ${dealYes === "book" ? "Booked" : "Not booked"}</button><button class="btn ghost sm" data-deal-yes="undo">Undo</button>` : `<button class="btn primary" data-deal-yes="book">Book it</button><button class="btn ghost" data-deal-yes="skip">Don't book</button>`}</div></div>` : ""}
       ${atWork(b, price)}
@@ -2167,7 +2215,8 @@
     if (b) setPins((id) => "in " + (id === b.id ? "win" : gById[id].first ? "drop" : "pass"));
   };
   // what would have won the booking, for each way a restaurant lost it
-  const FIX = { "cash only": "Take card or SI wallet. A cash-only answer ends the conversation.", "full prepayment": "Drop full prepayment, or hold the table with a small deposit.",
+  const FIX = { "cash only": "Take card or SI wallet. A cash-only answer ends the conversation.",
+    "another currency": "Take international cards or the SI wallet, so an agent holding another currency can pay you without converting.", "full prepayment": "Drop full prepayment, or hold the table with a small deposit.",
     price: "Let its agent offer a set price inside the diner's limit.", table: "Offer the asked time, or let its agent propose the closest slot.",
     "rated lower": "Earn more reviews and a higher rating, and say what you're known for on Google.",
     "a better match won": "State every fact the diner asks for, so your agent can match the ask first time.",
@@ -2183,10 +2232,10 @@
       <h2 class="h2">${rows.length} restaurants <em>lost</em> this booking</h2>
       <p class="sub">Each was asked the same things and each answered. Here is exactly what cost each one the table, in its own agent's words, and what would have won it.</p>
       ${rows.map((t, ri) => { const on = lostOn(t), o = otherWhy(t), why = lossReason(t);
-        const re = on[0] === "cash only" ? /cash/i : on[0] === "full prepayment" ? /prepay/i : on[0] ? new RegExp(`${HOUR}:\\d\\d|no table|don't have|can't do ${HOUR}|fully booked`, "i") : null;
+        const re = on[0] === "cash only" ? /cash/i : on[0] === "full prepayment" ? /prepay/i : on[0] === "another currency" ? null : on[0] ? new RegExp(`${HOUR}:\\d\\d|no table|don't have|can't do ${HOUR}|fully booked`, "i") : null;
         const q = re ? (t.log.filter((l) => l.from === "shop").find((l) => re.test(l.text)) || {}).text : null;
         return `<div class="lostrow${ri > 2 ? " x" : ""}" style="--i:${ri}"><div class="top"><div class="nm"><b data-shop="${t.id}">${esc(t.name)}</b><span class="pp">${esc(ag(t.id).persona)}</span></div>
-            <div class="chips"><span class="on">Lost on</span>${why.map((x) => `<span class="chip bad">${esc(x)}</span>`).join("")}</div></div>
+            <div class="chips"><span class="on">Lost on</span>${why.map((x) => `<span class="chip bad">${esc(ruleName(x))}</span>`).join("")}</div></div>
           ${q ? `<q>${esc(q)}</q>` : o ? `<q>${esc(o.why_not)}</q>` : ""}
           <div class="cite"><span>Decided by</span>${esc(cite(why[0]))}</div>
           <div class="fix"><span>Would have won it</span>${esc(fixFor(why[0]))}</div></div>`; }).join("")}

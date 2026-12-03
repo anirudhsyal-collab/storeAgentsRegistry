@@ -599,3 +599,14 @@
 5. "Health insurance for a family of 4 in Delhi" replaces the deposit example on the first screen; the directory holds 28.
 6. Proof: 177 tests pass (1 new); local walk_booking 42/42 at 1440 and 390; walk_directory 69/69 and 71/71.
 7. Production after 4b12ac4 [deploy]: 27 of 28 listed (Dish Directory blocks Vercel); walk_booking 42/42 at 1440 and 390; walk_directory 68/68 and 70/70; 0 page errors.
+
+## 2026-12-03 — The wallet holds a currency: SI coins, USD or INR
+
+1. New fx.py: live European Central Bank rates (Frankfurter), kept for the day; a fixed table labelled "not live" if the bank fails.
+2. Step 05 offers SI coins, USD, INR and the person's own currency (from their country); one line says what a switch did, with Undo.
+3. A new rule, "never paying in another currency", is off by default; the server checks it against the place's currency.
+4. After setup every amount follows the wallet: the card, the rules, dinner and flights budgets, and the hotel, stay, food and product budgets as "≈ from your wallet".
+5. A run shows the wallet it paid from: the guided run stays in the owner's SI coins; my own runs use mine.
+6. Live run 1 (USD wallet, Cyber Hub, Gurugram): booked California Burrito, INR 660 paid as USD 7 at 1 INR = USD 0.0108 (ECB, 2 Dec).
+7. Live run 2 (same, rule on): booked nothing; came back with "Allow paying in INR" and "Hold SI coins"; each place cited the rule.
+8. Proof: 180 tests; walk_journey 226/225; walk_wallet 23/23 at 1440 and 390; walk_ux 31/32; walk_directory 69/71; walk_booking 42/42 (one empty IndiaInsurances answer at 390, the repeat passed). Spend recorded today: $0.11 for both live runs.

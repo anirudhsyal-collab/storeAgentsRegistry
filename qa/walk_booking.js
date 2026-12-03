@@ -4,7 +4,7 @@ const { open } = require('./lib.js');
 const NEEDS = [
   { q: 'A room in Valencia for 2, 15 to 17 January 2027', pick: 'pickyourmatch', name: /pickyourmatch/i, says: /2027-01-15[\s\S]*total/i, expect: 'pickyourmatch answers with rooms free on those nights, each with its total and a link to book that exact room' },
   { q: 'Book a table in London', pick: 'surfingdog', name: /Surfing Dog/i, says: /book it at its own booking link/i, expect: 'Surfing Dog answers with London places whose own booking link it names, never a shop for the word table' },
-  { q: 'A volcano tour in Kamchatka', pick: 'vedar-kamchatka', name: /Vedar|Kamchatka/i, says: /tour|volcano|seat|Kamchatka/i, expect: 'Vedar answers with live tours' },
+  { q: 'A volcano tour in Kamchatka', pick: 'vedar-kamchatka', name: /Vedar|Kamchatka/i, says: /tour|volcano|seat|Kamchatka|тур|вулкан/i, expect: 'Vedar answers with live tours (in English or Russian: it picks its own language)' },
   { q: 'Family activities in Oslo', pick: 'opplevagent', name: /Opplev/i, says: /Oslo/, rows: 6, expect: 'Opplevagent answers in data: its experiences show as named rows with place and price, never a bare count' },
   { q: 'Health insurance for a family of 4 in Delhi', pick: 'indiainsurances', name: /IndiaInsurances/i, says: /Health/i, rows: 6, expect: 'IndiaInsurances answers with family health policies by name and insurer, never a bare count' },
   { q: 'A dentist in Oslo', pick: 'finn-tannlege', name: /tannlege/i, says: /Oslo/i, rows: 6, expect: 'Finn-tannlege answers with Oslo clinics by name and place, never a bare count' },

@@ -25,6 +25,7 @@ import marketplaces
 import places_search
 import directory
 import findme
+import fx
 import realagents
 import realshop
 import httpx
@@ -708,8 +709,17 @@ async def me(request: Request):
     email = session_email(request)
     if email and name and not store.get("who:" + person_key(name)):  # a Google login's address, kept once, to name the log's owner
         store.put("who:" + person_key(name), {"email": email, "at": now_iso()})
+    country = (request.headers.get("x-vercel-ip-country") or "").upper()[:2]
     return {"name": name, "gate": bool(os.getenv("DEMO_PASSCODE")), "walked": bool(name and store.get(walk_key(name))),
-            "team": team_member(request), "log": log_viewer(request)}
+            "team": team_member(request), "log": log_viewer(request),
+            "country": country, "currency": journey.COUNTRY_CUR.get(country)}   # the wallet's first currency, from where the person is
+
+
+@app.get("/api/fx")
+async def exchange_rates():
+    """1 USD in each currency, with the source and day: live bank rates where published, our fixed table otherwise."""
+    async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (exchange rates)"}) as h:
+        return await fx.usd_rates(h, store)
 
 
 @app.get("/leads")
@@ -885,8 +895,10 @@ async def journey_stream(request: Request, body: dict):
 
     async def gen():
         meter = SpendMeter()
+        async with httpx.AsyncClient() as h:
+            rates = (await fx.usd_rates(h, store))["rates"]   # the same rates the page shows the person
         try:
-            async for ev in journey.run(box, area, given, name, meter):
+            async for ev in journey.run(box, area, given, name, meter, rates):
                 if ev["type"] == "result":
                     store.put(owner_key, {"scan": ev["scan"], "talk": ev["talk"], "by": name, "at": now_iso()})
                 yield sse_event(ev["type"], ev)

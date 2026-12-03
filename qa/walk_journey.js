@@ -52,7 +52,7 @@ const { open } = require('./lib.js');
     await tap('[data-obj="Save my time"]', 'Save my time'); ok('Save my time keeps the price style and shows in the brief', /books well and fast/i.test(await txt('#idc .mandate')), (await txt('#idc .mandate')).slice(0, 120));
     await tap('#snext', 'Next: money and reach');
     const lim0 = await txt('#limN'); await p.focus('#lim'); for (let i = 0; i < 5; i++) await p.keyboard.press('ArrowRight'); await p.waitForTimeout(200);
-    ok('the pay-alone slider moves the number and the card', (await txt('#limN')) !== lim0 && (await txt('#idc')).includes(`${await txt('#limN')} SI coins`), `${lim0} -> ${await txt('#limN')}`);
+    ok('the pay-alone slider moves the number and the card', (await txt('#limN')) !== lim0 && (await txt('#idc')).includes(await txt('#limN')), `${lim0} -> ${await txt('#limN')}`);
     const w0 = await txt('.money .big'); await tap('#addCoins', 'Add 500 coins'); ok('Add 500 coins adds 500', (await txt('.money .big')) !== w0, `${w0} -> ${await txt('.money .big')}`);
     await tap('[data-breaker="cash only"]', 'breaker'); await tap('[data-breaker="cash only"]', 'breaker back'); await tap('[data-contact="Email"]', 'reach on Email');
     await tap('[data-edit="0"]', 'Change step 1'); ok('Change reopens that step', /1 OF 5/i.test(await txt('#setupPane .eyebrow')), await txt('#setupPane .eyebrow'));
