@@ -49,7 +49,7 @@ BUSINESS_TYPES = re.compile(r"(LocalBusiness|Organization|Store|Restaurant|Produ
 HOSTS = [("hcdn", "Hostinger"), ("cloudflare", "Cloudflare"), ("akamai", "Akamai"), ("vercel", "Vercel"), ("netlify", "Netlify"),
          ("cloudfront", "Amazon CloudFront"), ("gws", "Google"), ("shopify", "Shopify"), ("wix", "Wix"), ("squarespace", "Squarespace"), ("litespeed", "LiteSpeed")]
 PLACES_URL = "https://places.googleapis.com/v1/places:searchText"
-PLACES_MASK = "places.id,places.displayName,places.formattedAddress,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount,places.businessStatus,places.primaryTypeDisplayName"
+PLACES_MASK = "places.location,places.id,places.displayName,places.formattedAddress,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount,places.businessStatus,places.primaryTypeDisplayName"
 REGISTRY_URL = "https://a2aregistry.org/api/agents"
 
 
@@ -180,7 +180,9 @@ async def read_listing(http: httpx.AsyncClient, query: str, site: str = "", near
     if not got:
         return {"state": "missing", "query": query}
     rows = [_row(p) for p in got]
-    best = next((r for r in rows if is_theirs(r, site) == "yours"), None) or next((r for r in rows if is_theirs(r, site)), None)
+    # a name-only match counts only near the person: "Iquota Homes" in Lagos is not iQuota for someone in Gurugram
+    close = lambda r: bool(near) and r.get("lat") is not None and km(near, (r["lat"], r["lon"])) <= LIKELY_KM   # unknown place: never sure
+    best = next((r for r in rows if is_theirs(r, site) == "yours"), None) or next((r for r in rows if is_theirs(r, site) and close(r)), None)
     if not best:
         return {"state": "unsure", "query": query, "closest": rows[0]}
     return {"state": "found", "query": query, "match": is_theirs(best, site), **best}
@@ -206,8 +208,20 @@ async def find_listing(http: httpx.AsyncClient, title: str, site: str, near: Opt
     return {**last, "near": place}
 
 
+LIKELY_KM = 300
+VERSION = "3"   # in the kept key: a change in how a business is read discards older reads
+
+
+def km(a: tuple, b: tuple) -> float:
+    import math
+    r = math.pi / 180
+    h = math.sin((b[0] - a[0]) * r / 2) ** 2 + math.cos(a[0] * r) * math.cos(b[0] * r) * math.sin((b[1] - a[1]) * r / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+
+
 def _row(p: dict) -> dict:
-    return {"name": (p.get("displayName") or {}).get("text", ""), "address": p.get("formattedAddress", ""),
+    loc = p.get("location") or {}
+    return {"lat": loc.get("latitude"), "lon": loc.get("longitude"), "name": (p.get("displayName") or {}).get("text", ""), "address": p.get("formattedAddress", ""),
             "website": p.get("websiteUri") or "", "maps": p.get("googleMapsUri") or "", "rating": p.get("rating"),
             "reviews": p.get("userRatingCount"), "type": (p.get("primaryTypeDisplayName") or {}).get("text", ""),
             "open": p.get("businessStatus", "")}

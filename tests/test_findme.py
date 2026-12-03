@@ -70,7 +70,7 @@ def test_routes_need_a_login_a_website_and_a_checked_agent(monkeypatch, tmp_path
     monkeypatch.setattr(main, "session_name", lambda r: "Tester")
     assert asyncio.run(go("/api/findme", {"site": "A 3BHK interior"})) == 400
     assert asyncio.run(go("/api/findme/ask", {"site": "evasdesigns.in"})) == 409   # never read, so never asked
-    main.store.put("findme:x.in", {"t": 9e12, "v": {"agent": {"ok": False, "endpoint": "https://x.in/a2a"}}})
+    main.store.put(main.findme_key("x.in", None), {"t": 9e12, "v": {"agent": {"ok": False, "endpoint": "https://x.in/a2a"}}})
     assert asyncio.run(go("/api/findme/ask", {"site": "x.in"})) == 409            # failed a check: never asked
 
 
@@ -128,3 +128,17 @@ def test_the_listing_is_searched_near_the_person_and_named(monkeypatch):
     assert main.near_person(R()) == ((28.61, 77.21), "New Delhi")
     R.headers = {"x-vercel-ip-latitude": "nope"}
     assert main.near_person(R()) == (None, "")
+
+
+def test_a_name_only_listing_far_from_the_person_is_not_theirs(monkeypatch):
+    import asyncio
+    import httpx
+    monkeypatch.setenv("GOOGLE_PLACES_API_KEY", "k")
+    lagos = {"displayName": {"text": "Iquota Homes"}, "location": {"latitude": 6.6, "longitude": 3.35}, "formattedAddress": "Ikeja, Lagos"}
+
+    async def go(near):
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"places": [lagos]}))) as h:
+            return await f.read_listing(h, "iquota", "iquota.io", near)
+    assert asyncio.run(go((28.46, 77.03)))["state"] == "unsure"     # from Gurugram: a namesake in Lagos
+    assert asyncio.run(go((6.5, 3.4)))["state"] == "found"          # from Lagos: it may well be theirs
+    assert asyncio.run(go(None))["state"] == "unsure"               # nowhere known: a name alone is never enough

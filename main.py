@@ -1110,6 +1110,11 @@ FINDME_TTL = 24 * 3600
 FINDME_DAILY = 30   # fresh reads per login per day: each one reads a Google listing, which is paid
 
 
+def findme_key(site: str, near) -> str:
+    """One kept read per site, per place, per way of reading."""
+    return f"findme:v{findme.VERSION}:{site}" + (f":{round(near[0])},{round(near[1])}" if near else "")
+
+
 def near_person(request: Request) -> tuple:
     """Where the person is, from the host's reading of their connection: (lat, lon) and a place name, or (None, "") when unknown."""
     h = request.headers
@@ -1154,7 +1159,7 @@ async def find_this_business(request: Request, body: dict):
     if not site:
         raise HTTPException(status_code=400, detail="Type a website, like evasdesigns.in.")
     near, place = near_person(request)
-    key = f"findme:{site}" + (f":{round(near[0])},{round(near[1])}" if near else "")
+    key = findme_key(site, near)
     kept = store.get(key)
     if kept and not body.get("fresh") and time.time() - kept.get("t", 0) < FINDME_TTL:
         return {**kept["v"], "kept": True}
@@ -1180,7 +1185,7 @@ async def ask_this_business(request: Request, body: dict):
         raise HTTPException(status_code=401, detail="Sign in first.")
     site = findme.site_from(str(body.get("site") or ""))
     near, _ = near_person(request)
-    kept = store.get(f"findme:{site}" + (f":{round(near[0])},{round(near[1])}" if near else "")) if site else None
+    kept = store.get(findme_key(site, near)) if site else None
     a = (kept or {}).get("v", {}).get("agent") or {}
     if not a.get("ok") or not a.get("endpoint"):
         raise HTTPException(status_code=409, detail="This business has no agent that passed our checks. Check it again first.")
