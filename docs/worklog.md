@@ -519,3 +519,11 @@
 7. A refused fake Googlebot is the host doing its job, so it no longer counts against the business; each result is kept a day, 30 fresh reads per login a day (each reads one paid Google listing).
 8. Proof: 166 tests pass (8 new); walk_directory 59/59 at 1440, 61/61 at 390; walk_ux 30, 31; walk_journey 225, 224; 0 errors.
 9. Security review follow-up: the 30-a-day cap could be passed by requests arriving together. Slots are now claimed atomically (one database row each) before any outside read; a 12-at-once test gets exactly 5 of 5.
+
+## 2026-12-03 — What a business does with its fixes
+
+1. Decided against sending fixes to the business from us: it would be an unasked message on a visitor's word. Built "Copy the N fixes for <site>" instead: the person sends it themselves; we send nothing.
+2. The copied text carries the site, the read time, each way in with its evidence, and the fixes in order, closed first.
+3. It is the one primary when the business has no agent to ask; a secondary when it has one.
+4. Fixed a false claim: when every visitor is turned away, the page now says its pages couldn't be read, not that it lacks facts or llms.txt.
+5. Local serve restarted with the atomic daily cap. Proof: 167 tests pass; walk_directory 62/62 at 1440, 64/64 at 390, 0 errors.

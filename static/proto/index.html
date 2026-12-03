@@ -502,6 +502,7 @@
   .dex{display:flex;flex-wrap:wrap;margin-top:10px}
   .dchk{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
   .dlist.tight .drow{padding:7px 12px;min-height:0} .dlist.tight .nm{font-size:13.5px} .dlist.tight .sub{font-size:11.5px;margin-top:1px}
+  .fixcopy{width:100%;min-height:150px;margin-top:10px;background:rgba(255,255,255,.03);color:var(--ink-2);border:1px solid var(--line);border-radius:10px;padding:10px;font:12.5px var(--mono)}
   .dchk .y{color:var(--green)} .dchk .n{color:var(--red)} .dchk .w{color:var(--amber)}
   .dstep.gap .no{border-color:var(--amber);color:var(--amber)} .dstep.shut .no{border-color:var(--red);color:var(--red)} .dstep .tt .chip{margin-left:8px;vertical-align:2px}
   @media (max-width:700px){.drow{grid-template-columns:1fr}.drow .rt{justify-content:flex-start}}
@@ -1587,9 +1588,9 @@
     const l = L.state === "found" ? `<div class="drow hit"><div><div class="nm">${esc(L.name)}</div><div class="sub">${esc(L.address)}</div></div><div class="rt">${L.rating ? `<span class="chip plain">${L.rating}★ · ${Number(L.reviews || 0).toLocaleString("en-IN")} reviews</span>` : ""}<span class="chip ${L.match === "yours" ? "ok" : "warn"}">${L.match === "yours" ? `points to ${esc(b.site)}` : L.website ? `points to ${esc(L.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}` : "no website on it"}</span></div></div>
         ${/^https:\/\//.test(L.maps || "") ? `<a class="btn ghost sm" style="margin-top:8px" href="${esc(L.maps)}" target="_blank" rel="noopener noreferrer">Open it on Google Maps ↗</a>` : ""}` : `<p style="margin:0">${esc(D.listing.said)}</p>`;
     const w = `<div class="dlist tight">${W.visits.map((v) => `<div class="drow"><div><div class="nm">${esc(v.who)}</div><div class="sub">${esc(v.kind)}${v.note ? ` · ${esc(v.note)}` : ""}</div></div><div class="rt"><span class="chip ${SEEN[v.verdict] || "info"}">${esc(v.verdict)}${v.status ? ` · ${v.status}` : ""}</span></div></div>`).join("")}</div>
-      <div class="chips" style="margin-top:8px">${W.robots.found ? (W.robots.rules.filter((r) => !r.allowed).length ? W.robots.rules.filter((r) => !r.allowed).map((r) => `<span class="chip bad">robots.txt shuts out ${esc(r.who)}</span>`).join("") : `<span class="chip ok">robots.txt lets in every AI name it lists</span>`) : `<span class="chip plain">no robots.txt rules read</span>`}
+      <div class="chips" style="margin-top:8px">${!W.visits.some((v) => v.verdict === "let in") ? `<span class="chip bad">its pages couldn't be read: every visitor was turned away</span>` : `${W.robots.found ? (W.robots.rules.filter((r) => !r.allowed).length ? W.robots.rules.filter((r) => !r.allowed).map((r) => `<span class="chip bad">robots.txt shuts out ${esc(r.who)}</span>`).join("") : `<span class="chip ok">robots.txt lets in every AI name it lists</span>`) : `<span class="chip plain">no robots.txt rules read</span>`}
         <span class="chip ${W.facts.types.length ? "ok" : "warn"}">${W.facts.types.length ? `business facts on the page: ${esc(W.facts.types.slice(0, 4).join(", "))}${W.facts.types.length > 4 ? ` +${W.facts.types.length - 4}` : ""}` : "no business facts a machine can read"}</span>
-        <span class="chip ${W.llms_txt ? "ok" : "plain"}">${W.llms_txt ? "llms.txt published" : "no llms.txt"}</span></div>`;
+        <span class="chip ${W.llms_txt ? "ok" : "plain"}">${W.llms_txt ? "llms.txt published" : "no llms.txt"}</span>`}</div>`;
     const passed = (A.checks || []).filter((c) => c.ok).length;
     const a = A.state === "found" ? `<div class="anat"><div class="ap"><span class="chip plain">${esc(A.name || "")}</span><span class="quiet">its agent</span></div>
         <div class="ap"><span class="chip ${A.ok ? "ok" : "bad"}">${passed} of ${(A.checks || []).length} checks</span><span class="quiet">our entry checks</span></div>
@@ -1603,9 +1604,23 @@
       st(D.website.state === "open" ? "done" : D.website.state === "closed" ? "shut" : "gap", 2, `Its website ${pill(D.website)}`, `<p style="margin:0 0 8px">${esc(D.website.said)}. <span class="quiet">Read from our server's network: a host can treat other networks differently.</span></p>${w}`, `An assistant that browses for a person reads the site as itself. Turned away, it answers from someone else's page instead.`),
       st(D.agent.state === "open" ? "done" : D.agent.state === "closed" ? "shut" : "gap", 3, `Its agent ${pill(D.agent)}`, a, `An agent card lets another agent ask the business directly, in its own words, instead of guessing from its pages. Agents find cards at the standard address, or in a public registry.`)];
   }
+  function fixText(b) {   // the fixes, with the evidence and when it was read, as plain text the person sends themselves
+    const fixes = b.doors.filter((d) => d.fix).sort((x, y) => (x.state === "closed" ? 0 : 1) - (y.state === "closed" ? 0 : 1)), open = b.doors.filter((d) => d.state === "open").length;
+    return [`How shopper agents find ${b.site}: ${open} of 3 ways in work (read ${new Date(b.at).toLocaleString()}).`, "",
+      ...b.doors.map((d) => `${d.door[0].toUpperCase() + d.door.slice(1)}: ${DOOR[d.state][1]}. ${d.said}`), "",
+      ...(fixes.length ? ["What to fix first:", ...fixes.map((d, i) => `${i + 1}. ${d.fix}`)] : ["Nothing to fix: all three ways in work."])].join("\n");
+  }
+  async function copyFixes(btn) {
+    const t = fixText(BIZRUN.result); let ok = false;
+    try { await navigator.clipboard.writeText(t); ok = true; } catch {}
+    if (!ok) { const box = document.createElement("textarea"); box.value = t; box.className = "fixcopy"; btn.closest(".nextup").appendChild(box); box.select(); try { ok = document.execCommand("copy"); } catch {} }
+    btn.textContent = ok ? "✓ Copied: paste it into your message" : "Select the text below and copy it"; btn.classList.remove("primary"); btn.classList.add("ghost");
+  }
   function bizResult(b) {
     const fixes = b.doors.filter((d) => d.fix).sort((x, y) => (x.state === "closed" ? 0 : 1) - (y.state === "closed" ? 0 : 1)), A = b.agent, ask = BIZRUN?.ask;
-    const fixBlock = fixes.length ? `<div class="nextup"><div class="eyebrow">What to fix first</div>${fixes.map((d, i) => `<div class="dchk"><span class="${d.state === "closed" ? "n" : "w"}">${i + 1}</span><span><b style="font-weight:500;color:var(--ink)">Its ${esc(d.door)}</b> · ${esc(d.fix)}</span></div>`).join("")}</div>`
+    const fixBlock = fixes.length ? `<div class="nextup"><div class="eyebrow">What to fix first</div>${fixes.map((d, i) => `<div class="dchk"><span class="${d.state === "closed" ? "n" : "w"}">${i + 1}</span><span><b style="font-weight:500;color:var(--ink)">Its ${esc(d.door)}</b> · ${esc(d.fix)}</span></div>`).join("")}
+      <div class="cta" style="margin-top:12px"><button class="btn ${A.ok ? "ghost" : "primary"}" data-biz-copy>Copy the ${fixes.length} fix${fixes.length > 1 ? "es" : ""} for ${esc(b.site)}</button></div>
+      <p class="quiet" style="margin:6px 0 0">With what we read and when, to send to ${esc(b.site)} yourself. We send nothing.</p></div>`
       : `<div class="nextup"><div class="eyebrow">Nothing to fix</div><p class="quiet" style="margin:0">All three doors are open: a shopper's agent can find ${esc(b.site)}, read it, and ask its agent.</p></div>`;
     const talk = ask?.reply ? `<div class="htalk"><div class="eyebrow">Live · asked at ${esc(atTime(ask.at))}</div><h2 class="h2">What <em>${esc(A.name)}</em> told your agent</h2>
         ${tTurn(1, `${tSay(A.name, "you", `<span class="q">Asks:</span> ${esc(ask.question)}`)}${rawBox("Show the message your agent sent", ask.reply.raw_sent)}${tSay(A.name, "them", `<div class="dreply">${ask.reply.text ? mdLite(ask.reply.text, b.site) : esc(ask.reply.error || "No words came back.")}</div>`)}${rawBox("Show its reply", ask.reply.raw_got)}`)}
@@ -1640,6 +1655,7 @@
     if (BIZRUN !== R) return; R.ask = a; keepBiz(); renderBiz(); $("#flightPane .htalk")?.scrollIntoView({ block: "start", behavior: "smooth" }); }
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-biz-ask]")) return bizAsk();
+    const cp = e.target.closest("[data-biz-copy]"); if (cp && BIZRUN?.result?.doors) return copyFixes(cp);
   });
 
   /* ---------- flights: real reads from a live public agent (FlightLogic), simulated airline offers, your settings in code ---------- */
