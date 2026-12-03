@@ -668,3 +668,6 @@
 8. Limits per login per day: 40 packs, 20 questions, 30 checks; 300 answers per agent per day; $0.05 cap per answer.
 9. Fixes found in the walk: city parsed from "State 122011"; answers no longer repeat field names; "serves vegetarian" no longer said as "vegetarian place".
 10. Proof: 194 tests (7 new); walk_pack 44/44 at 1440 and 390 locally.
+11. Regression, locally: walk_journey 226/225, walk_directory 69/71, walk_ux 31/32, walk_wallet 23/23, walk_devices 5/5, 0 failed.
+12. Two walks updated for the new design: the business check's primary is now "Build its own agent"; the connect form opens from its fold.
+13. walk_devices failed once when run beside walk_ux: both share the tester's one kept agent. Alone it passes; walks on one login run one at a time.

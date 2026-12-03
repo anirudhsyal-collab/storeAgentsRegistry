@@ -9,7 +9,7 @@ const { open } = require('./lib.js');
     await p.waitForTimeout(1500);
     const prim = await p.evaluate(() => [...document.querySelectorAll('.side .btn.primary, .pane.on .btn.primary')].filter((b) => b.offsetParent && !b.disabled).map((b) => b.innerText));
     ok('the last step has one primary button', prim.length === 1, prim.join(' / '));
-    await p.fill('#cName', 'A person'); await p.waitForTimeout(300);
+    await tap('#bizPane details.fold > summary', 'Rather have Singleinterface do it for you?'); await p.fill('#cName', 'A person'); await p.waitForTimeout(300);   // the form sits folded under the builder
     const prim2 = await p.evaluate(() => [...document.querySelectorAll('.side .btn.primary, .pane.on .btn.primary')].filter((b) => b.offsetParent && !b.disabled).map((b) => b.innerText));
     ok('starting the contact form makes its button the one primary', prim2.length === 1 && /connect/i.test(prim2[0]), prim2.join(' / '));
     await tap('[data-setup]', 'Create your agent'); await p.waitForTimeout(600);

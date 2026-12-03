@@ -142,7 +142,7 @@ const { open } = require('./lib.js');
     const allShut = (await p.$$eval('#flightPane .dstep:nth-child(2) .drow', (x) => x.filter((e) => !/let in/.test(e.innerText)).length)) === 6;
     if (allShut) ok('when every visitor is turned away it says the pages could not be read, never that they lack facts', /couldn't be read/.test(await txt('#flightPane .dstep:nth-child(2)')) && !/no business facts|no llms\.txt/.test(await txt('#flightPane .dstep:nth-child(2)')), await txt('#flightPane .dstep:nth-child(2) .chips'));
     const cprim = await p.evaluate(() => [...document.querySelectorAll('.side .btn.primary, .pane.on .btn.primary')].filter((b) => b.offsetParent && !b.disabled).map((b) => b.innerText));
-    ok('with no agent to ask, the one primary is copying the fixes', cprim.length === 1 && /Copy the \d+ fix/.test(cprim[0]), cprim.join(' / '));
+    ok('with no agent to ask, the one primary is building its agent; copying the fixes steps back', cprim.length === 1 && /Build lenskart\.com's own agent/.test(cprim[0]) && await has('#flightPane .btn.ghost[data-biz-copy]'), cprim.join(' / '));
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
     await tap('[data-biz-copy]', 'Copy the fixes'); await p.waitForTimeout(400);
     const copied = await p.evaluate(() => document.querySelector('.fixcopy')?.value || navigator.clipboard.readText().catch(() => ''));
