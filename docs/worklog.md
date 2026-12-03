@@ -671,3 +671,4 @@
 11. Regression, locally: walk_journey 226/225, walk_directory 69/71, walk_ux 31/32, walk_wallet 23/23, walk_devices 5/5, 0 failed.
 12. Two walks updated for the new design: the business check's primary is now "Build its own agent"; the connect form opens from its fold.
 13. walk_devices failed once when run beside walk_ux: both share the tester's one kept agent. Alone it passes; walks on one login run one at a time.
+14. Production (e46b1e4): walk_pack 44/44 at 1440 and 390, 0 page errors.
