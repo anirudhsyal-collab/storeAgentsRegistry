@@ -655,3 +655,16 @@
 6. Run 2 failed before sending: on your own finished run, step 01 said "Simulated run · agent fixed" and its Change buttons did nothing.
 7. Fix: your own run's step 01 says "Your last run · your agent as you sent it", with Change my agent; each Change opens its step.
 8. Proof: 187 tests; walk_journey 226/225, walk_wallet 23/23, walk_ux 31/32 locally; run 2 reaches Send with a stand-in model.
+
+## 2026-12-03 — A business builds its own agent
+
+1. After the walk, a business check or a directory answer, one next step: "Build your business's own agent".
+2. Step 01 drafts the business's details from its Google listing and home page; the person checks them; the button names what's still needed.
+3. Step 02 gives three files: A agent-card.json (A2A 1.0 + 0.3), B llms.txt, C a schema.org facts block, each with where it goes, Copy and Download.
+4. "Ask it" tries the agent from those facts before anything is hosted.
+5. Step 03 gives hosting steps for five kinds of host; Shopify, Wix and Squarespace get "Ask us to set it up".
+6. Step 04 reads the site as a shopper's agent does: each file found, missing, or live.
+7. We run the agent at /hosted/{site}/{fingerprint}/a2a; it answers only once the site's own card names that address.
+8. Limits per login per day: 40 packs, 20 questions, 30 checks; 300 answers per agent per day; $0.05 cap per answer.
+9. Fixes found in the walk: city parsed from "State 122011"; answers no longer repeat field names; "serves vegetarian" no longer said as "vegetarian place".
+10. Proof: 194 tests (7 new); walk_pack 44/44 at 1440 and 390 locally.

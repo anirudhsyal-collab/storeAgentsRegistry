@@ -506,6 +506,21 @@
   .dchk{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
   .found{margin-top:10px} .found .drow{cursor:default;padding:9px 4px} .found .drow:hover{background:none} .found .sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} .htalk .found details{max-width:none;margin:0} .htalk .found summary{cursor:pointer;margin-top:8px;font:400 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--accent)}
   .dlist.tight .drow{padding:7px 12px;min-height:0} .dlist.tight .nm{font-size:13.5px} .dlist.tight .sub{font-size:11.5px;margin-top:1px}
+  .pk{margin-top:34px;padding:26px;border:1px solid rgba(142,166,255,.35);border-radius:18px;background:rgba(142,166,255,.05);animation:rise .5s var(--ease) both}
+  .pk.compact{padding:20px 22px} .pk .stepc{margin-top:14px} .packm.still :is(.pk,.stepc){animation:none}
+  .pkform{grid-template-columns:repeat(3,minmax(0,1fr))} .pkform .wide{grid-column:1/-1}
+  .cform textarea{background:rgba(255,255,255,.04);border:1px solid var(--line-2);border-radius:10px;color:var(--ink);padding:10px 12px;font:inherit;min-width:0;resize:vertical}
+  .cform :is(input,select,textarea):focus{outline:none;border-color:var(--accent)}
+  .pkt{display:flex;gap:8px} .pkt input{flex:1;color-scheme:dark}
+  .pkstart{display:flex;gap:10px;align-items:center;margin-top:14px} .pkstart input{flex:1}
+  .pkfile{border-top:1px solid var(--line);padding:14px 0} .pkfile:first-of-type{margin-top:14px}
+  .pkh{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start} .pkh b{font:500 14px var(--mono);color:var(--ink)}
+  .pkat{font-size:11px;color:var(--ink-3);margin-top:4px;word-break:break-all;letter-spacing:0;text-transform:none}
+  .pkfile details summary{cursor:pointer;font-size:12.5px;color:var(--accent);margin-top:8px}
+  .pkfile pre{max-height:260px;overflow:auto;font:12px/1.5 var(--mono);background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;color:var(--ink-2)}
+  .pktry{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)} .pktry .htalk{margin-top:12px}
+  .pkrow{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)} .pkrow .sub{font-size:12.5px;color:var(--ink-3);word-break:break-all}
+  @media (max-width:900px){.pkform{grid-template-columns:1fr}.pkh{grid-template-columns:auto 1fr}.pkh .cta{grid-column:1/-1}.pkstart{flex-direction:column;align-items:stretch}.pk{padding:18px}.pk .seg{grid-template-columns:1fr}}
   .fixcopy{width:100%;min-height:150px;margin-top:10px;background:rgba(255,255,255,.03);color:var(--ink-2);border:1px solid var(--line);border-radius:10px;padding:10px;font:12.5px var(--mono)}
   .dchk .y{color:var(--green)} .dchk .n{color:var(--red)} .dchk .w{color:var(--amber)}
   .dstep.gap .no{border-color:var(--amber);color:var(--amber)} .dstep.shut .no{border-color:var(--red);color:var(--red)} .dstep .tt .chip{margin-left:8px;vertical-align:2px}
@@ -629,7 +644,7 @@
     style: { price: sty("price"), pace: sty("pace"), talk: sty("talk"), new: sty("new") },   // the run's own settings, read as the deal step reads them
     objective: P.objective, limit: P.limit_coins ?? coins(P.auto_approve), contact: P.contact };
   const FRESH = new URLSearchParams(location.search).has("fresh");
-  if (FRESH) { try { localStorage.removeItem("am.me"); } catch {} history.replaceState(null, "", location.pathname + location.hash); }  // the tester link: a first visit every time
+  if (FRESH) { try { localStorage.removeItem("am.me"); localStorage.removeItem("am.pack"); } catch {} history.replaceState(null, "", location.pathname + location.hash); }  // the tester link: a first visit every time
   // your agent: this device's copy or the one kept with your login, whichever is newer, so it follows you to any device
   const kept = (() => { let here = null; try { here = JSON.parse(localStorage.getItem("am.me") || "null"); } catch {}
     const there = FRESH ? null : me.agent;
@@ -1605,7 +1620,7 @@
       <div class="dlist ${d && d.matches ? "searched" : ""}">${L.agents.map((a, i) => { const m = d?.matches?.find((x) => x.slug === a.slug); return dirRow(m ? { ...a, matched: m.matched } : a, i, `${hits.has(a.slug) ? "hit" : ""} ${a.slug === pickSlug ? "pick" : ""}`); }).join("")}</div></details>`;
     const sweep = `<div class="dlist scanning">${L.agents.map((a, i) => dirRow(a, i)).join("")}</div>`;
     const slow = d && R.fresh, howHead = `<div class="howhead"><div class="eyebrow">How your agent found it</div>${slow ? `<button class="btn ghost sm" data-dir-allnow>Show it all now</button>` : ""}</div>`;
-    pane.innerHTML = `<div class="deal">${head}${howHead}<div class="dflow ${slow ? "slow" : ""}">${dirSteps(L, R, d, listed).join("")}</div>${d ? `<div class="dafter ${slow ? "slow" : ""}">${dirResult(d)}${list}</div>` : sweep}</div>`;
+    pane.innerHTML = `<div class="deal">${head}${howHead}<div class="dflow ${slow ? "slow" : ""}">${dirSteps(L, R, d, listed).join("")}</div>${d ? `<div class="dafter ${slow ? "slow" : ""}">${dirResult(d)}${list}${packMount(true)}</div>` : sweep}</div>`;
     if (slow) { R.fresh = false; keepDir(); }
   }
   async function dirRun(slug) {
@@ -1690,14 +1705,17 @@
   function bizResult(b) {
     const fixes = b.doors.filter((d) => d.fix).sort((x, y) => (x.state === "closed" ? 0 : 1) - (y.state === "closed" ? 0 : 1)), A = b.agent, ask = BIZRUN?.ask;
     const fixBlock = fixes.length ? `<div class="nextup"><div class="eyebrow">What to fix first</div>${fixes.map((d, i) => `<div class="dchk"><span class="${d.state === "closed" ? "n" : "w"}">${i + 1}</span><span><b style="font-weight:500;color:var(--ink)">Its ${esc(d.door)}</b> · ${esc(d.fix)}</span></div>`).join("")}
-      <div class="cta" style="margin-top:12px"><button class="btn ${A.ok ? "ghost" : "primary"}" data-biz-copy>Copy the ${fixes.length} fix${fixes.length > 1 ? "es" : ""} for ${esc(b.site)}</button></div>
+      <div class="cta" style="margin-top:12px"><button class="btn ghost" data-biz-copy>Copy the ${fixes.length} fix${fixes.length > 1 ? "es" : ""} for ${esc(b.site)}</button></div>
       <p class="quiet" style="margin:6px 0 0">With what we read and when, to send to ${esc(b.site)} yourself. We send nothing.</p></div>`
       : `<div class="nextup"><div class="eyebrow">Nothing to fix</div><p class="quiet" style="margin:0">All three doors are open: a shopper's agent can find ${esc(b.site)}, read it, and ask its agent.</p></div>`;
     const talk = ask?.reply ? `<div class="htalk"><div class="eyebrow">Live · asked at ${esc(atTime(ask.at))}</div><h2 class="h2">What <em>${esc(A.name)}</em> told your agent</h2>
         ${tTurn(1, `${tSay(A.name, "you", `<span class="q">Asks:</span> ${esc(ask.question)}`)}${rawBox("Show the message your agent sent", ask.reply.raw_sent)}${tSay(A.name, "them", `<div class="dreply">${ask.reply.text ? mdLite(ask.reply.text, b.site) : esc(ask.reply.error || "No words came back.")}</div>`)}${rawBox("Show its reply", ask.reply.raw_got)}`)}
         ${(ask.links || []).length ? `<div class="cta">${ask.links.map((u) => `<a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open ${esc(u.replace(/^https:\/\/(www\.)?/, "").slice(0, 38))} ↗</a>`).join("")}</div>` : ""}</div>` : "";
     const next = A.ok && !ask?.reply ? `<div class="nextup"><div class="eyebrow">Next</div><div class="cta"><button class="btn primary" data-biz-ask${ask?.busy ? " disabled" : ""}>${ask?.busy ? "Asking its agent…" : `Ask ${esc(A.name)} what it can do`}</button></div>${ask?.why ? `<p class="quiet">${esc(ask.why)}</p>` : ""}</div>` : "";
-    return fixBlock + next + talk;
+    const build = A.ok ? "" : PACK && PACK.site === b.site ? packMount(false)
+      : `<div class="nextup"><div class="eyebrow">Next · build it</div><div class="cta"><button class="btn primary" data-pk-start="${esc(b.site)}">Build ${esc(b.site)}'s own agent</button></div>
+        <p class="quiet" style="margin:6px 0 0">Three files for its website, drafted from what we just read, and an agent that answers from its facts.</p></div>`;
+    return fixBlock + next + talk + build;
   }
   function renderBiz() {
     const R = BIZRUN, b = R?.result, pane = $("#flightPane");
@@ -1727,6 +1745,160 @@
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-biz-ask]")) return bizAsk();
     const cp = e.target.closest("[data-biz-copy]"); if (cp && BIZRUN?.result?.doors) return copyFixes(cp);
+  });
+
+  /* ---------- a business's own agent: your details → three files → on your site → live ---------- */
+  const PK_STEPS = ["Your details", "Your pack", "Put it on your site", "Go live"];
+  const PK_FILES = [["A", "agent-card.json", "how agents find your agent and talk to it"], ["B", "llms.txt", "who you are, in plain words, for any AI"], ["C", "Facts block", "your address, hours and prices, as machines read them"]];
+  const HOST_TIPS = {
+    "Static host": ["Vercel, Netlify, Cloudflare Pages or GitHub Pages: add a folder named .well-known at the top of your site and put agent-card.json in it. Put llms.txt beside your home page.",
+      "GitHub Pages skips folders that start with a dot: add an empty file named .nojekyll at the top of the site.", "Paste the facts block inside the <head> of your home page, then publish."],
+    WordPress: ["With your host's file manager or FTP, make a folder named .well-known at the top of your site and upload agent-card.json into it. Upload llms.txt beside it.",
+      "Paste the facts block inside <head>: a header-scripts plugin does it without touching your theme."],
+    Shopify: ["Paste the facts block into your theme's theme.liquid, inside <head>.", "Shopify can't serve your own file at /.well-known/ yet, so the card and llms.txt need help: ask us below and we set them up with you."],
+    "Wix or Squarespace": ["Paste the facts block in Settings → Custom code → Head (Wix), or Settings → Advanced → Code injection → Header (Squarespace).", "Neither serves your own file at /.well-known/ yet, so the card and llms.txt need help: ask us below and we set them up with you."],
+    "Your own server": ["Put agent-card.json in a folder named .well-known in your web root, and llms.txt in the root. Serve them over HTTPS, with no login.", "Paste the facts block inside the <head> of your home page template."] };
+  const hostGuess = (h) => /shopify/i.test(h) ? "Shopify" : /wix|squarespace/i.test(h) ? "Wix or Squarespace" : /hostinger|litespeed/i.test(h) ? "WordPress" : "Static host";
+  let PACK = (() => { try { return JSON.parse(localStorage.getItem("am.pack") || "null"); } catch { return null; } })(), PACK_ERR = null;
+  if (PACK?.busy) PACK.busy = null; if (PACK && !PACK.facts) PACK = null;   // a read cut short by a reload starts again
+  const keepPack = () => { try { PACK ? localStorage.setItem("am.pack", JSON.stringify({ ...PACK, busy: null })) : localStorage.removeItem("am.pack"); } catch {} };
+  const packMount = (compact) => `<div class="packm"${compact ? ' data-compact="1"' : ""}>${packHTML(compact)}</div>`;
+  const renderPack = () => $$(".packm").forEach((el) => {   // moves only when the step changes; a tap inside a step never replays it
+    const at = PACK ? `${PACK.site}|${PACK.step}|${!!PACK.facts}` : "start"; el.classList.toggle("still", el.dataset.at === at); el.dataset.at = at; el.innerHTML = packHTML(el.dataset.compact === "1"); });
+  const pkRestaurant = () => PACK?.facts?.kind === "Restaurant or café";
+  const pkNeed = () => { const f = PACK.facts, t = (k) => String(f[k] || "").trim(), need = [];   // mirrors the server's check, so the button says what's missing before it's pressed
+    if (t("name").length < 2) need.push("your business's name"); if (t("about").length < 10) need.push("a line on what you do");
+    if (!t("address") && !t("city")) need.push("where you are"); if (!t("phone") && !t("email") && !t("book")) need.push("a phone, an email or a booking link"); return need; };
+  const pkField = (k, label, ph, max, wide) => `<label${wide ? ' class="wide"' : ""}><span class="mono">${label}</span><input data-pk="${k}" maxlength="${max}" value="${esc(PACK.facts[k] || "")}" placeholder="${esc(ph)}"></label>`;
+  const pkSum = (i) => i === 0 ? `${PACK.facts.name} · ${PACK.facts.kind}` : i === 1 ? "3 files" : PACK.host || PACK.guess || "on your site";
+  function packHTML(compact) {
+    if (!PACK) return `<div class="pk${compact ? " compact" : ""}"><div class="eyebrow">Next · your own business</div>
+      <h2 class="h2" style="margin-top:8px">Build your business's own <em>agent</em></h2>
+      <p class="lede" style="max-width:640px">${compact ? "Run a business? Give us its website: you get three files for your site, and an agent that answers shoppers' agents from your facts." : "Give us your website. We draft your details from your Google listing and home page, and you check them. You get three files for your site, and an agent that answers shoppers' agents from your own facts."}</p>
+      ${compact ? "" : `<div class="anat" style="margin-top:14px">${PK_FILES.map(([l, n, d]) => `<div class="ap"><span class="chip info">${l} · ${esc(n)}</span><span class="quiet">${esc(d)}</span></div>`).join("")}</div>`}
+      <div class="where pkstart"><input class="flyq" data-pk-site placeholder="Your website, like sagarratna.in" autocomplete="url" aria-label="Your website"><button class="btn ghost" data-pk-go>Start with my website</button></div>
+      ${PACK_ERR ? `<p class="livebad" style="margin:10px 0 0">${esc(PACK_ERR)}</p>` : `<p class="quiet" style="margin:10px 0 0">We read your Google listing and home page, about 15 seconds. Nothing goes live until you put the files on your site.</p>`}</div>`;
+    if (!PACK.facts) return `<div class="pk"><div class="eyebrow">Your business's own agent · ${esc(PACK.site)}</div>${stageL(`Reading ${esc(PACK.site)}'s Google listing and home page, to draft your details…`)}</div>`;
+    const s = PACK.step || 1;
+    return `<div class="pk"><div class="howhead" style="margin-top:0"><div class="eyebrow">Your business's own agent · ${esc(PACK.site)}</div><button class="btn ghost sm" data-pk-reset>Start over</button></div>
+      <div class="ring">${PK_STEPS.map((_, i) => `<i class="${i + 1 < s ? "done" : i + 1 === s ? "on" : ""}"></i>`).join("")}</div>
+      ${PK_STEPS.slice(0, s - 1).map((t, i) => `<div class="doneline"><span><span class="ok">✓ ${String(i + 1).padStart(2, "0")}</span>${t}: <b>${esc(pkSum(i))}</b></span><button data-pk-step="${i + 1}">Change</button></div>`).join("")}
+      <div class="stepc">${[pkDetails, pkFilesStep, pkHost, pkLive][s - 1]()}</div></div>`;
+  }
+  function pkDetails() {
+    const f = PACK.facts, O = PACK.opts, need = pkNeed(), busy = PACK.busy === "make";
+    return `<div class="mono">01 · Your details</div><h2>What shoppers' agents should <em>know</em></h2>
+      <p class="why">${(f.read_from || []).length ? `Drafted from ${esc(f.read_from.join(" and "))}. Check each line: your agent answers only from these, and says so when something isn't here.` : `We couldn't draft these from ${esc(PACK.site)}. Fill them in: your agent answers only from them.`}</p>
+      <div class="cform pkform">${pkField("name", "Business name", "Sagar Ratna", 80)}
+        <label><span class="mono">What you are</span><select data-pk="kind">${O.kinds.map((k) => `<option${k === f.kind ? " selected" : ""}>${esc(k)}</option>`).join("")}</select></label>
+        ${pkField("phone", "Phone", "+91 124 456 7890", 30)}
+        <label class="wide"><span class="mono">What you do · one or two lines</span><textarea data-pk="about" maxlength="300" rows="2" placeholder="South Indian vegetarian food, since 1986.">${esc(f.about || "")}</textarea></label>
+        ${pkField("address", "Address", "DLF Cyber Hub, Sector 24", 160)}${pkField("city", "City", "Gurugram", 60)}${pkField("country", "Country", "India", 60)}
+        <label><span class="mono">Open</span><select data-pk="days">${O.days.map((k) => `<option${k === f.days ? " selected" : ""}>${esc(k)}</option>`).join("")}</select></label>
+        <label><span class="mono">From · to</span><span class="pkt"><input type="time" data-pk="opens" value="${esc(f.opens || "")}" aria-label="Opens"><input type="time" data-pk="closes" value="${esc(f.closes || "")}" aria-label="Closes"></span></label>
+        ${pkField("price", "Typical spend", "INR 800 for two", 60)}${pkField("email", "Email", `hello@${PACK.site}`, 80)}${pkRestaurant() ? pkField("cuisine", "Cuisine", "South Indian", 80) : ""}
+        ${pkField("book", "Booking or order page, on your site", `https://${PACK.site}/book`, 200, true)}</div>
+      <div class="seg"><span>Payments you take</span><div>${O.payments.map((x) => `<button class="pick" data-pk-pay="${x}" aria-pressed="${(f.pay || []).includes(x)}">${x}</button>`).join("")}</div></div>
+      ${pkRestaurant() ? `<div class="seg"><span>Also</span><div><button class="pick" data-pk-flag="veg" aria-pressed="${!!f.veg}">Vegetarian food</button><button class="pick" data-pk-flag="reserve" aria-pressed="${!!f.reserve}">Takes reservations</button></div></div>` : ""}
+      <p class="quiet" data-pk-need style="margin-top:12px">${need.length ? `Still needed: ${esc(need.join(", "))}.` : "Ready: your agent has what it needs."}</p>
+      ${PACK.err ? `<p class="livebad">${esc(PACK.err)}</p>` : ""}
+      <div class="cta"><button class="btn primary" data-pk-make${need.length || busy ? " disabled" : ""}>${busy ? "Making your pack…" : "Make my agent pack"}</button></div>`;
+  }
+  function pkFilesStep() {
+    const P = PACK.out, T = PACK.tryA, busy = PACK.busy === "ask", eg = `When is ${PACK.facts.name} open on Sunday?`;
+    return `<div class="mono">02 · Your pack</div><h2><em>3 files</em> for ${esc(PACK.site)}</h2>
+      <p class="why">Each goes in one place on your site. The card names your agent's address: we run that agent, and it answers only from your details.</p>
+      ${P.files.map((x, i) => `<div class="pkfile"><div class="pkh"><span class="chip info">${PK_FILES[i][0]}</span><div><b>${esc(x.name)}</b><div class="quiet">${esc(x.does)}</div><div class="mono pkat">Goes at ${esc(x.at)}</div></div>
+        <div class="cta" style="margin:0"><button class="btn ghost sm" data-pk-copy="${i}">Copy</button><button class="btn ghost sm" data-pk-dl="${i}">Download</button></div></div>
+        <details><summary>Show the file</summary><pre>${esc(x.body)}</pre></details></div>`).join("")}
+      <div class="pktry"><div class="mono">Try your agent before you host it</div>
+        <div class="where pkstart"><input class="flyq" data-pk-q maxlength="300" placeholder="${esc(eg)}" aria-label="A question for your agent"><button class="btn ghost" data-pk-ask${busy ? " disabled" : ""}>${busy ? "Asking…" : "Ask it"}</button></div>
+        ${T ? `<div class="htalk">${tSay(PACK.facts.name, "you", `<span class="q">Asks:</span> ${esc(T.question)}`)}${tSay(PACK.facts.name, "them", T.reply ? esc(T.reply) : `<span class="livebad">${esc(T.why)}</span>`)}</div>` : ""}</div>
+      <div class="cta nextup"><button class="btn primary" data-pk-step="3">Next: put them on your site</button></div>`;
+  }
+  function pkHost() {
+    const H = PACK.host || PACK.guess || "Static host", site = esc(PACK.site), help = ["Shopify", "Wix or Squarespace"].includes(H);
+    return `<div class="mono">03 · Put it on your site</div><h2>Three places on <em>${site}</em></h2>
+      <div class="dchk"><span class="y">A</span><span><b style="font-weight:500;color:var(--ink)">agent-card.json</b>, so it opens at https://${site}/.well-known/agent-card.json. Public, over HTTPS, no login.</span></div>
+      <div class="dchk"><span class="y">B</span><span><b style="font-weight:500;color:var(--ink)">llms.txt</b>, so it opens at https://${site}/llms.txt.</span></div>
+      <div class="dchk"><span class="y">C</span><span><b style="font-weight:500;color:var(--ink)">The facts block</b>, pasted inside the &lt;head&gt; of your home page.</span></div>
+      <div class="seg" style="margin-top:8px"><span>Your site is built on</span><div>${Object.keys(HOST_TIPS).map((h) => `<button class="pick" data-pk-host="${esc(h)}" aria-pressed="${h === H}">${esc(h)}</button>`).join("")}</div></div>
+      ${HOST_TIPS[H].map((t) => `<p class="quiet" style="margin:10px 0 0">${esc(t)}</p>`).join("")}
+      ${help ? `<div class="where pkstart"><input class="flyq" data-pk-reach maxlength="120" placeholder="Your email or phone" autocomplete="email" aria-label="Your email or phone">${PACK.helped ? `<button class="btn done">✓ Asked: we'll reach you</button>` : `<button class="btn ghost" data-pk-help>Ask us to set it up</button>`}</div>` : ""}
+      ${PACK.err ? `<p class="livebad">${esc(PACK.err)}</p>` : ""}
+      <div class="cta nextup"><button class="btn primary" data-pk-step="4">I've put them up: check my site</button></div>`;
+  }
+  function pkLive() {
+    const C = PACK.check, site = esc(PACK.site), busy = PACK.busy;
+    if (busy === "check") return `<div class="mono">04 · Go live</div>${stageL(`Reading ${site} the way a shopper's agent does: its card, its llms.txt, its home page…`)}`;
+    const ST = { live: ["ok", "live: names your agent"], found: ["ok", "found"], missing: ["bad", "not found"] };
+    const card = C?.files?.card, other = card?.state === "found";
+    const rows = C?.files ? [["card", "A · agent-card.json", `https://${PACK.site}/.well-known/agent-card.json`], ["llms", "B · llms.txt", `https://${PACK.site}/llms.txt`], ["facts", "C · Facts block", `your home page${C.files.facts.types?.length ? `: ${C.files.facts.types.slice(0, 3).join(", ")}` : ""}`]]
+      .map(([k, n, at]) => { const st = k === "card" && other ? ["warn", "found: names another address"] : ST[C.files[k].state] || ["info", C.files[k].state];
+        return `<div class="pkrow"><div><div style="font:500 13.5px var(--mono);color:var(--ink)">${n}</div><div class="sub">${esc(at)}</div></div><span class="chip ${st[0]}">${st[1]}</span></div>`; }).join("") : "";
+    const up = C?.files ? Object.values(C.files).filter((x) => x.state !== "missing").length : 0, T = PACK.talk;
+    const fails = other ? [] : (card?.checks || []).filter((c) => !c.ok);
+    return `<div class="mono">04 · Go live${C?.at ? ` · read ${esc(ageOf(C.at))}` : ""}</div>
+      <h2>${C?.live ? `Your agent is <em>live</em>` : C?.files ? `<em>${up} of 3</em> are up on ${site}` : `Check <em>${site}</em>`}</h2>
+      <p class="why">${C?.live ? "Any shopper's agent that reads your card can now ask your agent. Ask it yourself, the way they do." : C?.files ? "Your agent starts answering when the card is on your site and names its address. Fix what's missing, then check again." : "We read your site the way a shopper's agent does. Your agent starts answering the moment its card is there."}</p>
+      ${rows}${other ? `<p class="quiet" style="margin-top:10px">The card on your site names ${esc(card.names || "another address")}. Upload the newest agent-card.json from step 2.</p>` : ""}
+      ${fails.map((c) => `<div class="dchk"><span class="n">✗</span><span>${esc(c.said)}</span></div>`).join("")}
+      ${PACK.err ? `<p class="livebad">${esc(PACK.err)}</p>` : ""}
+      ${C?.live ? `<div class="cta nextup"><button class="btn ${T?.reply ? "ghost" : "primary"}" data-pk-talk${busy === "talk" ? " disabled" : ""}>${busy === "talk" ? "Asking your agent…" : T?.reply ? "Ask it again" : "Ask your agent as a shopper's agent would"}</button></div>
+        ${T?.reply ? `<div class="htalk"><div class="eyebrow">Live · asked at ${esc(atTime(T.at))} · over the open internet</div>${tSay(PACK.facts.name, "you", `<span class="q">Asks:</span> ${esc(T.question)}`)}${rawBox("Show the message your agent sent", T.reply.raw_sent)}${tSay(PACK.facts.name, "them", T.reply.text ? esc(T.reply.text) : `<span class="livebad">${esc(T.reply.error || "No words came back.")}</span>`)}${rawBox("Show its reply", T.reply.raw_got)}</div>` : ""}`
+      : `<div class="cta nextup"><button class="btn primary" data-pk-check>${C?.files ? `Check ${site} again` : `Check ${site}`}</button></div>`}`;
+  }
+  async function pkPost(url, body) {
+    try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const d = await r.json().catch(() => null);
+      return r.ok && d ? d : { why: typeof d?.detail === "string" ? d.detail : "That didn't go through. Try again in a minute." }; }
+    catch { return { why: "The connection dropped. Try again in a minute." }; }
+  }
+  async function pkStart(site) {
+    PACK_ERR = null; PACK = { site, step: 1 }; renderPack();
+    const d = await pkPost("/api/pack/start", { site });
+    if (d.why) { PACK = null; PACK_ERR = d.why; } else PACK = { site: d.site, step: 1, facts: d.facts, opts: { kinds: d.kinds, days: d.days, payments: d.payments }, guess: hostGuess(d.host || "") };
+    keepPack(); renderPack(); [...$$(".packm .pk")].find((x) => x.offsetParent)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  async function pkRun(kind, url, body, done) {
+    if (PACK.busy) return; PACK.busy = kind; PACK.err = null; renderPack();
+    const d = await pkPost(url, body); PACK.busy = null; if (d.why && kind !== "ask") PACK.err = d.why; else done(d); keepPack(); renderPack();
+  }
+  const pkKey = () => ({ site: PACK.site, fingerprint: PACK.out?.fingerprint });
+  const pkFact = (el) => { const k = el.dataset.pk; if (!k || !PACK?.facts) return; PACK.facts[k] = el.value; PACK.err = null; keepPack();
+    if (k === "kind") return renderPack();
+    const box = el.closest(".pk"), n = pkNeed(); box.querySelector("[data-pk-need]").textContent = n.length ? `Still needed: ${n.join(", ")}.` : "Ready: your agent has what it needs.";
+    const b = box.querySelector("[data-pk-make]"); if (b) b.disabled = !!n.length; };
+  document.addEventListener("input", (e) => { if (e.target.dataset?.pk && e.target.tagName !== "SELECT") pkFact(e.target);
+    if (e.target.matches?.("[data-pk-site]")) { const ok = !!siteOf(e.target.value); e.target.closest(".pk").querySelector("[data-pk-go]").className = `btn ${ok ? "primary" : "ghost"}`;
+      const ln = $("#lastNext"); if (ln && e.target.closest("#bizPane")) ln.className = `btn ${ok ? "ghost" : "primary"}`; } });   // one primary: the form leads once you start it
+  document.addEventListener("change", (e) => { if (e.target.dataset?.pk && e.target.tagName === "SELECT") pkFact(e.target); });
+  document.addEventListener("keydown", (e) => { if (e.key !== "Enter") return;
+    if (e.target.matches?.("[data-pk-site]")) e.target.closest(".pk").querySelector("[data-pk-go]").click();
+    if (e.target.matches?.("[data-pk-q]")) e.target.closest(".pk").querySelector("[data-pk-ask]").click(); });
+  document.addEventListener("click", async (e) => {
+    const t = e.target.closest("[data-pk-go],[data-pk-start],[data-pk-reset],[data-pk-step],[data-pk-pay],[data-pk-flag],[data-pk-make],[data-pk-copy],[data-pk-dl],[data-pk-ask],[data-pk-host],[data-pk-help],[data-pk-check],[data-pk-talk]"); if (!t) return;
+    const D = t.dataset;
+    if ("pkGo" in D) { const site = siteOf(t.closest(".pk").querySelector("[data-pk-site]").value); if (!site) { PACK_ERR = "Type your website, like sagarratna.in."; return renderPack(); } return pkStart(site); }
+    if ("pkStart" in D) { PACK = { site: D.pkStart, step: 1 }; if (BIZRUN?.result?.doors) renderBiz(); return pkStart(D.pkStart); }
+    if ("pkReset" in D) { PACK = null; PACK_ERR = null; keepPack(); return renderPack(); }
+    if (!PACK?.facts) return;
+    if ("pkStep" in D) { const n = +D.pkStep; if (n > 1 && !PACK.out) return; PACK.step = n; PACK.err = null; keepPack(); renderPack();
+      if (n === 4 && !PACK.check) return pkRun("check", "/api/pack/check", pkKey(), (d) => { PACK.check = d; });
+      return [...$$(".packm .stepc")].find((x) => x.offsetParent)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    if ("pkPay" in D) { const a = PACK.facts.pay = PACK.facts.pay || []; a.includes(D.pkPay) ? a.splice(a.indexOf(D.pkPay), 1) : a.push(D.pkPay); keepPack(); return renderPack(); }
+    if ("pkFlag" in D) { PACK.facts[D.pkFlag] = !PACK.facts[D.pkFlag]; keepPack(); return renderPack(); }
+    if ("pkMake" in D) return pkRun("make", "/api/pack", { site: PACK.site, facts: PACK.facts }, (d) => { const from = PACK.facts.read_from;
+      PACK.out = { fingerprint: d.fingerprint, endpoint: d.endpoint, files: d.files }; PACK.facts = { ...d.facts, read_from: from }; PACK.step = 2; PACK.tryA = null; PACK.check = null; PACK.talk = null; });
+    if ("pkCopy" in D) { const x = PACK.out.files[+D.pkCopy]; let ok = false; try { await navigator.clipboard.writeText(x.body); ok = true; } catch {} t.textContent = ok ? "✓ Copied" : "Open Show the file"; return; }
+    if ("pkDl" in D) { const x = PACK.out.files[+D.pkDl], a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([x.body], { type: x.type })); a.download = x.key === "facts" ? "facts-block.html" : x.name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); t.textContent = "✓ Downloaded"; return; }
+    if ("pkAsk" in D) { const q = t.closest(".pk").querySelector("[data-pk-q]").value.trim() || `When is ${PACK.facts.name} open on Sunday?`;
+      return pkRun("ask", "/api/pack/ask", { ...pkKey(), q }, (d) => { PACK.tryA = d.why ? { question: q, why: d.why } : d; }); }
+    if ("pkHost" in D) { PACK.host = D.pkHost; PACK.err = null; keepPack(); return renderPack(); }
+    if ("pkHelp" in D) { const reach = t.closest(".pk").querySelector("[data-pk-reach]").value.trim(); if (!reach) { PACK.err = "Add an email or phone number so we can reach you."; return renderPack(); }
+      return pkRun("help", "/api/connect", { business: `${PACK.facts.name} (${PACK.site})`, person: VIEWER, reach, lacks: `Its agent pack needs hosting on ${PACK.host || PACK.guess}`, area: PACK.facts.city || "" }, () => { PACK.helped = true; }); }
+    if ("pkCheck" in D) return pkRun("check", "/api/pack/check", pkKey(), (d) => { PACK.check = d; });
+    if ("pkTalk" in D) return pkRun("talk", "/api/pack/talk", { ...pkKey(), q: `What does ${PACK.facts.name} offer, and how do I book?` }, (d) => { PACK.talk = d; });
   });
 
   /* ---------- flights: real reads from a live public agent (FlightLogic), simulated airline offers, your settings in code ---------- */
@@ -1920,7 +2092,7 @@
             <div class="chips"><span class="chip ${v.tone || "info"}">${esc(v.tag)}</span></div></div>
             <div class="quiet" style="margin-top:6px">${usd(tBy[r.id]?.fare ?? o.fare_total)} · ${legs(o)} · ${o.refundable ? "refundable" : "non-refundable"} · departs ${esc(o.departs)}</div>
             <div class="cite"><span>Decided by</span>${esc(v.by)}</div></div>`; }).join("")}</div>
-      <p class="quiet" style="margin-top:18px">Took ${R.seconds} s${FLY.at ? ` · run ${new Date(FLY.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : " · just now"}</p></div>`;
+      <p class="quiet" style="margin-top:18px">Took ${R.seconds} s${FLY.at ? ` · run ${new Date(FLY.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : " · just now"}</p>${packMount(true)}</div>`;
   }
   function flyDrawer(id) {
     const R = FLY?.result; if (!R) return; const r = R.airlines.find((x) => x.id === id), t = R.talks.find((x) => x.id === id), o = r.offer;
@@ -2292,14 +2464,16 @@
       ${reserve.length ? stage(reserve.length, "never asked", "Fit, but ranked too low to be asked", `It passed every check, but the diner's agent talks only to the top ${talked.length}. A higher agent-ready score or more reviews would have moved it up.`, "", names(reserve), "Fix: raise your agent-ready score: answer reviews, complete the listing, keep the website current.") : ""}
       ${winner ? stage(1, "booked", "Won the booking", `${esc(short(winner.name))} stated every fact on Google, confirmed table, menu, price and payment in its first reply, and held its price without losing the deal.`, "", `<button class="chip ok" data-shop="${winner.id}">${esc(short(winner.name))}</button>`, "This is what agent-ready looks like.") : ""}
       <p class="quiet" style="margin-top:26px;max-width:72ch">Before any of this: ${unfound.length} of ${shops.length} aren't in the top 100 local search results for restaurants here, so an agent that starts from search may not find them at all. Tap any name for its full report.</p>
-      <div class="connect" id="connect"><div class="eyebrow">Fix it · connect with us</div>
+      ${packMount(false)}
+      <details class="fold" style="margin-top:22px"><summary class="mono" style="cursor:pointer">Rather have Singleinterface do it for you?</summary>
+      <div class="connect" id="connect" style="margin-top:14px"><div class="eyebrow">Fix it · connect with us</div>
         <h2 class="h2">Make your business one agents <em>choose</em></h2>
         <p class="quiet" style="max-width:62ch">Singleinterface publishes the facts agents check, on Google and your website, and gives your business its own agent with your real terms. Tell us which business is yours.</p>
         <div class="cform"><label><span class="mono">Your business</span><select id="cBiz">${[...gated].sort((a, b) => a.name.localeCompare(b.name)).map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}<option value="">Another business</option></select></label>
           <label><span class="mono">Your name</span><input id="cName" maxlength="80" autocomplete="name"></label>
           <label><span class="mono">Email or phone</span><input id="cReach" maxlength="120" autocomplete="email"></label></div>
         <p class="quiet" id="cLacks" style="margin-top:10px"></p>
-        <div class="cta"><button class="btn ghost" id="cSend">Connect with us</button></div><p class="quiet" id="cDone"></p></div></div>`;
+        <div class="cta"><button class="btn ghost" id="cSend">Connect with us</button></div><p class="quiet" id="cDone"></p></div></details></div>`;
     $("#connect").addEventListener("input", () => { const typing = !!($("#cName").value.trim() || $("#cReach").value.trim()), a = $("#cSend"), b = $("#lastNext");   // the form leads once you start it
       if (a && a.id === "cSend") a.className = typing ? "btn primary" : "btn ghost"; if (b) b.className = typing ? "btn ghost" : "btn primary"; });
     const lacks = () => { const g = gById[$("#cBiz").value]; if (!g) return ""; return g.first ? `It lacks: ${g.first.fail(g.signals)}.` : tById[g.id] && g.id !== winner?.id ? `It lost in the conversation: ${lostOn(tById[g.id])[0] || "its terms"}.` : g.id === winner?.id ? "It won this booking. Keep it that way." : "It fit, but ranked too low to be asked."; };

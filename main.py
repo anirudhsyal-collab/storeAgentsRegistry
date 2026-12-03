@@ -9,6 +9,7 @@ import json
 import logging
 import math
 import os
+import re
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -20,6 +21,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from agents import run_merchant_agent_turn
+import agentpack
 import journey
 import journey_flights
 import marketplaces
@@ -33,7 +35,7 @@ import httpx
 import google_auth
 import secrets
 import sheet
-from llm import SpendMeter, SpendCapReached
+from llm import SpendMeter, SpendCapReached, ask_json, WORKER_MODEL
 from models import (
     A2AArtifact,
     A2AMessage,
@@ -519,6 +521,8 @@ async def gate(request: Request, call_next):
         return await call_next(request)
     path = request.url.path
     if path in PUBLIC_PATHS or (request.method == "GET" and path.endswith("/.well-known/agent-card.json")):
+        return await call_next(request)
+    if request.method == "POST" and path.startswith("/hosted/") and path.endswith("/a2a"):   # a business's agent: public, checked inside
         return await call_next(request)
     if path.startswith("/agents/") and hmac.compare_digest(request.headers.get("x-agent-key", ""), agent_key()):
         return await call_next(request)
@@ -1236,10 +1240,15 @@ async def find_this_business(request: Request, body: dict):
     site = findme.site_from(str(body.get("site") or ""))
     if not site:
         raise HTTPException(status_code=400, detail="Type a website, like evasdesigns.in.")
+    return await read_business(request, who, site, bool(body.get("fresh")))
+
+
+async def read_business(request: Request, who: str, site: str, fresh: bool = False) -> dict:
+    """The one read of a business (its listing, website and agent), kept a day per site and place."""
     near, place = near_person(request)
     key = findme_key(site, near)
     kept = store.get(key)
-    if kept and not body.get("fresh") and time.time() - kept.get("t", 0) < FINDME_TTL:
+    if kept and not fresh and time.time() - kept.get("t", 0) < FINDME_TTL:
         return {**kept["v"], "kept": True}
     if not take_slot(f"findme:{person_key(who)}:{time.strftime('%Y-%m-%d')}", FINDME_DAILY):   # claimed before any outside read
         raise HTTPException(status_code=429, detail=f"You've checked {FINDME_DAILY} businesses today. Checks open again tomorrow.")
@@ -1254,6 +1263,171 @@ async def find_this_business(request: Request, body: dict):
     store.put(key, {"t": time.time(), "v": out})
     record(request, who, "findme", area=site)
     return {**out, "kept": False}
+
+
+# ---------------------------------------------------------------- a business's own agent: the pack it hosts, the agent we run
+
+PACK_DAILY, PACK_ASK_DAILY, PACK_CHECK_DAILY, HOSTED_DAILY = 40, 20, 30, 300   # per login per day: packs, questions, site checks; answers per agent per day
+FP = re.compile(r"[0-9a-f]{10}")
+
+
+def pack_key(site: str, fp: str) -> str:
+    return f"pack:{agentpack.slug_of(site)}:{fp}"
+
+
+def pack_of(body: dict) -> tuple[str, str, dict]:
+    """The site, fingerprint and kept facts a request names, or the plain reason it names none."""
+    site = findme.site_from(str(body.get("site") or ""))
+    fp = str(body.get("fingerprint") or "")
+    kept = store.get(pack_key(site, fp)) if site and FP.fullmatch(fp) else None
+    if not kept:
+        raise HTTPException(status_code=404, detail="We don't have that pack. Make it again from your details.")
+    return site, fp, kept["facts"]
+
+
+async def hosted_answer(f: dict, question: str) -> str:
+    """The business's agent answers from its own facts only. What it spends counts in the day's cap."""
+    meter = SpendMeter()
+    try:
+        got = await ask_json(agentpack.answer_prompt(f), agentpack.answer_input(f, question), agentpack.ANSWER,
+                             model=WORKER_MODEL, meter=meter, max_tokens=600, cap=0.05)
+    finally:
+        store.add_spend(today(), meter.dollars)
+    return str(got.get("reply") or "").strip()[:1500] or f"{f['name']} hasn't published that."
+
+
+async def hosted_live(site: str, fp: str, url: str, fresh: bool = False) -> dict:
+    """Live only when the card on the business's own site names this exact agent. Read at most once an hour, unless asked fresh."""
+    k = f"hostedok:{agentpack.slug_of(site)}:{fp}"
+    c = store.get(k)
+    if c and not fresh and time.time() - c.get("t", 0) < 3600:
+        return c
+    async with httpx.AsyncClient() as http:
+        a = await findme.read_agent(http, site)
+    out = {"t": time.time(), "ok": a.get("state") == "found" and a.get("endpoint") == url, "found": a.get("state") == "found",
+           "names": a.get("endpoint"), "checks": a.get("checks") or [], "passes": bool(a.get("ok"))}
+    store.put(k, out)
+    return out
+
+
+@app.post("/api/pack/start")
+async def pack_start(request: Request, body: dict):
+    """A first draft of the business's facts, from what we read of its listing and home page. The person corrects it."""
+    who = session_name(request)
+    if not who:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    site = findme.site_from(str(body.get("site") or ""))
+    if not site:
+        raise HTTPException(status_code=400, detail="Type your website, like evasdesigns.in.")
+    read = await read_business(request, who, site)
+    return {"site": site, "facts": agentpack.prefill(read, site), "read_at": read.get("at"), "host": (read.get("web") or {}).get("host", ""),
+            "kinds": list(agentpack.KINDS), "days": list(agentpack.DAYS), "payments": agentpack.PAYMENTS}
+
+
+@app.post("/api/pack")
+async def make_pack(request: Request, body: dict):
+    """The three files for the business's website, and the address of the agent we run for it. Nothing is live until the card is on the site."""
+    who = session_name(request)
+    if not who:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    site = findme.site_from(str(body.get("site") or ""))
+    if not site:
+        raise HTTPException(status_code=400, detail="Type your website, like evasdesigns.in.")
+    f = agentpack.clean_facts(body.get("facts"), site)
+    need = agentpack.missing(f)
+    if need:
+        raise HTTPException(status_code=400, detail="Add " + " and ".join(need) + ".")
+    if not take_slot(f"pack:{person_key(who)}:{today()}", PACK_DAILY):
+        raise HTTPException(status_code=429, detail=f"You've made {PACK_DAILY} packs today. Packs open again tomorrow.")
+    out = agentpack.pack(f, get_base_url(request))
+    key = pack_key(site, out["fingerprint"])
+    if not store.get(key):
+        store.put(key, {"facts": f, "by": who, "at": now_iso()})
+    record(request, who, "pack", area=site)
+    return {**out, "facts": f}
+
+
+@app.post("/api/pack/ask")
+async def pack_ask(request: Request, body: dict):
+    """Try the agent before hosting it: the same answer it will give another agent. One model call."""
+    who = session_name(request)
+    if not who:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    site, fp, f = pack_of(body)
+    q = " ".join(str(body.get("q") or "").split())[:300]
+    if len(q) < 3:
+        raise HTTPException(status_code=400, detail="Type a question a customer's agent would ask.")
+    if store.spend_on(today()) >= DAILY_CAP_USD:
+        raise HTTPException(status_code=429, detail="Today's spend limit is used up. Try again tomorrow.")
+    if not take_slot(f"packask:{person_key(who)}:{today()}", PACK_ASK_DAILY):
+        raise HTTPException(status_code=429, detail=f"You've asked {PACK_ASK_DAILY} questions today. Questions open again tomorrow.")
+    return {"question": q, "reply": await hosted_answer(f, q), "at": now_iso()}
+
+
+@app.post("/api/pack/check")
+async def pack_check(request: Request, body: dict):
+    """Reads the three files from the business's own site, as a shopper's agent would, and says which are up."""
+    who = session_name(request)
+    if not who:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    site, fp, f = pack_of(body)
+    if not take_slot(f"packcheck:{person_key(who)}:{today()}", PACK_CHECK_DAILY):   # each check reads someone's website: bounded
+        raise HTTPException(status_code=429, detail=f"You've checked {PACK_CHECK_DAILY} times today. Checks open again tomorrow.")
+    url = agentpack.endpoint(get_base_url(request), site, fp)
+    live = await hosted_live(site, fp, url, fresh=True)
+    async with httpx.AsyncClient() as http:
+        web = await findme.read_website(http, site)
+    card = ("live" if live["ok"] and live["passes"] else "found" if live["found"] else "missing")
+    return {"site": site, "at": now_iso(), "live": live["ok"] and live["passes"], "endpoint": url,
+            "files": {"card": {"state": card, "names": live["names"], "checks": live["checks"]},
+                      "llms": {"state": "found" if web.get("llms_txt") else "missing"},
+                      "facts": {"state": "found" if (web.get("facts") or {}).get("types") else "missing", "types": (web.get("facts") or {}).get("types", [])}}}
+
+
+@app.post("/api/pack/talk")
+async def pack_talk(request: Request, body: dict):
+    """Once live: one question to the business's agent over the open internet, the way any shopper's agent asks it."""
+    who = session_name(request)
+    if not who:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    site, fp, f = pack_of(body)
+    url = agentpack.endpoint(get_base_url(request), site, fp)
+    if not (await hosted_live(site, fp, url))["ok"]:
+        raise HTTPException(status_code=409, detail=f"Your agent isn't live yet: put agent-card.json on {site}, then check again.")
+    if not take_slot(f"packask:{person_key(who)}:{today()}", PACK_ASK_DAILY):
+        raise HTTPException(status_code=429, detail=f"You've asked {PACK_ASK_DAILY} questions today. Questions open again tomorrow.")
+    q = " ".join(str(body.get("q") or "").split())[:300] or f"What does {f['name']} offer, and how do I book?"
+    async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (shopping agent)"}) as http:
+        reply = await directory.talk(http, url, "1.0", q, directory.language_of(request.headers.get("accept-language", "")))
+    return {"question": q, "reply": reply, "at": now_iso()}
+
+
+@app.post("/hosted/{slug}/{fp}/a2a")
+async def hosted_a2a(slug: str, fp: str, request: Request, rpc: JsonRpcRequest):
+    """The business's own agent, A2A 1.0 (and 0.3) JSON-RPC. It answers only once the business's own site carries its card."""
+    err = lambda code, msg: {"jsonrpc": "2.0", "id": rpc.id, "error": {"code": code, "message": msg}}
+    kept = store.get(f"pack:{slug}:{fp}") if FP.fullmatch(fp) and re.fullmatch(r"[a-z0-9-]{3,80}", slug) else None
+    if not kept:
+        raise HTTPException(status_code=404, detail="No such agent.")
+    f = kept["facts"]
+    if rpc.method not in ("SendMessage", "message/send"):
+        return err(-32601, f"Unsupported A2A method: {rpc.method}")
+    url = agentpack.endpoint(get_base_url(request), f["site"], fp)
+    if not (await hosted_live(f["site"], fp, url))["ok"]:
+        return err(-32001, f"This agent answers once its card is on {f['site']}: https://{f['site']}/.well-known/agent-card.json")
+    if store.spend_on(today()) >= DAILY_CAP_USD:
+        return err(-32000, "Today's spend limit is used up; this agent is resting. Try again tomorrow.")
+    if not take_slot(f"hosted:{slug}:{today()}", HOSTED_DAILY):
+        return err(-32000, f"{f['name']}'s agent has answered {HOSTED_DAILY} questions today. Try again tomorrow.")
+    msg = rpc.params.get("message") or {}
+    text = " ".join(t for t in (part_text(p) for p in (msg.get("parts") or []) if isinstance(p, dict)) if t).strip()
+    if not text:
+        return err(-32602, "Send your question as text.")
+    reply = await hosted_answer(f, text)
+    mid, ctx = f"msg-{uuid.uuid4().hex[:8]}", msg.get("contextId") or f"ctx-{uuid.uuid4().hex[:8]}"
+    if rpc.method == "SendMessage":
+        return {"jsonrpc": "2.0", "id": rpc.id, "result": {"message": {"messageId": mid, "contextId": ctx, "role": "ROLE_AGENT", "parts": [{"text": reply}]}}}
+    return {"jsonrpc": "2.0", "id": rpc.id, "result": {"kind": "message", "messageId": mid, "contextId": ctx, "role": "agent", "parts": [{"kind": "text", "text": reply}]}}
 
 
 @app.post("/api/findme/ask")

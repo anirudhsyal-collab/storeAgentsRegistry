@@ -10,6 +10,7 @@ import asyncio
 import hashlib
 import ipaddress
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -193,6 +194,24 @@ def _skills(card: dict) -> list:
     return out
 
 
+def our_hosts() -> set:
+    """Where we host businesses' agents: our public address, wherever we run."""
+    out = {"agent-market-phi.vercel.app"}
+    for v in (os.getenv("PUBLIC_BASE_URL", ""), os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "")):
+        h = urlparse(v if "://" in v else "https://" + v).hostname if v.strip() else None
+        if h:
+            out.add(h.lower())
+    return out
+
+
+def hosted_for(end, card_host: str) -> bool:
+    """A card on a business's own site may name the agent we host for that same site, and only that one."""
+    site = (card_host or "").lower()
+    site = site[4:] if site.startswith("www.") else site
+    slug = re.sub(r"[^a-z0-9-]", "-", site)[:80]
+    return (end.hostname or "").lower() in our_hosts() and end.path.startswith(f"/hosted/{slug}/") and end.path.endswith("/a2a")
+
+
 def judge(card_url: str, card: Optional[dict]) -> dict:
     """The entry checks, read from the card alone (the network checks are done when it is fetched). Each check: ok, what it means."""
     u = urlparse(card_url)
@@ -214,8 +233,8 @@ def judge(card_url: str, card: Optional[dict]) -> dict:
     end, version = protocol(card)
     eu = urlparse(end or "")
     add("talks", bool(end) and eu.scheme == "https", "It gives a secure address to talk to")
-    add("same_owner", bool(end) and site_of(eu.hostname or "") == site_of(host),
-        f"It talks from its own site ({site_of(host)}), not someone else's")
+    add("same_owner", bool(end) and (site_of(eu.hostname or "") == site_of(host) or hosted_for(eu, host)),
+        f"It talks from its own site ({site_of(host)}), or from the agent we host for it, not someone else's")
     add("no_login", not card.get("security"), "Anyone's agent may ask it, with no login")
     shared = ".".join(host.split(".")[-2:]) in SHARED
     return {"ok": all(c["ok"] for c in checks), "checks": checks, "shared_host": shared, "version": version, "endpoint": end,
