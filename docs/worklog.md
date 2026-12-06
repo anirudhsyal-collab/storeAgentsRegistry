@@ -678,3 +678,18 @@
 1. docs/architecture.md: the architecture doc, rebuilt from every edit made to it, current to build e46b1e4.
 2. The doc itself belongs to the old Claude account, so this account could not export it; the git copy is the one to keep.
 3. Brought up to date in the copy: pack and hostedok keys, walk_devices and walk_pack, and four gaps closed on 3 Dec.
+
+## 2026-12-06 — Every category finds its agent in our directory first
+
+1. He saw flights jump straight to "Talking to FlightLogic", with no discovery: the 2 Dec directory search was built for the "anything" path only.
+2. Now every send (flights, hotels, stays, food, restaurants, products, perfume, business) opens our directory first.
+3. On it, the six steps play: opens the directory, leaves out who fails today's checks, reads your need, shortlists, picks the category's agent and reads its card, hands over.
+4. Then the conversation starts by itself (about 11 s; "Talk to it now" or "Show it all now" skips the wait); the result links back to "See how your agent picked …".
+5. FlightLogic joined the directory (it passes all 7 checks; approved card 057104f886d77448); the directory re-checks when an agent is added.
+6. New POST /api/directory/find: the same search as the directory ask, with the chosen category's agent leading the shortlist; nothing is asked there. Free.
+7. A guard test: every category's agent must be the directory's agent for it, and an unlisted one is shown with why, never used silently.
+8. Proof: 195 tests; walk_find 23/23 at 1440 (hotels and one real flight run, $0.03) and 11/11 at 390.
+9. Found in the regression: a person who left the directory page could get the delayed start fired into another category (page error). The hand-over now fires only from its own page.
+10. Vedar Kamchatka changed its card (same owner and site, more skills, all 7 checks pass): approved again (1c27de71a8df5063). Approvals now apply at once, not after the day's re-check.
+11. Walks updated: after Send, walk_journey and walk_ux tap "Talk to … now", as a person can.
+12. Regression, locally: walk_journey 226/225, walk_ux 31/32, walk_booking 44/44, walk_directory 69/71, walk_find 11/11, walk_wallet 23/23, walk_pack 44/44, walk_devices 5/5, 0 failed; 196 tests.

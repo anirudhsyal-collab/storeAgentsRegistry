@@ -1125,8 +1125,9 @@ async def agent_marketplaces():
 async def directory_rows(fresh: bool = False) -> dict:
     """Every agent in our directory with today's checks. Checked at most once a day; a failed sweep is never kept."""
     kept = store.get("directory:day")
-    if kept and not fresh and time.time() - kept.get("t", 0) < directory.CHECK_TTL:
-        return kept
+    if kept and not fresh and time.time() - kept.get("t", 0) < directory.CHECK_TTL and {r.get("slug") for r in kept.get("rows") or []} >= set(directory.BY_SLUG):   # an agent added since: check again
+        ap = directory.approved()   # listed / paused follows today's approvals at once; the card reads stay a day
+        return {**kept, "rows": [{**r, **directory.listed(directory.BY_SLUG[r["slug"]], r, ap)} for r in kept["rows"] if r.get("slug") in directory.BY_SLUG]}
     async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (directory check)"}) as http:
         rows = await directory.check_all(http, directory.approved())
     out = {"t": time.time(), "at": now_iso(), "rows": rows}
@@ -1153,13 +1154,8 @@ async def our_directory():
     return {"at": d["at"], "agents": agents, "listed": sum(a["state"] == "listed" for a in agents), "total": len(agents)}
 
 
-@app.post("/api/directory/ask")
-async def ask_our_directory(request: Request, body: dict):
-    """Your agent searches our directory for a need, picks the best match (or the one you chose) and asks it. Free: no model."""
-    need = " ".join(str(body.get("need") or "").split())[:300]
-    if len(need) < 2:
-        raise HTTPException(status_code=400, detail="Tell your agent what you need.")
-    slug = body.get("slug") if isinstance(body.get("slug"), str) else None
+async def directory_search(need: str) -> tuple[dict, dict, dict]:
+    """One search of our directory, as every path shows it: the words, the ranked matches, who was left out and why."""
     d = await directory_rows()
     by = {r["slug"]: r for r in d["rows"]}
     found = directory.search(need, d["rows"])
@@ -1169,6 +1165,39 @@ async def ask_our_directory(request: Request, body: dict):
                        for m in found["ranked"][:5]],
            "more_matches": max(0, len(found["ranked"]) - 5), "left_out": found["left_out"], "sources": directory.SOURCES,
            "kinds": sorted({e["kind"] for e in listed})}
+    return out, by, found
+
+
+@app.post("/api/directory/find")
+async def find_in_our_directory(request: Request, body: dict):
+    """Before a category's run (flights, hotels, food…): your agent searches our directory for what you chose and picks the
+    agent that category talks to, with today's checks. Nothing is asked here; the run itself does the talking. Free: no model."""
+    cat = str(body.get("cat") or "")
+    mine = [e for e in directory.ENTRIES if e.get("shop") == cat]
+    if not mine:
+        raise HTTPException(status_code=400, detail="That isn't something your agent shops for yet.")
+    need = " ".join(str(body.get("need") or "").split())[:300] or cat
+    out, by, found = await directory_search(need)
+    pick = next((e for e in mine if by.get(e["slug"], {}).get("state") == "listed"), mine[0])
+    r = by.get(pick["slug"], {})
+    # you chose the category, so its agent leads the shortlist, with what it matched; the rest keep their order
+    pts, hit, where = directory.score(found["words"], pick, r)
+    out["matches"] = [{**directory_view(pick, r), "matched": hit, "points": pts, "where": where},
+                      *[m for m in out["matches"] if m["slug"] != pick["slug"]]][:5]
+    listed_ok = r.get("state") == "listed"
+    return {**out, "ok": listed_ok, "cat": cat, "chosen": "category", "handoff": True, "pick": directory_view(pick, r), "at": now_iso(),
+            "why": None if listed_ok else f"{directory_view(pick, r)['name']} isn't listed today: {r.get('why') or 'not checked'}",
+            "also": [directory_view(e, by.get(e["slug"], {}))["name"] for e in mine if e is not pick]}
+
+
+@app.post("/api/directory/ask")
+async def ask_our_directory(request: Request, body: dict):
+    """Your agent searches our directory for a need, picks the best match (or the one you chose) and asks it. Free: no model."""
+    need = " ".join(str(body.get("need") or "").split())[:300]
+    if len(need) < 2:
+        raise HTTPException(status_code=400, detail="Tell your agent what you need.")
+    slug = body.get("slug") if isinstance(body.get("slug"), str) else None
+    out, by, found = await directory_search(need)
     record(request, session_name(request) or "", "directory", area=need[:60])
     if slug and slug in directory.BY_SLUG:
         if by.get(slug, {}).get("state") != "listed":

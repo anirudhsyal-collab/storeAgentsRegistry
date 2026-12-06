@@ -99,6 +99,9 @@ ENTRIES = [
      "area": "Norway", "can_buy": "Finds activities by place, season and price; you book with the host",
      "words": "activity activities experience experiences tour tours course courses norway oslo bergen family weekend kids outdoor"},
     # Already shopped end to end in the app: the directory finds them, and their own category carries the rest.
+    {"slug": "flightlogic", "card": "https://flightlogic.co.uk/.well-known/agent-card.json", "kind": "Flights and airports", "shop": "flights",
+     "area": "Worldwide", "can_buy": "Answers only: airports, airline ratings and disruptions; no airline lets it sell a seat yet",
+     "words": "flight flights fly flying airport airports airline airlines plane travel trip route delay disruption", "via": "A2A Registry"},
     {"slug": "iquota", "card": "https://iquota.io/.well-known/agent-card.json", "kind": "Hotels", "shop": "hotels",
      "area": "Cádiz coast, Spain", "can_buy": "Can book: pay at the hotel, no card sent",
      "words": "hotel hotels room rooms stay holiday villa pool spain cadiz atlanterra zahara"},

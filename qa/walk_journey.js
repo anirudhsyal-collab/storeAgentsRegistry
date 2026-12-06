@@ -104,7 +104,7 @@ const { open } = require('./lib.js');
       if (c === 'food') await tap('[data-shop-set="dish|pad thai"]', 'pad thai');
       if (await has('[data-shop-range]')) { const l0 = await txt('#shopBudgetL'); await p.focus('[data-shop-range]'); for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150); ok(`${c}: the budget slider moves its label`, (await txt('#shopBudgetL')) !== l0, `${l0} -> ${await txt('#shopBudgetL')}`); }
       await clean(`${c} form`);
-      await tap('#goShop', `${c} send`);
+      await tap('#goShop', `${c} send`); await p.waitForSelector('#flightPane [data-find-go], #flightPane .cameback', { timeout: 60000 }).catch(() => {}); if (await has('#flightPane [data-find-go]')) await tap('#flightPane [data-find-go]', 'Talk to it now: skip the directory steps');
       await p.waitForSelector('#flightPane .htalk .turn, #flightPane .deal > .lede', { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(600);
       const side = await txt('#side .story'), answered = await has('#flightPane .htalk .turn');
       log(`${c} result:`, side.slice(0, 150));

@@ -30,7 +30,7 @@ const { open } = require('./lib.js');
     await shot('ux-where'); await clean('where');
     for (const c of ['hotels', 'food', 'business']) { await tap(`[data-cat="${c}"]`, c); await p.waitForTimeout(500); ok(`${c}: Send is on screen without scrolling`, await inView('#goShop'), ''); }
     await shot('ux-business');
-    await tap('[data-cat="hotels"]', 'hotels'); await tap('[data-shop-set="destination|Zahara de los Atunes"]', 'Zahara'); await tap('#goShop', 'send');
+    await tap('[data-cat="hotels"]', 'hotels'); await tap('[data-shop-set="destination|Zahara de los Atunes"]', 'Zahara'); await tap('#goShop', 'send'); await p.waitForSelector('#flightPane [data-find-go], #flightPane .cameback', { timeout: 60000 }).catch(() => {}); if (await has('#flightPane [data-find-go]')) await tap('#flightPane [data-find-go]', 'Talk to it now: skip the directory steps');
     await p.waitForSelector('#flightPane .htalk .turn, #flightPane .deal > .lede', { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(500);
     ok('nothing picked: the agent comes back with why and the one change', await has('.pane.on .cameback') && /came back to you/i.test(await txt('.pane.on .cameback')) && (await p.$$eval('.pane.on .cameback .btn.primary', (x) => x.length)) === 1, (await txt('.pane.on .cameback')).slice(0, 220));
     ok('the budget button names the budget that would work', /Raise the budget to €2,100/.test(await txt('.pane.on .cameback')), (await txt('.pane.on .cameback .cta')).slice(0, 120));

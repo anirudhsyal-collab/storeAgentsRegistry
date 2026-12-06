@@ -193,3 +193,43 @@ def test_an_answer_in_another_script_is_asked_again_in_the_persons_language():
     assert d.in_other_language(ru, ("en", "English")) and not d.in_other_language(en, ("en", "English"))
     assert not d.in_other_language("Tannlege i Oslo sentrum", ("en", "English"))   # Norwegian is Latin: never re-asked
     assert not d.in_other_language(ru, ("ru", "Russian"))
+
+
+def test_every_category_finds_its_agent_in_our_directory_first(monkeypatch, tmp_path):
+    """Flights, hotels, food…: your agent reaches the directory, searches it and picks the category's agent before it talks.
+    Planted: an unlisted category agent is shown with why, never silently used as if it passed."""
+    import realshop
+    monkeypatch.setattr(main, "store", RegistryStore(str(tmp_path / "t.db")))
+    rows = rows_with({"iquota": "off"})
+
+    async def fake_rows(fresh=False):
+        return {"t": 0, "at": "now", "rows": rows}
+    monkeypatch.setattr(main, "directory_rows", fake_rows)
+
+    async def go(body):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://test") as c:
+            r = await c.post("/api/directory/find", json=body)
+            return r.status_code, r.json()
+    code, fl = asyncio.run(go({"cat": "flights", "need": "Flights from Delhi to Perth"}))
+    assert code == 200 and fl["ok"] and fl["handoff"] and fl["pick"]["slug"] == "flightlogic"
+    assert fl["matches"][0]["slug"] == "flightlogic" and "flights" in fl["matches"][0]["matched"] and fl["words"][:1] == ["flights"]
+    _, ho = asyncio.run(go({"cat": "hotels", "need": "A hotel in Cadiz"}))
+    assert ho["ok"] is False and "isn't listed" in ho["why"] and ho["pick"]["slug"] == "iquota"
+    assert asyncio.run(go({"cat": "dinner"}))[0] == 400
+    for cat, agents in realshop.AGENTS.items():   # the agents a run talks to are exactly the ones the directory picks for it
+        assert {a["card"] for a in agents} <= {e["card"] for e in d.ENTRIES if e.get("shop") == cat}, cat
+    assert ra.PUBLIC_AGENTS[0]["card"] == d.BY_SLUG["flightlogic"]["card"]
+
+
+def test_an_approval_lists_the_agent_at_once_from_the_days_kept_reads(monkeypatch, tmp_path):
+    """Planted: a kept row says paused under an old approval; once the new card is approved it reads as listed, no re-check."""
+    monkeypatch.setattr(main, "store", RegistryStore(str(tmp_path / "t.db")))
+    rows = [{**r, "fingerprint": "new"} for r in rows_with({"podz": "paused"})]
+    import time as _t
+    main.store.put("directory:day", {"t": _t.time(), "at": "now", "rows": rows})
+    ap = {e["slug"]: "new" for e in d.ENTRIES}
+    monkeypatch.setattr(d, "approved", lambda: ap)
+    got = {r["slug"]: r["state"] for r in asyncio.run(main.directory_rows())["rows"]}
+    assert got["podz"] == "listed"
+    ap["podz"] = "old"
+    assert {r["slug"]: r["state"] for r in asyncio.run(main.directory_rows())["rows"]}["podz"] == "paused"
