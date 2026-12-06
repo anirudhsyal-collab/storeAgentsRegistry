@@ -704,3 +704,13 @@
 5. Test: a city alone never shortlists (196 tests). walk_find 27/27 at 1440 with one real flight run, 13/13 at 390.
 6. Regression, one at a time: journey 226/225, ux 31/32, booking 44/44, directory 69/71, wallet 23/23, pack 44/44, devices 5/5, 0 failed.
 7. Production (fe1cd7e): walk_find 27/27 at 1440 (with a real flight run), 13/13 at 390.
+
+## 2026-12-06 — The agent picks better from our directory
+
+1. Checked 16 everyday needs against the directory search (free, no model): 4 picked wrong or nothing.
+2. "Book a flight to London" picked the table-booking agent: "book" and "london" outweighed "flight". Now a place or a "book" alone never shortlists; agents rank by what-you-want words first.
+3. "Tromsø" lost its ø and found nothing: accents now fold (Tromsø = Tromso, Cádiz = Cadiz); Opplevagent lists Tromsø, Trondheim, Stavanger, winter, summer, fun.
+4. "Automate my invoices" and plural/singular misses: words now match by root (flight/flights, automate/automation).
+5. Place names come only from the capitalised names in each agent's area, so "hotels" in an area is never a place.
+6. The pick reason now reads "You chose Best quality: …" instead of "On price is Best quality: …"; "dearest" became "highest-priced".
+7. Planted test of the four misses; 197 tests. Every walk, one at a time at 1440 and 390: 0 failed.

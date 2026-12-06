@@ -47,7 +47,7 @@ const { open } = require('./lib.js');
           await p.waitForSelector(`[data-sugg-for="${k}"]:not([hidden]) button`, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300); await tap(`[data-sugg-for="${k}"] button`, `${k} ${t}`); }
         await tap('#goFly', 'Send my agent to book flights');
         await discovery('FlightLogic', 'flightlogic', 'flights');
-        ok('flights: a city name alone never shortlists an agent; it is counted, with why', /shared only a place name \(“delhi”/.test(await txt(`${F} .dflow`)) && !(await p.$$eval(`${F} .dmatches .drow`, (x) => x.map((e) => e.dataset.dirAgent))).includes('evas-designs'), (await txt(`${F} .dmatches`)).slice(0, 200));
+        ok('flights: a city name alone never shortlists an agent; it is counted, with why', /shared only a place name or a word like “book” \(“delhi”/.test(await txt(`${F} .dflow`)) && !(await p.$$eval(`${F} .dmatches .drow`, (x) => x.map((e) => e.dataset.dirAgent))).includes('evas-designs'), (await txt(`${F} .dmatches`)).slice(0, 200));
         await p.waitForSelector('#flyStages', { timeout: 30000 }).catch(() => {});
         ok('flights: after the pick, the live conversation starts by itself', await has('#flyStages'), '');
         await p.waitForSelector(`${F} .ticket, ${F} .cameback`, { timeout: 240000 }).catch(() => {});

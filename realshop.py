@@ -91,12 +91,12 @@ def pick_room(opts: list, ask: dict, price: str) -> tuple[Optional[dict], str, l
         return None, "Every room broke one of your rules, so your agent picked none.", out
     keep.sort(key=lambda o: _num(o.get("total_price")) or 0)
     if price == "Cheapest":
-        best, how = keep[0], "On price is Cheapest: the lowest total that breaks none of your rules."
+        best, how = keep[0], "You chose Cheapest: the lowest total that breaks none of your rules."
     elif price == "Best quality":
-        best, how = keep[-1], "On price is Best quality: the best room within your budget."
+        best, how = keep[-1], "You chose Best quality: the best room within your budget."
     else:
         bb = [o for o in keep if "breakfast" in str(o.get("board", "")).lower() or "board" in str(o.get("board", "")).lower()]
-        best, how = (bb or keep)[0], "On price is Fair price: the lowest total that includes breakfast and breaks none of your rules."
+        best, how = (bb or keep)[0], "You chose Fair price: the lowest total that includes breakfast and breaks none of your rules."
     return best, how, out
 
 
@@ -116,10 +116,10 @@ def pick_product(items: list, ask: dict, price: str) -> tuple[Optional[dict], st
         return None, "Nothing in stock fits your budget, so your agent picked none.", out
     keep.sort(key=lambda it: it["total"])
     if price == "Cheapest":
-        return keep[0], "On price is Cheapest: the lowest total with delivery, in stock.", out
+        return keep[0], "You chose Cheapest: the lowest total with delivery, in stock.", out
     if price == "Best quality":
-        return keep[-1], "On price is Best quality: the dearest one within your budget, in stock.", out
-    return keep[len(keep) // 2], "On price is Fair price: the middle of what fits, in stock.", out
+        return keep[-1], "You chose Best quality: the highest-priced one within your budget, in stock.", out
+    return keep[len(keep) // 2], "You chose Fair price: the middle of what fits, in stock.", out
 
 
 async def _hotels(http, ask, pp) -> dict:
@@ -297,11 +297,11 @@ def pick_dish(results: list, ask: dict, price: str):
         return None, "Nothing nearby fits your budget and delivers, so your agent picked none.", out
     keep.sort(key=lambda x: (x["price"] is None, x["price"] or 0, _num(x["shop"].get("distanceKm")) or 99))
     if price == "Cheapest":
-        return keep[0], "On price is Cheapest: the lowest price that delivers to you.", out
+        return keep[0], "You chose Cheapest: the lowest price that delivers to you.", out
     honest = [x for x in keep if x["shop"].get("honestShop")]
     if price == "Best quality":
-        return (honest or keep)[-1], "On price is Best quality: an honest-price shop first, the fullest dish within your budget.", out
-    return (honest or keep)[0], "On price is Fair price: a shop TripDeDee checked as no dearer than other delivery apps, cheapest first.", out
+        return (honest or keep)[-1], "You chose Best quality: an honest-price shop first, the fullest dish within your budget.", out
+    return (honest or keep)[0], "You chose Fair price: a shop TripDeDee checked as no dearer than other delivery apps, cheapest first.", out
 
 
 def pick_stay(results: list, ask: dict, price: str):
@@ -320,10 +320,10 @@ def pick_stay(results: list, ask: dict, price: str):
     if not keep:
         return None, "Nothing free on your dates fits your budget, so your agent picked none.", out
     if price == "Cheapest":
-        return min(keep, key=lambda x: x["price"]), "On price is Cheapest: the lowest price for your dates.", out
+        return min(keep, key=lambda x: x["price"]), "You chose Cheapest: the lowest price for your dates.", out
     if price == "Best quality":
-        return max(keep, key=lambda x: x["price"]), "On price is Best quality: the best place within your budget.", out
-    return keep[0], "On price is Fair price: the place Visit Keswick ranked best for what you asked, within your budget.", out
+        return max(keep, key=lambda x: x["price"]), "You chose Best quality: the best place within your budget.", out
+    return keep[0], "You chose Fair price: the place Visit Keswick ranked best for what you asked, within your budget.", out
 
 
 async def _food(http, ask, pp) -> dict:

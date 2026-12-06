@@ -12,6 +12,7 @@ import ipaddress
 import json
 import os
 import re
+import unicodedata
 import time
 from pathlib import Path
 from typing import Optional
@@ -97,7 +98,7 @@ ENTRIES = [
      "words": "tour tours volcano volcanoes kamchatka russia trek trekking hike wildlife bears travel guide trip"},
     {"slug": "opplevagent", "card": "https://opplevagent.no/.well-known/agent-card.json", "kind": "Activities and experiences",
      "area": "Norway", "can_buy": "Finds activities by place, season and price; you book with the host",
-     "words": "activity activities experience experiences tour tours course courses norway oslo bergen family weekend kids outdoor"},
+     "words": "activity activities experience experiences tour tours course courses norway oslo bergen tromso trondheim stavanger family weekend kids outdoor fun winter summer"},
     # Already shopped end to end in the app: the directory finds them, and their own category carries the rest.
     {"slug": "flightlogic", "card": "https://flightlogic.co.uk/.well-known/agent-card.json", "kind": "Flights and airports", "shop": "flights",
      "area": "Worldwide", "can_buy": "Answers only: airports, airline ratings and disruptions; no airline lets it sell a seat yet",
@@ -287,7 +288,11 @@ async def check_all(http: httpx.AsyncClient, approved: dict) -> list:
 # ---------- your agent's search of the directory: words matched in code, the same need gives the same order ----------
 STOP = set("a an the and or for to of in on at by with my me i we our you your is are be can do does what which who where how "
            "need want looking look find get some any this that from near me please would like show tell about it its "
-           "someone something anyone best good great cheap under over nearby around help just really very".split())
+           "someone something anyone best good great cheap under over nearby around help just really very one two three".split())
+# words that say how or where, never what: a match on these alone never puts an agent on the shortlist
+GENERIC = set("book booking order buy reserve reservation city cities place places worldwide online local".split())
+EXTRA_PLACES = set("london paris delhi mumbai bangalore gurgaon noida india spain norway oslo bergen tromso perth dubai singapore new york "
+                   "united states kingdom uk usa europe russia kamchatka lake district keswick austin".split())
 SAME = {"flat": "apartment", "flats": "apartment", "apartments": "apartment", "homes": "home", "houses": "house", "interiors": "interior",
         "parcel": "package", "parcels": "package", "jobs": "job", "plumbing": "plumber", "trees": "tree", "hotels": "hotel",
         "perfumes": "perfume", "fragrances": "fragrance", "restaurants": "restaurant", "gurugram": "gurgaon", "prints": "print"}
@@ -296,25 +301,53 @@ SAME = {"flat": "apartment", "flats": "apartment", "apartments": "apartment", "h
 def words(text: str, cap: int | None = 20) -> list:
     """Searchable words: lower case, our synonyms, small words dropped. A need is capped at 20; an agent's own text never is."""
     out = []
-    for w in re.findall(r"[a-z0-9&]+", (text or "").lower()):
+    for w in re.findall(r"[a-z0-9&]+", fold(text)):
         w = SAME.get(w, w)
         if len(w) > 1 and w not in STOP and w not in out:
             out.append(w)
     return out[:cap] if cap else out
 
 
+def fold(text: str) -> str:
+    """Lower case with accents folded, so "Tromsø" and "Tromso", "Cádiz" and "Cadiz" are one word."""
+    t = (text or "").lower().translate(str.maketrans({"ø": "o", "æ": "ae", "å": "a", "ß": "ss", "œ": "oe", "ł": "l", "đ": "d"}))
+    return "".join(c for c in unicodedata.normalize("NFKD", t) if not unicodedata.combining(c))
+
+
+def stem(w: str) -> str:
+    """One root for a word's forms, so "flight" finds "flights", "surf" finds "surfing", "automate" finds "automation"."""
+    for suf, to in (("ations", "at"), ("ation", "at"), ("ies", "y"), ("ings", ""), ("ing", ""), ("es", ""), ("ed", ""), ("s", ""), ("e", "")):
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            return w[: len(w) - len(suf)] + to
+    return w
+
+
+def places() -> set:
+    """Place words: every agent's area, and the cities people name. A match on a place alone says where, not what."""
+    names = {w for e in ENTRIES for n in re.findall(r"\b[A-ZÀ-Þ][^\s,()]*", e["area"]) for w in words(n, None)}   # the names in it, not "hotels"
+    return {stem(w) for w in names | EXTRA_PLACES} - {stem(g) for g in GENERIC}
+
+
+def is_what(w: str) -> bool:
+    """A word that says what you want, not where or how."""
+    return stem(w) not in places() and w not in GENERIC and stem(w) not in {stem(g) for g in GENERIC}
+
+
 def score(need_words: list, entry: dict, got: dict) -> tuple[int, list, list]:
-    """Points per word the need shares with the agent: our words for it and its kind count most, then its skills, then its card."""
-    ours = set(words(entry["words"] + " " + entry["kind"] + " " + entry["area"], None))
-    skills = set(words(" ".join(s["name"] + " " + " ".join(s["tags"]) for s in got.get("skills") or []), None))
-    card = set(words(got.get("name", "") + " " + got.get("about", "") + " " + " ".join(s["about"] for s in got.get("skills") or []), None))
+    """Points per word the need shares with the agent, compared by root: our words for it and its kind count most, then its
+    skills, then its card. Each match says whether it is a "what" word or only a place or a how."""
+    roots = lambda t: {stem(w) for w in words(t, None)}
+    ours = roots(entry["words"] + " " + entry["kind"] + " " + entry["area"])
+    skills = roots(" ".join(s["name"] + " " + " ".join(s["tags"]) for s in got.get("skills") or []))
+    card = roots(got.get("name", "") + " " + got.get("about", "") + " " + " ".join(s["about"] for s in got.get("skills") or []))
     pts, hit, where = 0, [], []
     for w in need_words:
-        p = 3 if w in ours else 2 if w in skills else 1 if w in card else 0
+        r = stem(w)
+        p = 3 if r in ours else 2 if r in skills else 1 if r in card else 0
         if p:
             pts += p
             hit.append(w)
-            where.append({"w": w, "in": {3: "what it is for", 2: "its skills", 1: "its card"}[p], "pts": p})
+            where.append({"w": w, "in": {3: "what it is for", 2: "its skills", 1: "its card"}[p], "pts": p, "what": is_what(w)})
     return pts, hit, where
 
 
@@ -322,19 +355,22 @@ def search(need: str, rows: list) -> dict:
     """Rank the listed agents for a need. Returns the ranked matches and those not listed today, with why."""
     nw = words(need)
     by = {r["slug"]: r for r in rows}
-    ranked = []
+    ranked, place_only = [], []
     for e in ENTRIES:
         r = by.get(e["slug"])
         if not r or r.get("state") != "listed":
             continue
         pts, hit, where = score(nw, e, r)
-        if any(x["pts"] >= 2 for x in where):   # a word only somewhere in its card's prose is noise, never a reason to ask it
-            ranked.append({"slug": e["slug"], "points": pts, "matched": hit, "where": where})
-    ranked.sort(key=lambda x: (-x["points"], ENTRIES.index(BY_SLUG[x["slug"]])))
+        what = sum(x["pts"] for x in where if x["what"])
+        if any(x["pts"] >= 2 and x["what"] for x in where):   # it shares what you want, in its own words or skills
+            ranked.append({"slug": e["slug"], "points": pts, "what": what, "matched": hit, "where": where})
+        elif any(x["pts"] >= 2 for x in where):   # it shares only a place or a "book": counted, never shortlisted
+            place_only.append({"slug": e["slug"], "matched": hit})
+    ranked.sort(key=lambda x: (-x["what"], -x["points"], ENTRIES.index(BY_SLUG[x["slug"]])))
     left_out = [{"slug": e["slug"], "name": (by.get(e["slug"]) or {}).get("name") or e["slug"].replace("-", " ").title(), "state": (by.get(e["slug"]) or {}).get("state") or "off",
                  "why": (by.get(e["slug"]) or {}).get("why") or "not checked today"}
                 for e in ENTRIES if (by.get(e["slug"]) or {}).get("state") != "listed"]
-    return {"words": nw, "ranked": ranked, "left_out": left_out}
+    return {"words": nw, "ranked": ranked, "place_only": place_only, "left_out": left_out}
 
 
 # ---------- talking: one plain question, in the version the card speaks, falling back once to the other ----------

@@ -145,8 +145,8 @@ def test_search_says_where_each_word_was_found_and_who_was_left_out():
     found = d.search("3BHK interior designer in Gurugram", rows_with({"lastscanned": "off"}))
     top = found["ranked"][0]
     assert sum(w["pts"] for w in top["where"]) == top["points"]
-    assert {"w": "3bhk", "in": "what it is for", "pts": 3} in top["where"]
-    assert {"w": "gurgaon", "in": "what it is for", "pts": 3} in top["where"]   # an agent's own words are never cut short
+    assert {"w": "3bhk", "in": "what it is for", "pts": 3, "what": True} in top["where"]
+    assert {"w": "gurgaon", "in": "what it is for", "pts": 3, "what": False} in top["where"]   # an agent's own words are never cut short
     assert [x["slug"] for x in found["left_out"]] == ["lastscanned"]
 
 
@@ -234,3 +234,16 @@ def test_an_approval_lists_the_agent_at_once_from_the_days_kept_reads(monkeypatc
     assert got["podz"] == "listed"
     ap["podz"] = "old"
     assert {r["slug"]: r["state"] for r in asyncio.run(main.directory_rows())["rows"]}["podz"] == "paused"
+
+
+def test_search_matches_word_roots_and_accents_and_never_shortlists_on_a_place_or_a_how_alone():
+    """Planted: each of these picked wrong or nothing before (6 Dec)."""
+    rows = rows_with({})
+    top = lambda need: (d.search(need, rows)["ranked"] or [{"slug": None}])[0]["slug"]
+    assert top("Book a flight to London") == "flightlogic"            # "book" and "london" alone never beat "flight"
+    assert top("Something fun to do in Tromsø in winter") == "opplevagent"   # ø folds to o
+    assert top("Automate my invoices") == "dataautomation"            # automate finds automation
+    assert top("Hotel near the beach") in {"pickyourmatch", "iquota"}   # "hotels" in an area is not a place
+    off = {m["slug"] for m in d.search("Book a flight to London", rows)["place_only"]}
+    assert "surfingdog" in off and "surfingdog" not in {m["slug"] for m in d.search("Book a flight to London", rows)["ranked"]}
+    assert d.stem("flights") == d.stem("flight") and d.stem("surfing") == d.stem("surf") and d.fold("Cádiz Tromsø") == "cadiz tromso"

@@ -1164,6 +1164,8 @@ async def directory_search(need: str) -> tuple[dict, dict, dict]:
            "matches": [{**directory_view(directory.BY_SLUG[m["slug"]], by[m["slug"]]), "matched": m["matched"], "points": m["points"], "where": m["where"]}
                        for m in found["ranked"][:5]],
            "more_matches": max(0, len(found["ranked"]) - 5), "left_out": found["left_out"], "sources": directory.SOURCES,
+           "place_only": [by[m["slug"]].get("name") or m["slug"] for m in found["place_only"]],
+           "place_words": sorted({w for m in found["place_only"] for w in m["matched"]}),
            "kinds": sorted({e["kind"] for e in listed})}
     return out, by, found
 
@@ -1183,12 +1185,12 @@ async def find_in_our_directory(request: Request, body: dict):
     # you chose the category, so its agent leads the shortlist, with what it matched. Others stay only if they share a word of
     # the category itself; one that shares only a place name ("delhi") is counted, never shortlisted
     pts, hit, where = directory.score(found["words"], pick, r)
-    cat_words = set(directory.words(pick["words"] + " " + pick["kind"], None)) | {w for x in mine for w in directory.words(x["words"] + " " + x["kind"], None)}
-    cat_words -= set(directory.words(pick["area"], None))
+    cat_words = {directory.stem(w) for x in mine for w in directory.words(x["words"] + " " + x["kind"], None) if directory.is_what(w)}
     others = [m for m in found["ranked"] if m["slug"] != pick["slug"]]
-    keep = [m for m in others if set(m["matched"]) & cat_words]
-    off = [m for m in others if not set(m["matched"]) & cat_words]
-    view = lambda m: {**directory_view(directory.BY_SLUG[m["slug"]], by[m["slug"]]), "matched": m["matched"], "points": m["points"], "where": m["where"]}
+    shares = lambda m: {directory.stem(w) for w in m["matched"]} & cat_words
+    keep = [m for m in others if shares(m)]
+    off = [m for m in others if not shares(m)] + [m for m in found["place_only"] if m["slug"] != pick["slug"]]
+    view = lambda m: {**directory_view(directory.BY_SLUG[m["slug"]], by[m["slug"]]), "matched": m["matched"], "points": m.get("points", 0), "where": m.get("where", [])}
     out["matches"] = [{**directory_view(pick, r), "matched": hit, "points": pts, "where": where}, *[view(m) for m in keep[:4]]]
     out["more_matches"] = max(0, len(keep) - 4)
     out["place_only"] = [view(m)["name"] for m in off]
