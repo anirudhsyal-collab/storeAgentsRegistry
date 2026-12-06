@@ -703,3 +703,4 @@
 4. "See how your agent picked …" moved next to the conversation's heading, by "Hear them talk".
 5. Test: a city alone never shortlists (196 tests). walk_find 27/27 at 1440 with one real flight run, 13/13 at 390.
 6. Regression, one at a time: journey 226/225, ux 31/32, booking 44/44, directory 69/71, wallet 23/23, pack 44/44, devices 5/5, 0 failed.
+7. Production (fe1cd7e): walk_find 27/27 at 1440 (with a real flight run), 13/13 at 390.
