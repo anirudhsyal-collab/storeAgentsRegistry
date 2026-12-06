@@ -715,3 +715,7 @@
 6. The pick reason now reads "You chose Best quality: …" instead of "On price is Best quality: …"; "dearest" became "highest-priced".
 7. Planted test of the four misses; 197 tests. Every walk, one at a time at 1440 and 390: 0 failed.
 8. Production (9614346): walk_find 12/12, walk_booking 44/44, walk_journey 221/221 at 1440.
+
+## 2026-12-06 — Architecture doc brought up to date
+
+1. docs/architecture.md: 29 agents, FlightLogic in the directory, `/api/directory/find`, `walk_find.js`, and a new section "Discovery before every category" with the search rules.

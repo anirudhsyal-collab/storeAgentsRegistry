@@ -30,7 +30,7 @@ Browser: static/proto/index.html
         ▼
 Service: main.py (FastAPI) on Vercel, Python 3.12
   journey.py · llm.py            A live run: passport, scan, business agents, the deal
-  directory.py · realagents.py   28 approved agents: match, ask, read the answer
+  directory.py · realagents.py   29 approved agents: match, ask, read the answer
   findme.py                      The business check: listing, site, its agent card
   agentpack.py                   A business's own agent: details, three files, the hosted agent
   fx.py · spend caps             Day's rates; $1 a run, $10 a day, in code
@@ -41,7 +41,7 @@ Service: main.py (FastAPI) on Vercel, Python 3.12
 Outside services
   Anthropic models: claude-sonnet-5-5 for the person's agent, claude-haiku-5-5 for business agents
   Google Places API: places, ranks and reviews · Google sign-in
-  Businesses' own A2A agents: a2aregistry.org, the 28 in our directory, FlightLogic, iQuota Hotels
+  Businesses' own A2A agents: a2aregistry.org, the 29 in our directory (FlightLogic and iQuota Hotels among them)
   Frankfurter: European Central Bank reference rates
   Neon Postgres: the production store
 ```
@@ -55,7 +55,8 @@ Four paths carry almost all the work. Only the live run spends model money; the 
 | Path | Route | What happens | Model cost | What is kept |
 | --- | --- | --- | --- | --- |
 | Live personal-agent run | `POST /api/journey/stream` | Reads the places in the person's box (Google Places), gives each of up to 30 businesses its own agent with a personality from its reviews, drops those that break the passport, talks to the top 6, decides, and streams each stage to the page | Capped at $1 a run; two runs on 3 Dec cost $0.11 together | The run, under the login, reopened at `/proto?live=1` |
-| Directory ask | `POST /api/directory/ask` | Matches the need against the 28 approved agents, rewrites any act (book, buy) into a read-only question, asks the agent in A2A 0.3 or 1.0, turns its data into rows, and re-asks once in the person's language if the answer came back in another script | None | Card reads for the day (`directory:day`) |
+| Directory find | `POST /api/directory/find` | Before any category's run (flights, hotels, food…), the same search as the ask; the category's agent leads the shortlist, an agent sharing only a place name is counted, never shortlisted; nothing is asked here | None | Card reads for the day (`directory:day`) |
+| Directory ask | `POST /api/directory/ask` | Matches the need against the 29 approved agents, rewrites any act (book, buy) into a read-only question, asks the agent in A2A 0.3 or 1.0, turns its data into rows, and re-asks once in the person's language if the answer came back in another script | None | Card reads for the day (`directory:day`) |
 | Business check | `POST /api/findme`, `/api/findme/ask` | Finds the business's Google listing near the person (a name-only match counts within 300 km), reads its site and its agent card, and runs the card through our checks | None; each listing read is a paid Places call, 30 fresh checks per login per day | 24 hours, keyed by site and the person's place |
 | Real booking and shopping agents | `POST /api/flights/stream`, `POST /api/shop/{cat}` | Reads live agents (FlightLogic for flights, iQuota for hotels, others for stays, food and products); airline offers are simulated; the person's rules are applied in code | Flights use model turns under the same caps | The last flight run per login; shop results are not kept |
 
@@ -140,6 +141,7 @@ Each change is proven in this order:
 | `walk_ux.js` | Layout rules: Send in view, labels, one primary button | Free |
 | `walk_directory.js` | The directory field, examples, answers as rows, the business check | Free |
 | `walk_booking.js` | Each booking agent end to end, its language, its follow-up | Free |
+| `walk_find.js` | Every category opens our directory first: the six steps, the pick, the hand-over (by itself on a laptop, on a tap on a phone), the way back | Free; with one capped flight run unless `FLY=0`, about $0.03 |
 | `walk_wallet.js` | Wallet currency, Undo, budgets after setup, the guided deal | Free |
 | `walk_devices.js` | The agent kept per login: a laptop's agent opens on a phone, and back | Free |
 | `walk_pack.js` | A business's own agent: details, three files, hosting, the live check | One answer, under $0.05 |
@@ -148,6 +150,18 @@ Each change is proven in this order:
 Walks on the same login run one at a time: they share the tester's one kept agent.
 
 Every change is logged in `docs/worklog.md` as numbered steps with its proof.
+
+## Discovery before every category (6 Dec)
+
+The person decides what to buy, the agent reaches our directory, discovers and picks, and only then talks. No category is wired straight to an agent.
+
+1. Send on any category calls `/api/directory/find` and opens the directory page first.
+2. Six steps play, each with a one-line why: opens the directory, leaves out who fails today's checks, reads the need, shortlists, picks the category's agent and reads its card, hands over.
+3. On a laptop the conversation starts by itself after about 11 seconds; on a phone it waits for "Talk to … now". The hand-over fires only from its own page.
+4. The result links back: "See how your agent picked … from our directory", beside the conversation's heading.
+5. Held by a test: every category's agent must be the directory's entry for that category; an unlisted one is shown with why, never used silently.
+
+**The search** (`directory.search`, `score`): words match by root (flight and flights), accents fold (Tromsø and Tromso), agents rank by what-you-want words first, and a match on a place name or a word like "book" alone is counted, never shortlisted. Place names come from the capitalised names in each agent's area plus a short list of cities. Approvals apply at once over the day's kept card reads.
 
 ## A business's own agent
 
@@ -176,7 +190,7 @@ The three files:
 | --- | --- | --- |
 | Closed on 3 Dec: the agent's settings lived only in the browser | Now kept with the login; a laptop's agent opens on a phone | Done |
 | Closed on 3 Dec: live runs were proven only on a Mac | A capped live run passed on production (both runs) | One capped live walk after each deploy that touches a run |
-| Dish Directory refuses Vercel's servers | 27 of 28 directory agents are listed on production | Ask its owner to allow us, or drop it |
+| Dish Directory refuses Vercel's servers | 28 of 29 directory agents are listed on production; restaurants show why and offer a change | Ask its owner to allow us, or drop it |
 | Closed on 3 Dec: `/health` named no build | `/health` now names the commit it serves | Done |
 | Closed on 3 Dec: the server wrote the run's limit in SI coins | Now written in the wallet's own currency | Done |
 | A business made live end to end | Walked up to the live check, not with a card on a real site | Make one real business live with its owner |
