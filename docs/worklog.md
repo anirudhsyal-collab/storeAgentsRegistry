@@ -693,3 +693,4 @@
 10. Vedar Kamchatka changed its card (same owner and site, more skills, all 7 checks pass): approved again (1c27de71a8df5063). Approvals now apply at once, not after the day's re-check.
 11. Walks updated: after Send, walk_journey and walk_ux tap "Talk to … now", as a person can.
 12. Regression, locally: walk_journey 226/225, walk_ux 31/32, walk_booking 44/44, walk_directory 69/71, walk_find 11/11, walk_wallet 23/23, walk_pack 44/44, walk_devices 5/5, 0 failed; 196 tests.
+13. Production (a9448f5): walk_find 23/23 at 1440 (hotels, and a real Delhi to Perth flight run) and 11/11 at 390.
