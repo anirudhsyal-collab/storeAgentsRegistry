@@ -714,3 +714,4 @@
 5. Place names come only from the capitalised names in each agent's area, so "hotels" in an area is never a place.
 6. The pick reason now reads "You chose Best quality: …" instead of "On price is Best quality: …"; "dearest" became "highest-priced".
 7. Planted test of the four misses; 197 tests. Every walk, one at a time at 1440 and 390: 0 failed.
+8. Production (9614346): walk_find 12/12, walk_booking 44/44, walk_journey 221/221 at 1440.
