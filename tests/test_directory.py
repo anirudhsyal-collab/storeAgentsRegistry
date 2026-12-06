@@ -213,6 +213,7 @@ def test_every_category_finds_its_agent_in_our_directory_first(monkeypatch, tmp_
     code, fl = asyncio.run(go({"cat": "flights", "need": "Flights from Delhi to Perth"}))
     assert code == 200 and fl["ok"] and fl["handoff"] and fl["pick"]["slug"] == "flightlogic"
     assert fl["matches"][0]["slug"] == "flightlogic" and "flights" in fl["matches"][0]["matched"] and fl["words"][:1] == ["flights"]
+    assert [m["slug"] for m in fl["matches"]] == ["flightlogic"] and fl["place_only"] == ["evas-designs"] and fl["place_words"] == ["delhi"]   # a city alone never shortlists
     _, ho = asyncio.run(go({"cat": "hotels", "need": "A hotel in Cadiz"}))
     assert ho["ok"] is False and "isn't listed" in ho["why"] and ho["pick"]["slug"] == "iquota"
     assert asyncio.run(go({"cat": "dinner"}))[0] == 400

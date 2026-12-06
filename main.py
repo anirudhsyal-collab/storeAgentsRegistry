@@ -1180,10 +1180,19 @@ async def find_in_our_directory(request: Request, body: dict):
     out, by, found = await directory_search(need)
     pick = next((e for e in mine if by.get(e["slug"], {}).get("state") == "listed"), mine[0])
     r = by.get(pick["slug"], {})
-    # you chose the category, so its agent leads the shortlist, with what it matched; the rest keep their order
+    # you chose the category, so its agent leads the shortlist, with what it matched. Others stay only if they share a word of
+    # the category itself; one that shares only a place name ("delhi") is counted, never shortlisted
     pts, hit, where = directory.score(found["words"], pick, r)
-    out["matches"] = [{**directory_view(pick, r), "matched": hit, "points": pts, "where": where},
-                      *[m for m in out["matches"] if m["slug"] != pick["slug"]]][:5]
+    cat_words = set(directory.words(pick["words"] + " " + pick["kind"], None)) | {w for x in mine for w in directory.words(x["words"] + " " + x["kind"], None)}
+    cat_words -= set(directory.words(pick["area"], None))
+    others = [m for m in found["ranked"] if m["slug"] != pick["slug"]]
+    keep = [m for m in others if set(m["matched"]) & cat_words]
+    off = [m for m in others if not set(m["matched"]) & cat_words]
+    view = lambda m: {**directory_view(directory.BY_SLUG[m["slug"]], by[m["slug"]]), "matched": m["matched"], "points": m["points"], "where": m["where"]}
+    out["matches"] = [{**directory_view(pick, r), "matched": hit, "points": pts, "where": where}, *[view(m) for m in keep[:4]]]
+    out["more_matches"] = max(0, len(keep) - 4)
+    out["place_only"] = [view(m)["name"] for m in off]
+    out["place_words"] = sorted({w for m in off for w in m["matched"]})
     listed_ok = r.get("state") == "listed"
     return {**out, "ok": listed_ok, "cat": cat, "chosen": "category", "handoff": True, "pick": directory_view(pick, r), "at": now_iso(),
             "why": None if listed_ok else f"{directory_view(pick, r)['name']} isn't listed today: {r.get('why') or 'not checked'}",

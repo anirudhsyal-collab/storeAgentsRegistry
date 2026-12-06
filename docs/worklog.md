@@ -694,3 +694,12 @@
 11. Walks updated: after Send, walk_journey and walk_ux tap "Talk to … now", as a person can.
 12. Regression, locally: walk_journey 226/225, walk_ux 31/32, walk_booking 44/44, walk_directory 69/71, walk_find 11/11, walk_wallet 23/23, walk_pack 44/44, walk_devices 5/5, 0 failed; 196 tests.
 13. Production (a9448f5): walk_find 23/23 at 1440 (hotels, and a real Delhi to Perth flight run) and 11/11 at 390.
+
+## 2026-12-06 — Discovery page: four UX fixes
+
+1. Each step's why is one line (two on a laptop), the rest behind "Show more".
+2. On a phone it never moves on while you read: "Talk to … now" waits for your tap; laptops still hand over at 11 s.
+3. A city name alone no longer shortlists an agent: "1 more shared only a place name (“delhi”): not agents for flights, so left off."
+4. "See how your agent picked …" moved next to the conversation's heading, by "Hear them talk".
+5. Test: a city alone never shortlists (196 tests). walk_find 27/27 at 1440 with one real flight run, 13/13 at 390.
+6. Regression, one at a time: journey 226/225, ux 31/32, booking 44/44, directory 69/71, wallet 23/23, pack 44/44, devices 5/5, 0 failed.

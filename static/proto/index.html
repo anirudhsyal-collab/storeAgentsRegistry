@@ -492,6 +492,9 @@
   .howhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px}
   .dstep .tt{display:block;font-size:15px;font-weight:500;color:var(--ink)} .dstep .ev{margin-top:6px;font-size:13.5px;color:var(--ink-2);line-height:1.55}
   .dstep .why{margin-top:8px;padding:0 0 0 12px;background:none;border-left:1px solid var(--line);font-size:13px;color:var(--ink-3);line-height:1.55;max-width:640px} .dstep .why .mono{color:var(--accent);margin-right:6px}
+  .dstep details.why summary{cursor:pointer;list-style:none} .dstep details.why summary::-webkit-details-marker{display:none} .dstep details.why .more{color:var(--accent)} .dstep details.why[open] .more{display:none}
+  .dstep details.why:not([open]) .wl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  @media (max-width:900px){.dstep details.why:not([open]) .wl{-webkit-line-clamp:1}}
   .dstep .lo{margin-top:6px} .dstep .pts{font:300 20px var(--sans);color:var(--ink);min-width:26px;text-align:right}
   .anat{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px;margin-top:4px} .anat .ap{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
   .anat .ap .quiet{font-size:11.5px} .anat .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -1472,7 +1475,7 @@
       btns.forEach((b, i) => { if (i) btns[i] = b.replace("btn primary", "btn ghost"); });
       return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div><p class="q">${esc(d.how)}${(d.ruled_out || []).length ? ` ${d.ruled_out.length} ruled out by your rules, listed below.` : ""}${Number.isFinite(need) && max && need > max ? ` The lowest is ${sign}${Math.ceil(need).toLocaleString("en-US")}, above what this budget can be set to.` : ""} ${btns.length ? "Change one thing and it asks again." : "Change what you asked for and send it again."}</p>${btns.length ? `<div class="cta">${btns.join("")}</div>` : ""}</div>`; })() : "";
     const out = (d.ruled_out || []).length ? `<div class="atwork"><div class="eyebrow">Your settings at work</div><h2 class="h2">What <em>your</em> rules ruled out</h2>${d.ruled_out.map((r) => `<div class="awr" style="grid-template-columns:1fr auto"><span class="e">${esc(r.name)}</span><span class="chip bad">${esc(r.why)}</span></div>`).join("")}</div>` : "";
-    $("#flightPane").innerHTML = `<div class="deal">${card}${again}${out}${shopTalk(d)}${findLink(c)}</div>`;
+    $("#flightPane").innerHTML = `<div class="deal">${card}${again}${out}${findLink(c)}${shopTalk(d)}</div>`;
   }
   document.addEventListener("click", (e) => {
     const st = e.target.closest("[data-shop-set]"); if (st) { if (locked()) return lockedHint(); const [k, v] = st.dataset.shopSet.split("|"), s = PLAN.shop[PLAN.cat];
@@ -1540,7 +1543,9 @@
   const dirRow = (a, i, cls, attr) => `<button class="drow ${cls || ""}" ${attr || "data-dir-agent"}="${esc(a.slug)}" style="--i:${i}"><div><div class="nm">${esc(a.name)}</div><div class="sub">${esc(a.kind)} · ${esc(a.area)}</div></div>
       <div class="rt">${(a.matched || []).map((w) => `<span class="chip ok">${esc(w)}</span>`).join("")}<span class="chip ${STATE_PILL[a.state]?.[0] || "info"}">${STATE_PILL[a.state]?.[1] || "not checked"}</span></div></button>`;
   function dirSteps(L, R, d, listed) {   // how your agent found the one it asks: six steps, each with what it did, the evidence, and why
-    const st = (cls, n, title, body, why) => `<div class="dstep ${cls}" style="--i:${n - 1}"><div class="no">${cls === "done" ? "✓" : n}</div><div class="t"><b class="tt">${title}</b>${body ? `<div class="ev">${body}</div>` : ""}${why ? `<div class="why"><span class="mono">Why</span> ${why}</div>` : ""}</div></div>`, out = [];
+    const whyOf = (w) => { const [a, ...rest] = String(w).split(/(?<=\.)\s+(?=[A-Z“])/);   // one short line; the rest one tap away
+      return rest.length || a.length > 90 ? `<details class="why"><summary><span class="wl"><span class="mono">Why</span> ${a}</span><span class="more">Show more</span></summary>${rest.join(" ")}</details>` : `<div class="why"><span class="mono">Why</span> ${a}</div>`; };
+    const st = (cls, n, title, body, why) => `<div class="dstep ${cls}" style="--i:${n - 1}"><div class="no">${cls === "done" ? "✓" : n}</div><div class="t"><b class="tt">${title}</b>${body ? `<div class="ev">${body}</div>` : ""}${why ? whyOf(why) : ""}</div></div>`, out = [];
     const total = L.total, srcs = (d?.sources || []);
     out.push(st("done", 1, `Opens our directory of ${total} business agents`,
       `${srcs.length ? srcs.map((s) => `<span class="chip info">${esc(s.name)}${s.said ? ` · ${esc(s.said)}` : ""}</span>`).join(" ") : ""}`,
@@ -1558,7 +1563,7 @@
     out.push(st("done", 4, n ? `Shortlists ${n + (d.more_matches || 0)} that share your words` : `Finds no agent that shares your words`,
       n ? `<div class="dlist dmatches">${d.matches.map((m, i) => `<div class="drow hit ${m.slug === pick?.slug ? "pick" : ""}" data-dir-agent="${esc(m.slug)}" style="--i:${i}"><div><div class="nm">${esc(m.name)}</div><div class="sub">${esc(m.kind)} · ${esc(m.area)}</div></div>
           <div class="rt">${(m.where || []).map((h) => `<span class="chip ${h.pts === 3 ? "ok" : h.pts === 2 ? "info" : "plain"}" title="${esc(h.in)}">${esc(h.w)} · ${esc(h.in)}</span>`).join("")}<b class="pts">${m.points}</b></div></div>`).join("")}</div>
-          <p class="quiet" style="margin:6px 0 0">The other ${d.searched - n - (d.more_matches || 0)} share none of your words.</p>` : `All ${d.searched} were read; none shares a word with what you asked.`,
+          <p class="quiet" style="margin:6px 0 0">${(d.place_only || []).length ? `${d.place_only.length} more shared only a place name (${d.place_words.map((w) => `“${esc(w)}”`).join(", ")}): not agents for ${esc(d.label)}, so left off. ` : ""}The other ${d.searched - n - (d.more_matches || 0) - (d.place_only || []).length} share none of your words.</p>` : `All ${d.searched} were read; none shares a word with what you asked.`,
       `${d.chosen === "category" ? `You chose ${esc(d.label)}, so the directory's agent for it leads the shortlist. ` : ""}A word in what the agent is for counts 3, in its listed skills 2, in the rest of its card 1. The highest total is asked first; a tie keeps our directory's own order.`));
     if (!pick) return out;
     const r = d.reply || {}, ok = (r.text || (r.data || []).length) && r.state !== "failed";
@@ -1637,7 +1642,7 @@
       `<button class="btn ghost" data-go="2">Change what to buy</button>`)); renderFind(); }
   async function findThen(cat, label, need, go) {
     if (!WALKED) return lockedHint(); if (auto) stop(); hearStop(); clearTimeout(FIND?.timer);
-    FIND = { cat, label, need, go, busy: true, result: null }; showFind(); $("#flightPane").scrollTop = 0;
+    FIND = { cat, label, need, go, busy: true, result: null, waits: innerWidth <= 900 }; showFind();   // on a phone it never moves while you read: you tap $("#flightPane").scrollTop = 0;
     if (innerWidth <= 900) $(".scene").scrollIntoView({ block: "start", behavior: "smooth" });
     await dirLoad(); if (FIND?.need !== need) return; let d;
     try { const r = await fetch("/api/directory/find", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cat, need }) });
@@ -1646,7 +1651,7 @@
     if (FIND?.need !== need || FIND.cat !== cat) return;
     const slow = !matchMedia("(prefers-reduced-motion: reduce)").matches;
     Object.assign(FIND, { busy: false, result: { ...d, label: label.toLowerCase() }, fresh: slow }); renderFind();
-    if (d.ok) FIND.timer = setTimeout(findGo, slow ? 11000 : 1500);   // the steps play, then it talks: one send, never a second yes
+    if (d.ok && !FIND.waits) FIND.timer = setTimeout(findGo, slow ? 11000 : 1500);   // the steps play, then it talks: one send, never a second yes
   }
   function findGo() { const F = FIND; if (!F) return; clearTimeout(F.timer);   // hands over only from its own page: a person who left it has moved on
     if (F.handed || !$("#flightPane .deal[data-find-page]") || (F.cat !== "flights" && PLAN.cat !== F.cat)) return; F.handed = true; F.go(); }
@@ -1662,17 +1667,17 @@
     const list = `<details style="margin-top:26px"><summary class="mono" style="cursor:pointer">See all ${L.total} in the directory</summary>
       <div class="dlist searched">${L.agents.map((a, i) => { const m = d?.matches?.find((x) => x.slug === a.slug); return dirRow(m ? { ...a, matched: m.matched } : a, i, `${hits.has(a.slug) ? "hit" : ""} ${a.slug === p?.slug ? "pick" : ""}`); }).join("")}</div></details>`;
     const next = !d ? "" : d.ok ? `<div class="nextup"><div class="cta">${F.handed ? `<button class="btn primary" data-find-back>Back to the conversation with ${esc(p.name)}</button>`
-        : `<button class="btn primary" data-find-go>Talk to ${esc(p.name)} now</button><span class="quiet">It starts by itself in a moment.</span>`}</div></div>`
+        : `<button class="btn primary" data-find-go>Talk to ${esc(p.name)} now</button>${F.waits ? "" : `<span class="quiet">It starts by itself in a moment.</span>`}`}</div></div>`
       : `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div><p class="q">${esc(d.why || "It couldn't search the directory.")}. ${p ? `Your agent only talks to an agent that passes today's checks.` : ""}</p>
         <div class="cta">${p ? `<button class="btn primary" data-find-go>Try ${esc(p.name)} anyway</button>` : ""}<button class="btn ghost" data-go="2">Change what to buy</button></div></div>`;
     pane.innerHTML = `<div class="deal" data-find-page>${head}${howHead}<div class="dflow ${slow ? "slow" : ""}">${dirSteps(L, { need: F.need }, d, listed).join("")}</div>
       ${d ? `<div class="dafter ${slow ? "slow" : ""}">${next}${list}</div>` : sweep}</div>`;
     if (slow) F.fresh = false;
   }
-  const findLink = (cat) => FIND?.handed && FIND.cat === cat && FIND.result?.pick ? `<button class="btn ghost sm" data-find-show style="margin-top:12px">See how your agent picked ${esc(FIND.result.pick.name)} from our directory</button>` : "";
+  const findLink = (cat) => FIND?.handed && FIND.cat === cat && FIND.result?.pick ? `<button class="btn ghost sm" data-find-show>See how your agent picked ${esc(FIND.result.pick.name)} from our directory</button>` : "";
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-find-go]")) return findGo();
-    if (e.target.closest("[data-find-now]") && FIND && !FIND.handed) { clearTimeout(FIND.timer); FIND.timer = setTimeout(findGo, 2500); }
+    if (e.target.closest("[data-find-now]") && FIND && !FIND.handed && !FIND.waits) { clearTimeout(FIND.timer); FIND.timer = setTimeout(findGo, 2500); }
     if (e.target.closest("[data-find-show]") && FIND) return showFind();
     if (e.target.closest("[data-find-back]") && FIND) return FIND.cat === "flights" ? showFlight() : showShop();
   });
@@ -2080,10 +2085,10 @@
       ${say("them", `<b style="font-weight:400">${esc(r.agent)}</b>. Skills: ${(r.skills || []).map(esc).join(", ")}. Talks at ${esc((r.endpoint || "").replace("https://", ""))}. No login.`)}`)];
     r.turns.forEach((t, i) => rows.push(tTurn(i + 1, `${say("you", `<span class="q">Asks:</span> ${esc(t.ask)}`)}${t.raw_sent ? rawBox("Show the message your agent sent", t.raw_sent) : ""}
       ${say("them", `${esc(t.said)}${t.pick ? `<div class="quiet" style="margin-top:6px">${esc(t.pick)}</div>` : ""}`)}${t.raw_got ? rawBox("Show its reply", t.raw_got) : ""}`)));
-    return `<div class="htalk${live ? " live" : ""}"><div class="eyebrow">Watch two agents talk · live</div><h2 class="h2">How your agent <em>asked</em> a real flight agent</h2>${live ? "" : hearBtn()}
+    return `<div class="htalk${live ? " live" : ""}"><div class="eyebrow">Watch two agents talk · live</div><h2 class="h2">How your agent <em>asked</em> a real flight agent</h2>${live ? "" : `${hearBtn()} ${findLink("flights")}`}
       <p class="lede">FlightLogic, the flight agent your agent picked from our directory. Your agent read its card, then sent ${r.turns.length} messages, all at once, in ${(r.ms / 1000).toFixed(1)} s. Every answer below is its own.</p>${rows.join("")}
       <div class="chips" style="margin-top:4px"><span class="chip ok">real conversation</span><span class="chip info">read-only</span><span class="chip info">no login</span></div>
-      <p class="quiet" style="margin-top:10px">It answers questions but can't sell a seat: no airline lets an outside agent book yet. That's why the fares above are simulated.</p>${findLink("flights")} <button class="btn ghost sm" data-markets style="margin-top:12px">See where agents meet: every marketplace, checked today</button></div>`;
+      <p class="quiet" style="margin-top:10px">It answers questions but can't sell a seat: no airline lets an outside agent book yet. That's why the fares above are simulated.</p><button class="btn ghost sm" data-markets style="margin-top:12px">See where agents meet: every marketplace, checked today</button></div>`;
   }
   function renderFlight() {
     if (!FLY) return; const R = FLY.result, f = R?.trip || PLAN.fly;
