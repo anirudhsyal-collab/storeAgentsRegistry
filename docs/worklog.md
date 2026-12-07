@@ -730,3 +730,4 @@
 6. The page shows both tries: the failed question and its reply, "Works out why it failed", the message sent again with "reads only", and its answer.
 7. Rows now read a price and place one level down: MoveHome's flats show "2,561 GBP a month" and the postcode.
 8. Planted tests for the guard and the nested prices (199 tests). walk_booking now walks MoveHome: 52/52 at both widths; directory 69/71, find 12/13, journey 226/225, ux 31/32, 0 failed.
+9. Production (e350f0a): MoveHome walked on production, 8/8 at 1440 and 390: the plain question fails, the agent reassesses, re-asks in a data part, flats with rent come back.
