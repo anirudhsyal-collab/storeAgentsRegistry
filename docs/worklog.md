@@ -731,3 +731,14 @@
 7. Rows now read a price and place one level down: MoveHome's flats show "2,561 GBP a month" and the postcode.
 8. Planted tests for the guard and the nested prices (199 tests). walk_booking now walks MoveHome: 52/52 at both widths; directory 69/71, find 12/13, journey 226/225, ux 31/32, 0 failed.
 9. Production (e350f0a): MoveHome walked on production, 8/8 at 1440 and 390: the plain question fails, the agent reassesses, re-asks in a data part, flats with rent come back.
+
+## 2026-12-07 — A need no agent fits goes to the listings: "dhokla in Gurgaon"
+
+1. He typed "get me a dhokla in gurgaon": the directory had no agent and the run dead-ended. The listings scan (the original live run) was reachable only from Dinner with a drawn box.
+2. The query is now read for what and where in code (`directory.resolve`): "dhokla", "Gurgaon".
+3. The directory is still searched first. When nothing fits, the came-back box leads with one button, "Scan Gurgaon for dhokla"; what the directory holds stays one tap below.
+4. The place is found and a box of about 5 km set around it; the live run scans Google listings for what was asked (not "restaurant").
+5. The run's deal is an order for an order need: "dhokla for two, ready by 8 pm Friday"; agents talk as an ordering shop and a shopper; a shop with no listed price range is asked in the talk, not dropped. Dinner runs are unchanged.
+6. Result pages name the businesses for the run ("30 dhokla places in Gurgaon"), not "restaurants".
+7. Proof: a real run read 30 Gurgaon listings (Bikanervala, Haldiram's, OM Sweets, Hari Sweets…), talked to the top fits, and ordered from Baljee Restaurant at INR 206. Live runs today: $0.18 in all.
+8. Tests 201. Walks, one at a time: walk_listings 11/11 at 390 (10/11 at 1440: the review read outlasted the walk's 90 s wait; raised to 180 s), directory 69/71, booking 52/52, find 12/13, journey 226/225, ux 31/32, pack 44/44, wallet 23/23. A slip on the way (a helper used before its line) broke page load; caught by the walks, fixed before any deploy.

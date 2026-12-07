@@ -960,14 +960,15 @@ async def journey_stream(request: Request, body: dict):
     owner_key = last_key(session_name(request) or "")
     if not store.try_lock("journey", SCAN_TTL_S):
         raise HTTPException(status_code=409, detail="Another live run is going. Try again in about two minutes.")
-    record(request, session_name(request) or "", "shop", category="restaurant", area=area)
+    what = " ".join(re.findall(r"[^\W_][\w'&-]*", str(body.get("what") or "")))[:60]   # a need from the field: searched as words, never more
+    record(request, session_name(request) or "", "shop", category=what or "restaurant", area=area)
 
     async def gen():
         meter = SpendMeter()
         async with httpx.AsyncClient() as h:
             rates = (await fx.usd_rates(h, store))["rates"]   # the same rates the page shows the person
         try:
-            async for ev in journey.run(box, area, given, name, meter, rates):
+            async for ev in journey.run(box, area, given, name, meter, rates, what):
                 if ev["type"] == "result":
                     store.put(owner_key, {"scan": ev["scan"], "talk": ev["talk"], "by": name, "at": now_iso()})
                 yield sse_event(ev["type"], ev)
@@ -1217,8 +1218,9 @@ async def ask_our_directory(request: Request, body: dict):
         chosen = "you"
     elif found["ranked"]:
         pick, chosen = directory.BY_SLUG[found["ranked"][0]["slug"]], "agent"
-    else:
-        return {**out, "ok": True, "pick": None}
+    else:   # no agent in our directory fits: the same need goes to the listings, where each business gets an agent for this run
+        res = directory.resolve(need)
+        return {**out, "ok": True, "pick": None, "listings": res if res["what"] else None}
     r = by[pick["slug"]]
     question, acted = directory.question_for(need)
     async with httpx.AsyncClient(headers={"User-Agent": "AgentMarket/1.0 (shopping agent)"}) as http:

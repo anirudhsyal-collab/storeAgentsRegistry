@@ -308,6 +308,21 @@ def words(text: str, cap: int | None = 20) -> list:
     return out[:cap] if cap else out
 
 
+WHERE_AT = re.compile(r"\b(?:in|near|around|at)\s+([^?.!;]{2,60}?)\s*[?.!]*\s*$", re.I)
+ASKING = set("get me a an the find want need some please i id like order buy book can you could would to for us my".split())
+
+
+def resolve(need: str) -> dict:
+    """The query read in code: what is wanted, and where when a place is named ("dhokla in Gurgaon" -> dhokla, Gurgaon).
+    Used when no agent in the directory fits, to send the same need to the place's listings."""
+    q = " ".join((need or "").split())[:300]
+    m = WHERE_AT.search(q)
+    where = m.group(1).strip() if m else ""
+    head = q[: m.start()] if m else q
+    what = " ".join(w for w in re.findall(r"[^\W_][\w'&-]*", head) if w.lower().replace("'", "") not in ASKING)
+    return {"what": what[:60], "where": where[:60]}
+
+
 def fold(text: str) -> str:
     """Lower case with accents folded, so "Tromsø" and "Tromso", "Cádiz" and "Cadiz" are one word."""
     t = (text or "").lower().translate(str.maketrans({"ø": "o", "æ": "ae", "å": "a", "ß": "ss", "œ": "oe", "ł": "l", "đ": "d"}))

@@ -274,3 +274,22 @@ def test_rows_read_a_price_and_place_one_level_down():
                                      "price": {"rent_pcm": 2271, "asking_price": None, "currency": "GBP"}, "location": {"postcode_district": "NW7"}}]}])
     i = got["items"][0]
     assert (i["title"], i["price_from"], i["price_unit"], i["place"]) == ("2-bed flat, Mill Hill NW7", 2271, "GBP a month", "NW7")
+
+
+def test_a_need_no_agent_fits_is_read_for_what_and_where_and_goes_to_the_listings():
+    assert d.resolve("get me a dhokla in gurgaon") == {"what": "dhokla", "where": "gurgaon"}
+    assert d.resolve("Fresh jalebi near Connaught Place, Delhi?") == {"what": "Fresh jalebi", "where": "Connaught Place, Delhi"}
+    assert d.resolve("dhokla") == {"what": "dhokla", "where": ""}
+
+
+def test_the_listings_run_searches_what_was_asked_and_makes_the_deal_an_order():
+    import journey
+    shops = [{"place": {"place_id": "a", "name": "Dhokla House", "lat": 28.46, "lng": 77.03, "rating": 4.4, "review_count": 120,
+                        "price_range": None, "attributes": {}, "primary_type": "snack_bar"}, "reviews": None,
+              "website": {"found": False}, "score": {"total": 60}, "local_rank": None}]
+    pp, cur, _ = journey.build_passport({"party": 2}, "A", (28.44, 77.0, 28.49, 77.06), shops, "Gurgaon", None, "dhokla")
+    assert pp["what"] == "dhokla" and pp["must"] == ["dhokla for two, ready by 8 pm Friday"] and pp["cuisine_must"] == []
+    rows, _ = journey.discover(shops, pp, cur)
+    assert not any("price range" in r for r in rows[0]["reasons"])   # a shop is asked its price, not dropped for not listing one
+    dinner, _, _ = journey.build_passport({"party": 2}, "A", (28.44, 77.0, 28.49, 77.06), shops, "Gurgaon")
+    assert dinner["must"][-1].startswith("table for 2") and not dinner["what"]

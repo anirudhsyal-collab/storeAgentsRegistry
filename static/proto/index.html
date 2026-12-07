@@ -572,6 +572,9 @@
   if (LIVE && !data?.talk) LIVE = false;
   const today = (x) => x && JSON.parse(JSON.stringify(x).replace(/"(price|set_menu|offer)_for_two"/g, '"$1_for_party"'));
   const [scan, talk] = (LIVE ? [data.scan, data.talk] : await saved_run()).map(today);
+  let RUNWHAT = "";   // the live run under way, for what you asked
+  const WHAT_NOW = () => RUNWHAT || scan?.what || "";
+  const BIZ = () => WHAT_NOW() ? `${WHAT_NOW()} places` : "restaurants";   // a run for what you asked names its own businesses
   const P = talk.passport, CUR = talk.currency, AG = talk.agents || {};
   const WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight"];
   const forParty = (n) => `for ${WORDS[n - 1] || n}`;   // mirrors journey.party_words
@@ -928,7 +931,7 @@
       <div class="kv"><span>Price on Google</span><b>${p.price_range ? `${money(p.price_range.low)}${p.price_range.high ? "–" + p.price_range.high : "+"} per person` : "not published"}</b></div>
       <div class="kv"><span>Reviews say</span><b>${esc((s.reviews?.themes || []).slice(0, 3).join("; ") || "not read")}</b></div>
       <div class="kv"><span>Website</span><b>${s.website.found ? "read" : "not found"}</b></div>
-      <div class="kv"><span>Local search, restaurants</span><b>${s.local_rank ? "#" + s.local_rank : "not in the top 100"}</b></div>
+      <div class="kv"><span>Local search, ${BIZ()}</span><b>${s.local_rank ? "#" + s.local_rank : "not in the top 100"}</b></div>
       <div class="kv"><span>Agent-ready score</span><b>${s.score.total} / 100</b></div>
       <div class="kv"><span>From home</span><b>${sig.distance_km} km</b></div>
       ${t ? `<span class="mono">What its agent offered</span>${term("Table", T[id].table)}${term(`Price ${FORP}`, T[id].price)}${term("Deposit", T[id].deposit)}${term("Payment", T[id].payment)}` : ""}
@@ -941,7 +944,7 @@
       ready: "Answer your reviews and keep your listing and website complete; agents skip businesses they can't read." }[f.k]);
     if (t) for (const x of lostOn(t)) fixes.push({ "cash only": "Accept card or wallet payments; agents won't book cash-only.", "full prepayment": "Drop full prepayment, or offer a small deposit instead." }[x]
       || `Let your agent offer tables near ${TIME}, not only the exact time.`);
-    if (!s.local_rank) fixes.push("Work on local search: you're not in the top 100 results for restaurants here, so many agents never find you.");
+    if (!s.local_rank) fixes.push(`Work on local search: you're not in the top 100 results for ${BIZ()} here, so many agents never find you.`);
     const why = g.first ? `It dropped you at the first check because: ${g.first.fail(g.signals)}.` : t ? `It shortlisted you and its agent talked to yours, but booked elsewhere (${lostOn(t).join(", ") || "another place fit better"}).` : "You fit, but it ranked others higher and only talked to the top few.";
     const list = [...new Set(fixes.filter(Boolean))];
     return `Hello ${short(p.name)} team,\n\nA diner's AI agent just looked for dinner ${FORP} in ${scan.area} and checked ${shops.length} restaurants, including you. ${why}\n\n`
@@ -956,7 +959,7 @@
   /* ============ 0 welcome ============ */
   const SIDES = [], PANES = [];
   const WALK = [["Your agent", `${OWNER}'s passport: who it buys for, and how`], ["Where & what", `The neighbourhood, and dinner ${FORP}`],
-    ["The scan", `${shops.length} real restaurants found and read`], ["Discovery", "Each one checked; every drop shows its reason"],
+    ["The scan", `${shops.length} real ${BIZ()} found and read`], ["Discovery", "Each one checked; every drop shows its reason"],
     ["The conversation", `${talked.length} restaurant agents negotiate at once`], ["The deal", "What it booked, and why"],
     ["Why agents reject you", `Why ${winner ? shops.length - 1 : shops.length} businesses were rejected, and the missing fact`]];
   const walkState = (i) => WALKED || i + 1 <= reached ? ["ok", "Seen"] : i === reached ? ["info", reached ? "Up next" : "Starts here"] : ["plain", "To come"];
@@ -972,7 +975,7 @@
   PANES[0] = () => { $("#welcomePane").innerHTML = `<div class="hello"><div class="eyebrow">${IS_OWNER ? "Welcome back" : `Welcome, ${esc(VIEWER)}`}</div>
       ${IS_OWNER ? "" : `<div class="pre">${WALKED ? "You've watched the run. Review it, or" : "Before you create your own agent,"}</div>`}
       <h1 class="h-hero">${IS_OWNER ? `${esc(OWNER)}, your agent booked <em>dinner</em>` : WALKED ? `create your <em>own</em> agent` : `watch ${esc(OWNER)}'s agent <em>book</em> dinner`}</h1>
-      <p class="lede" style="max-width:58ch">It scanned ${shops.length} real restaurants in ${esc(scan.area)}, dropped ${gated.length - passed.length} with a reason for each, negotiated with ${talked.length} restaurant agents at once and booked ${winner ? esc(short(winner.name)) : "none"}.</p>
+      <p class="lede" style="max-width:58ch">It scanned ${shops.length} real ${BIZ()} in ${esc(scan.area)}, dropped ${gated.length - passed.length} with a reason for each, negotiated with ${talked.length} restaurant agents at once and booked ${winner ? esc(short(winner.name)) : "none"}.</p>
       <div class="lastrun"><div><div class="mono">Last run · ${esc(P.want)}</div><h3>${winner ? `${esc(short(winner.name))} · ${money(winner.last?.price_for_party)} ${FORP}` : "No booking"}</h3>
         <div class="quiet" style="margin-top:6px">How it chose, step by step: about two minutes.</div></div>
         <button class="btn ${WALKED ? "review" : "primary"} big" data-play>${WALKED ? `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z" fill="currentColor"/></svg>Review the run` : "Play the run"}</button></div>
@@ -1206,7 +1209,7 @@
       $("#mapnote").textContent = "Where should your agent shop? Search an area, or zoom in and tap the map"; return; }
     $("#mapnote").textContent = mine && !LIVE ? `${PLAN.area} · tap the map to move the box, or search` : `${scan.area} · ${scan.country} · prices in ${CUR}`;
     setPins(() => played.has(3) ? "in" : "");
-    labelBox(played.has(3) ? `Scanned · ${shops.length} restaurants read` : "Your agent scans this box next · restaurants appear in the scan");
+    labelBox(played.has(3) ? `Scanned · ${shops.length} ${BIZ()} read` : `Your agent scans this box next · ${BIZ()} appear in the scan`);
     map.invalidateSize(); const land = () => map.fitBounds(boxLayer.getBounds(), { padding: [40, 40], maxZoom: 16 });
     if (flown) return land();
     flown = true; if (!auto) return land();  // opened by hand: land at once
@@ -1220,7 +1223,7 @@
   const order = [...shops].sort((a, b) => bearing(a.place.lat, a.place.lng) - bearing(b.place.lat, b.place.lng));
   SIDES[3] = () => side(`${story("03 · The scan", `Every business becomes an <em>agent</em>`, `Read from public data. Each one gets an agent of its own.`)}
       <div class="explain"><div class="eyebrow">Scanning for business agents · and checking their configuration</div>
-        <div class="ex"><span class="n">01</span><span>Find every restaurant in the box<small>From Google: listing, rating, price range, opening hours</small></span><span class="chip ok">real</span></div>
+        <div class="ex"><span class="n">01</span><span>Find every ${WHAT_NOW() ? `${esc(WHAT_NOW())} place` : "restaurant"} in the box<small>From Google: listing, rating, price range, opening hours</small></span><span class="chip ok">real</span></div>
         <div class="ex"><span class="n">02</span><span>Look for each one's own agent<small>${!REALD ? "Checking each website for an agent card, live…" : realFound().length ? `${realFound().length} of ${REALD.checked.length} publish an agent card: your agent talks to it directly` : `Checked ${realSites()} websites for an agent card, live${realNoSite() ? ` (${realNoSite()} list none)` : ""}: none publishes one, so there is nothing to talk to yet`}</small></span>${!REALD ? `<span class="chip info">checking</span>` : realFound().length ? `<span class="chip ok">${realFound().length} found</span>` : `<span class="chip warn" data-real role="button" tabindex="0" style="cursor:pointer">none found</span>`}</div>
         <div class="ex"><span class="n">03</span><span>Create its agent on the fly<small>Its configuration is written from its reviews and website: personality, tone, how it prices</small></span><span class="chip info">created</span></div>
         <div class="ex"><span class="n">04</span><span>Give it the business's terms<small>Tables, deposits, payment and price stance are simulated until the business sets its own</small></span><span class="chip sim">simulated</span></div></div>
@@ -1243,7 +1246,7 @@
     let el = $("#realBand"); if (!el) { el = document.createElement("div"); el.id = "realBand"; el.className = "realband"; host.appendChild(el); }
     const d = REALD, f = realFound(), t = d?.talk;
     el.innerHTML = `<div class="eyebrow">Side by side · simulated and real</div><div class="rb">
-      <div class="col sim"><span class="mono">The restaurants in this run</span>
+      <div class="col sim"><span class="mono">The ${BIZ()} in this run</span>
         <b>${talked.length} agents, created by us</b>
         ${!d ? `Checking each restaurant's website for its own agent…` : f.length ? `${f.length} of ${d.checked.length} publish a real agent card: ${f.map((x) => esc(short(x.name))).join(", ")}.`
           : `We checked ${realSites()} websites for an agent card, live${realNoSite() ? `; ${realNoSite()} list no website` : ""}. None publishes one, so our agents stood in, built from each one's public data.`}
@@ -1586,6 +1589,13 @@ const SHAPE_L = { text: "plain words", json_text: "JSON written as text", data: 
     return out;
   }
   function dirResult(d) {
+    const LS = d.listings, titled = (x) => String(x || "").replace(/\b\p{Ll}/gu, (c) => c.toUpperCase());
+    const holds = `<div class="dex">${d.kinds.map((k) => `<button class="pick" data-dir-ex="${esc(k)}" data-dir-go>${esc(k)}</button>`).join("")}</div>`;
+    if (d.ok && !d.pick && LS) { const where = titled(LS.where) || (needPlace() ? "" : PLAN.area);
+      return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you, with a next step</div>
+        <p class="q">No business agent in our directory sells <b>${esc(LS.what)}</b>${where ? ` in ${esc(where)}` : ""} yet: it searched all ${d.searched}. So your agent can go to the listings: it scans ${where ? esc(where) : "the area you pick"} on Google for ${esc(LS.what)}, gives each business it finds its own agent from its reviews and website, talks to them, and picks against your passport.</p>
+        <div class="cta"><button class="btn primary" data-listings>Scan ${where ? esc(where) : "the map"} for ${esc(LS.what)}</button><span class="quiet">Real businesses and reviews; their offers are simulated. About a minute, capped at $1.</span></div>
+        <p class="quiet" style="margin:16px 0 0">Or ask our directory for what it holds:</p>${holds}</div>`; }
     if (d.ok && !d.pick) return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div><p class="q">No agent in our directory covers <b>“${esc(d.need)}”</b>: it searched all ${d.searched}, and none shares a word with it. Here is what the directory holds. Tap one and it asks again.</p>
         <div class="dex">${d.kinds.map((k) => `<button class="pick" data-dir-ex="${esc(k)}" data-dir-go>${esc(k)}</button>`).join("")}</div></div>`;
     if (!d.pick) return "";
@@ -1687,6 +1697,7 @@ const SHAPE_L = { text: "plain words", json_text: "JSON written as text", data: 
   }
   const findLink = (cat) => FIND?.handed && FIND.cat === cat && FIND.result?.pick ? `<button class="btn ghost sm" data-find-show>See how your agent picked ${esc(FIND.result.pick.name)} from our directory</button>` : "";
   document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-listings]")) { const LS = DIRRUN?.result?.listings; if (LS) listingsRun(LS.what, LS.where); return; }
     if (e.target.closest("[data-find-go]")) return findGo();
     if (e.target.closest("[data-find-now]") && FIND && !FIND.handed && !FIND.waits) { clearTimeout(FIND.timer); FIND.timer = setTimeout(findGo, 2500); }
     if (e.target.closest("[data-find-show]") && FIND) return showFind();
@@ -2173,7 +2184,18 @@ const SHAPE_L = { text: "plain words", json_text: "JSON written as text", data: 
   const stageL = (t) => `<div class="now"><span class="dots"><i></i><i></i><i></i></span><span>${t}</span></div>`;
   const feedToggle = (n) => `<button class="btn ghost sm feedT" id="feedT">Show all ${n}</button>`;
   document.addEventListener("click", (e) => { const b = e.target.closest("#feedT"); if (!b) return; const tall = $("#feed").classList.toggle("tall"); b.dataset.n = b.dataset.n || b.textContent; b.textContent = tall ? "Show the map" : b.dataset.n; });
-  async function liveRun() {
+  async function listingsRun(what, where) {   // the directory had no agent: the same need goes to the place's real listings
+    if (!WALKED) return lockedHint();
+    if (where) { try { const [[hit]] = await lookup(where, true);
+        if (!hit) return hint(`<b>Couldn't find ${esc(where)}.</b> Try an area and its city.`);
+        if (BIG.has(hit.addresstype)) return hint(`<b>${esc(hit.name)} is a whole ${esc(hit.addresstype)}.</b> Name a city or an area in it, like “dhokla in Gurgaon”.`);
+        const c = [+hit.lat, +hit.lon], d = .025;   // about 5 km around the place: a city's centre and its neighbourhoods
+        if (!mine) setMine(true); setPlace(L.latLngBounds([c[0] - d, c[1] - d * 1.1], [c[0] + d, c[1] + d * 1.1]), placeName(hit), (hit.address?.country_code || "").toUpperCase());
+      } catch { return hint(`<b>The place search didn't answer.</b> Try again in a moment.`); } }
+    return liveRun(what);
+  }
+  async function liveRun(what = "") {
+    RUNWHAT = what;
     if (!WALKED) return lockedHint();
     if (needPlace()) return hint(`<b>Pick a place first.</b> Search an area, or tap the map.`);
     if (!boxNote()) return;
@@ -2182,7 +2204,7 @@ const SHAPE_L = { text: "plain words", json_text: "JSON written as text", data: 
     liveOn = true; go(3); setPins(() => ""); fitScan(b);
     const layer = L.layerGroup().addTo(map); let f = 0, r = 0, w = 0, l = 0;
     $("#feed").classList.remove("tall");
-    $("#feed").innerHTML = `<div class="head"><div class="mono">Live · ${esc(PLAN.area)}</div><div id="cnt">${lcounts(0, 0, 0, 0)}</div><div id="stageLine">${stageL("Starting your agent…")}</div>${feedToggle("")}</div><div class="births" id="births"></div>`;
+    $("#feed").innerHTML = `<div class="head"><div class="mono">Live · ${what ? `${esc(what)} · ` : ""}${esc(PLAN.area)}</div><div id="cnt">${lcounts(0, 0, 0, 0)}</div><div id="stageLine">${stageL("Starting your agent…")}</div>${feedToggle("")}</div><div class="births" id="births"></div>`;
     await sleep(400);
     const radar = $("#radar"), c = map.latLngToContainerPoint(b.getCenter()); radar.style.left = c.x + "px"; radar.style.top = c.y + "px"; radar.classList.add("on");
     const t0 = performance.now(); const spin = () => { radar.style.transform = `rotate(${((performance.now() - t0) / 9000 * 360) % 360}deg)`; if (liveOn && cur === 3) requestAnimationFrame(spin); else radar.classList.remove("on"); }; requestAnimationFrame(spin);
@@ -2204,7 +2226,7 @@ const SHAPE_L = { text: "plain words", json_text: "JSON written as text", data: 
     };
     try {
       const res = await fetch("/api/journey/stream", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ box, area: PLAN.area, passport: { persona: ME.persona, loves: ME.loves, style: ME.style, objective: ME.objective, contact: ME.contact,
+        body: JSON.stringify({ box, area: PLAN.area, what, passport: { persona: ME.persona, loves: ME.loves, style: ME.style, objective: ME.objective, contact: ME.contact,
           limit_coins: ME.limit, budget_coins: PLAN.budget, breakers: ME.breakers, wallet_currency: ME.cur, day: PLAN.day, time: PLAN.time, party: PLAN.party } }) });
       if (!res.ok) { const j = await res.json().catch(() => ({})); return fail(typeof j.detail === "string" ? j.detail : "Your agent couldn't start."); }
       const rd = res.body.getReader(), dec8 = new TextDecoder(); let buf = "";
@@ -2265,7 +2287,7 @@ const SHAPE_L = { text: "plain words", json_text: "JSON written as text", data: 
       overs.length && `${overs.length} ${overs.length === 1 ? "is" : "are"} over your budget of ${moneyC(P.budget)} ${FORP}; the cheapest is ${moneyC(Math.min(...overs))}`,
       noPrice > 0 && `${noPrice} publish${noPrice === 1 ? "es" : ""} no price, so a bigger budget can't help ${noPrice === 1 ? "it" : "them"}`, other > 0 && `${other} failed another check`].filter(Boolean).join("; ");
     return `<div class="askc cameback"><div class="mono" style="color:var(--amber)">Your agent came back to you</div>
-      <p class="q">It read ${gated.length} restaurants in ${esc(scan.area)} and none fit: ${why}. ${coinLine()} Change one thing and it goes again.</p>
+      <p class="q">It read ${gated.length} ${BIZ()} in ${esc(scan.area)} and none fit: ${why}. ${coinLine()} Change one thing and it goes again.</p>
       <div class="cta">${nf ? `<button class="btn primary" data-again="cuisine">Try any cuisine</button>` : ""}${canRaise ? `<button class="btn ${nf ? "ghost" : "primary"}" data-again="budget|${needC}">Raise the budget to ${walletIn(needC)}</button>` : ""}<button class="btn ${nf || canRaise ? "ghost" : "primary"}" data-again="area">Pick another area</button></div></div>`;
   }
   document.addEventListener("click", (e) => { const a = e.target.closest("[data-again]"); if (!a) return; if (auto) stop(); if (!WALKED) return lockedHint();
@@ -2280,7 +2302,7 @@ const SHAPE_L = { text: "plain words", json_text: "JSON written as text", data: 
     let left = gated.slice();
     const rows = GATES.map((g, i) => { const out = left.filter((d) => d.first === g); left = left.filter((d) => d.first !== g); return { g, i, out, remain: left.length }; });
     const top = passed.slice(0, 2), diff = top.length === 2 ? PARTS.map(([k, n]) => [n, top[0].parts[k] - top[1].parts[k]]).filter(([, x]) => x) : [];
-    $("#discPane").innerHTML = `<div class="disc">${cameBack()}<div class="eyebrow"${cameBack() ? ' style="margin-top:22px"' : ""}>${gated.length} restaurants in ${esc(scan.area)} · one square each</div>
+    $("#discPane").innerHTML = `<div class="disc">${cameBack()}<div class="eyebrow"${cameBack() ? ' style="margin-top:22px"' : ""}>${gated.length} ${BIZ()} in ${esc(scan.area)} · one square each</div>
       <div class="top30" id="top30">${gated.map((d) => `<i data-id="${d.id}" title="${esc(d.name)}"></i>`).join("")}</div>
       <div class="flow"><span class="dot"></span>${rows.map(({ g, i, out, remain }) => `<div class="gate ${out.length ? "" : "fold"}" data-n="${i + 1}" id="gate${i}">
         <div><h3>${esc(g.q)}</h3><div class="say">${g.why}</div></div>
@@ -2486,11 +2508,11 @@ const SHAPE_L = { text: "plain words", json_text: "JSON written as text", data: 
   function lostBlock(b) {
     const rows = talked.filter((t) => t !== b);
     if (!talked.length) return `<div class="lost"><div class="eyebrow" style="color:var(--red)">The real story · who lost, and why</div>
-      <h2 class="h2">All ${shops.length} restaurants <em>lost</em> before a conversation</h2>
+      <h2 class="h2">All ${shops.length} ${BIZ()} <em>lost</em> before a conversation</h2>
       <p class="quiet" style="max-width:62ch">${missing.length} of them lost only because their public data didn't state what the diner asked${(P.cuisine_must || []).length ? `, such as the cuisine` : ""}. An agent can't confirm what isn't written, so it never asked them. <b>That is the value each one is missing.</b></p>
       <div class="cta"><button class="btn primary" data-go="7">See what each business is missing</button></div></div>`;
     return `<div class="lost"><div class="eyebrow" style="color:var(--red)">The real story · who lost, and why</div>
-      <h2 class="h2">${rows.length} restaurants <em>lost</em> this booking</h2>
+      <h2 class="h2">${rows.length} ${BIZ()} <em>lost</em> this ${scan.what ? "order" : "booking"}</h2>
       <p class="sub">Each was asked the same things and each answered. Here is exactly what cost each one the table, in its own agent's words, and what would have won it.</p>
       ${rows.map((t, ri) => { const on = lostOn(t), o = otherWhy(t), why = lossReason(t);
         const re = on[0] === "cash only" ? /cash/i : on[0] === "full prepayment" ? /prepay/i : on[0] === "another currency" ? null : on[0] ? new RegExp(`${HOUR}:\\d\\d|no table|don't have|can't do ${HOUR}|fully booked`, "i") : null;
@@ -2532,7 +2554,7 @@ const SHAPE_L = { text: "plain words", json_text: "JSON written as text", data: 
         "Fix: give your agent real terms and room to move. Card and wallet payments, flexible table times, what it may offer.")}
       ${reserve.length ? stage(reserve.length, "never asked", "Fit, but ranked too low to be asked", `It passed every check, but the diner's agent talks only to the top ${talked.length}. A higher agent-ready score or more reviews would have moved it up.`, "", names(reserve), "Fix: raise your agent-ready score: answer reviews, complete the listing, keep the website current.") : ""}
       ${winner ? stage(1, "booked", "Won the booking", `${esc(short(winner.name))} stated every fact on Google, confirmed table, menu, price and payment in its first reply, and held its price without losing the deal.`, "", `<button class="chip ok" data-shop="${winner.id}">${esc(short(winner.name))}</button>`, "This is what agent-ready looks like.") : ""}
-      <p class="quiet" style="margin-top:26px;max-width:72ch">Before any of this: ${unfound.length} of ${shops.length} aren't in the top 100 local search results for restaurants here, so an agent that starts from search may not find them at all. Tap any name for its full report.</p>
+      <p class="quiet" style="margin-top:26px;max-width:72ch">Before any of this: ${unfound.length} of ${shops.length} aren't in the top 100 local search results for ${BIZ()} here, so an agent that starts from search may not find them at all. Tap any name for its full report.</p>
       ${packMount(false)}
       <details class="fold" style="margin-top:22px"><summary class="mono" style="cursor:pointer">Rather have Singleinterface do it for you?</summary>
       <div class="connect" id="connect" style="margin-top:14px"><div class="eyebrow">Fix it · connect with us</div>
