@@ -744,3 +744,4 @@
 8. Tests 201. Walks, one at a time: walk_listings 11/11 at 390 (10/11 at 1440: the review read outlasted the walk's 90 s wait; raised to 180 s), directory 69/71, booking 52/52, find 12/13, journey 226/225, ux 31/32, pack 44/44, wallet 23/23. A slip on the way (a helper used before its line) broke page load; caught by the walks, fixed before any deploy.
 9. Production walk (4de6580) found the page's own Discovery step dropping 22 of 30 dhokla shops for "no price range": the page re-checks with the dinner rule. Now an order run keeps them; they are asked their price in the talk.
 10. walk_listings now watches the run as a person would, counting the businesses on screen until the result opens: locally 30 of 30, the first at 23 s, result at 55 s.
+11. Production (c098b0f): walk_listings 12/12 at 1440 and 390; 30 of 30 businesses on screen during the scan (first at 30 s and 24 s), result at about a minute. Dinner journey 226/225.
