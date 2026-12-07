@@ -19,13 +19,21 @@ const { open } = require('./lib.js');
     await tap(`${F} [data-listings]`, 'Scan gurgaon for dhokla');
     await p.waitForFunction(() => /dhokla/i.test(document.querySelector('#feed .head')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
     ok('the live run starts on Gurgaon, for dhokla', /dhokla/i.test(await txt('#feed .head')) && /Gur/i.test(await txt('#feed .head')), await txt('#feed .head'));
-    await p.waitForSelector('#births .birth', { timeout: 180000 }).catch(() => {});
-    ok('real listings are found, each one getting its own agent', (await p.$$eval('#births .birth', (x) => x.length)) >= 2, await txt('#feed .head'));
-    await shot('listings-scan');
-    await p.waitForURL(/live=1/, { timeout: 300000 }).catch(() => {}); await p.waitForTimeout(4000);
+    let most = 0, shotTaken = false, t0 = Date.now(), seenAt = 0;   // watch the run as a person would, until it opens its result
+    while (Date.now() - t0 < 300000 && !/live=1/.test(p.url())) {
+      const n = await p.$$eval('#births .birth', (x) => x.length).catch(() => 0);
+      if (n > most) { most = n; seenAt = Math.round((Date.now() - t0) / 1000); }
+      if (n >= 3 && !shotTaken) { shotTaken = true; await shot('listings-scan'); }
+      await p.waitForTimeout(1500);
+    }
+    log(`births: at most ${most} on screen, the first by ${seenAt} s; result after ${Math.round((Date.now() - t0) / 1000)} s`);
+    ok('real listings are found, each one getting its own agent, on screen while it runs', most >= 2, `${most} seen`);
+    await p.waitForURL(/live=1/, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(4000);
     const page = await p.evaluate(() => document.body.innerText);
     log(`RESULT PAGE: ${page.replace(/\s+/g, ' ').slice(0, 900)}`);
     ok('the run finishes and opens its result', /live=1/.test(p.url()), p.url());
+    const disc = await p.evaluate(() => document.body.innerText);
+    ok('discovery keeps shops that list no price: they are asked in the talk', !/no price range/.test(disc) && /dhokla places in/i.test(disc), (disc.match(/\d+ read\. \d+ fit\./) || [''])[0]);
     await clean('listings result'); await shot('listings-result');
   } catch (e) { log(`CRASH ${e.message}`); }
   await q.done();

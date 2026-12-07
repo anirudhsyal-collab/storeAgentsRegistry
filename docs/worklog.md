@@ -742,3 +742,5 @@
 6. Result pages name the businesses for the run ("30 dhokla places in Gurgaon"), not "restaurants".
 7. Proof: a real run read 30 Gurgaon listings (Bikanervala, Haldiram's, OM Sweets, Hari Sweets…), talked to the top fits, and ordered from Baljee Restaurant at INR 206. Live runs today: $0.18 in all.
 8. Tests 201. Walks, one at a time: walk_listings 11/11 at 390 (10/11 at 1440: the review read outlasted the walk's 90 s wait; raised to 180 s), directory 69/71, booking 52/52, find 12/13, journey 226/225, ux 31/32, pack 44/44, wallet 23/23. A slip on the way (a helper used before its line) broke page load; caught by the walks, fixed before any deploy.
+9. Production walk (4de6580) found the page's own Discovery step dropping 22 of 30 dhokla shops for "no price range": the page re-checks with the dinner rule. Now an order run keeps them; they are asked their price in the talk.
+10. walk_listings now watches the run as a person would, counting the businesses on screen until the result opens: locally 30 of 30, the first at 23 s, result at 55 s.
