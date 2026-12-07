@@ -390,7 +390,7 @@ def question_for(need: str) -> tuple[str, bool]:
     return q, acted
 
 
-TITLE_KEYS = ("title", "name", "label", "navn")   # navn: Norwegian registers
+TITLE_KEYS = ("title", "name", "label", "headline", "navn")   # navn: Norwegian registers
 LINK_KEYS = ("booking_url", "url", "website", "link", "listing_url", "hjemmeside")
 
 
@@ -414,14 +414,23 @@ def items_of(data: list, cap: int = 50) -> dict:
         title = next((str(r[k]) for k in TITLE_KEYS if isinstance(r.get(k), str) and r[k].strip()), "")
         if not title:
             continue
-        price = r.get("price_from") if isinstance(r.get("price_from"), (int, float)) else None
+        price, unit = (r.get("price_from"), str(r.get("price_unit") or "")) if isinstance(r.get("price_from"), (int, float)) else (None, "")
+        pr = r.get("price") if isinstance(r.get("price"), dict) else {}   # a price one level down: {"rent_pcm": 2271, "currency": "GBP"}
+        if price is None and isinstance(r.get("price"), (int, float)):
+            price = r["price"]
+        if price is None:
+            k = next((k for k, v in pr.items() if isinstance(v, (int, float)) and not isinstance(v, bool)), "")
+            if k:
+                price, unit = pr[k], " ".join(x for x in (str(pr.get("currency") or ""), "a month" if "pcm" in k or "month" in k else "") if x)
         key = next((k for k in LINK_KEYS if isinstance(r.get(k), str) and r[k].startswith("https://")), "")
         link = r[key] if key else ""
         place = next((str(r[k]).title() if k == "poststed" else str(r[k]) for k in ("kommune", "city", "place", "area", "poststed") if isinstance(r.get(k), str) and r[k]), "")
+        loc = r.get("location") if isinstance(r.get("location"), dict) else {}
+        place = place or next((str(loc[k]) for k in ("city", "area", "postcode_district", "postcode") if isinstance(loc.get(k), str) and loc[k]), "")
         km = r.get("distance_km") if isinstance(r.get("distance_km"), (int, float)) else None
         about = next((str(r[k]) for k in ("description", "insurer", "category") if isinstance(r.get(k), str) and r[k].strip()), "")
         out.append({"title": title[:120], "about": " ".join(about.split())[:200],
-                    "place": place[:60], "km": km, "price_from": price, "price_unit": str(r.get("price_unit") or "")[:20],
+                    "place": place[:60], "km": km, "price_from": price, "price_unit": unit[:20],
                     "host": (urlparse(link).hostname or "") if link else "", "books": key == "booking_url"})   # only a booking link is called one
     return {"items": out, "count": len(rows)}
 
@@ -498,12 +507,13 @@ async def talk(http: httpx.AsyncClient, endpoint: str, version: str, text: str, 
     return got
 
 
-async def _talk(http: httpx.AsyncClient, endpoint: str, version: str, text: str) -> dict:
-    """One message each way. If the agent refuses the version its card named, try the other one once."""
+async def _talk(http: httpx.AsyncClient, endpoint: str, version: str, text, as_data: bool = False) -> dict:
+    """One message each way: plain words, or (as_data) the data part an agent asked for. If the agent refuses the version its
+    card named, try the other one once."""
     tried = []
     for v in ([version, "0.3" if version == "1.0" else "1.0"]):
         v1 = v == "1.0"
-        sent = ra._rpc_v1(1, text) if v1 else ra._rpc(1, text)
+        sent = ra._rpc_v1(1, text, as_data) if v1 else ra._rpc(1, text, as_data)
         t0 = time.time()
         try:
             raw = await ra._fetch(http, "POST", endpoint, extra_headers={"A2A-Version": "1.0"} if v1 else None,
@@ -522,6 +532,58 @@ async def _talk(http: httpx.AsyncClient, endpoint: str, version: str, text: str)
             got["error"] = "it answered with nothing to read"
     got["tried"] = tried
     return got
+
+
+# ---------- when an agent says how it must be asked: read what it said, and its own docs, and ask again in its format ----------
+WRITES = re.compile(r"create|enquir|book|reserve|order|buy|purchase|pay|send|post|apply|cancel|subscribe|register|update|delete|submit", re.I)
+
+
+def failed(got: dict) -> bool:
+    """The conversation broke down: an error, a failed or rejected task, or nothing to read. Whatever the agent's wording,
+    our agent then assesses why (a format or protocol mismatch, or a real "no") before it gives up."""
+    return not got.get("data") and (bool(got.get("error")) or got.get("state") in ("failed", "rejected", "input-required", "")
+                                    or not (got.get("text") or "").strip())
+
+
+def read_skills(card: dict) -> list:
+    """The skills our agent may call on its own: those that read. Any that would make the business act need the person's yes."""
+    out = []
+    for s in (card.get("skills") or [])[:12]:
+        if isinstance(s, dict) and isinstance(s.get("id"), str) and not WRITES.search(f'{s["id"]} {s.get("name") or ""}'):
+            out.append({"id": s["id"][:60], "name": str(s.get("name") or "")[:80], "about": str(s.get("description") or "")[:600],
+                        "examples": [str(x)[:200] for x in (s.get("examples") or [])[:4]]})
+    return out
+
+
+async def read_docs(http: httpx.AsyncClient, card_url: str) -> tuple[dict, str, str]:
+    """Its card again, and the instructions it publishes for agents (documentationUrl), only from its own site."""
+    card = await ra._get_json(http, card_url) or {}
+    doc = card.get("documentationUrl") if isinstance(card.get("documentationUrl"), str) else ""
+    if not doc.startswith("https://") or site_of(urlparse(doc).hostname or "") != site_of(urlparse(card_url).hostname or ""):
+        return card, "", ""
+    try:
+        raw = await ra._fetch(http, "GET", doc, max_bytes=80_000, total=15.0, timeout=10.0)
+        text = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else str(raw or "")
+    except (httpx.HTTPError, OSError, asyncio.TimeoutError, ValueError, UnsafeUrlError):
+        return card, doc, ""
+    return card, doc, text[:24_000]
+
+
+SHAPES = ("text", "json_text", "data")   # plain words, JSON written as text, or a structured data part
+
+
+def retry_ok(shape: str, payload, skill: str, skills: list, card: dict) -> bool:
+    """Held in code, whatever the model wrote: one of three message shapes, small, and safe to run. Safe means it can only read:
+    any skill it names is a read skill from the card, and no skill of the card that acts (book, create, enquire, pay…) is named."""
+    if shape not in SHAPES or (shape == "text" and not isinstance(payload, str)) or (shape != "text" and not isinstance(payload, (dict, list))):
+        return False
+    body = payload if isinstance(payload, str) else json.dumps(payload)
+    if len(body) > 2000:
+        return False
+    acts = [s["id"] for s in card.get("skills") or [] if isinstance(s, dict) and isinstance(s.get("id"), str) and WRITES.search(f'{s["id"]} {s.get("name") or ""}')]
+    if any(a in body for a in acts):
+        return False
+    return not skill or (skill in {s["id"] for s in skills} and not WRITES.search(skill))
 
 
 def links_on_site(text: str, site: str) -> list:

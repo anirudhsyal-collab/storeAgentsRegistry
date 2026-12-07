@@ -495,6 +495,7 @@
   .dstep details.why summary{cursor:pointer;list-style:none} .dstep details.why summary::-webkit-details-marker{display:none} .dstep details.why .more{color:var(--accent)} .dstep details.why[open] .more{display:none}
   .dstep details.why:not([open]) .wl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   @media (max-width:900px){.dstep details.why:not([open]) .wl{-webkit-line-clamp:1}}
+  .htalk code.sent{font-family:var(--mono);font-size:12px;color:var(--ink-2);word-break:break-word}
   .dstep .lo{margin-top:6px} .dstep .pts{font:300 20px var(--sans);color:var(--ink);min-width:26px;text-align:right}
   .anat{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px;margin-top:4px} .anat .ap{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
   .anat .ap .quiet{font-size:11.5px} .anat .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -1542,6 +1543,7 @@
   }
   const dirRow = (a, i, cls, attr) => `<button class="drow ${cls || ""}" ${attr || "data-dir-agent"}="${esc(a.slug)}" style="--i:${i}"><div><div class="nm">${esc(a.name)}</div><div class="sub">${esc(a.kind)} · ${esc(a.area)}</div></div>
       <div class="rt">${(a.matched || []).map((w) => `<span class="chip ok">${esc(w)}</span>`).join("")}<span class="chip ${STATE_PILL[a.state]?.[0] || "info"}">${STATE_PILL[a.state]?.[1] || "not checked"}</span></div></button>`;
+const SHAPE_L = { text: "plain words", json_text: "JSON written as text", data: "a structured data part" };
   function dirSteps(L, R, d, listed) {   // how your agent found the one it asks: six steps, each with what it did, the evidence, and why
     const whyOf = (w) => { const [a, ...rest] = String(w).split(/(?<=\.)\s+(?=[A-Z“])/);   // one short line; the rest one tap away
       return rest.length || a.length > 90 ? `<details class="why"><summary><span class="wl"><span class="mono">Why</span> ${a}</span><span class="more">Show more</span></summary>${rest.join(" ")}</details>` : `<div class="why"><span class="mono">Why</span> ${a}</div>`; };
@@ -1575,9 +1577,12 @@
     if (d.handoff) { out.push(st("now", 6, d.ok ? `Hands your ${esc(d.label)} to ${esc(pick.name)}: it talks next` : `Stops: ${esc(pick.name)} didn't pass today's checks`,
       d.ok ? `<div class="chips">${(pick.skills || []).slice(0, 5).map((s) => `<span class="chip info">${esc(s.name)}</span>`).join("")}${pick.skill_count > 5 ? `<span class="chip plain">+${pick.skill_count - 5} more</span>` : ""}</div>` : "",
       d.ok ? `Nothing is asked here. From now on your agent talks to ${esc(pick.name)} through these skills, live, and you see every message.` : `Your agent only talks to an agent that passes today's checks.`)); return out; }
-    out.push(st(ok ? "done" : "now", 6, ok ? `Asks it one question · answered in ${(r.ms / 1000).toFixed(1)} s` : `Asks it one question · it didn't take a plain question`,
-      `“${esc(d.question)}”${d.acted ? ` <span class="chip warn">asked, not acted</span>` : ""}`,
-      `One plain question, so you see how the business answers an agent. From the directory your agent books, orders and sends nothing.`));
+    const fx = r.format, redo = fx?.shape;
+    out.push(st(ok ? "done" : "now", 6, ok ? (redo ? `Asks it · the plain question failed, so it asked again in ${esc(pick.name)}'s own format · answered in ${(r.ms / 1000).toFixed(1)} s` : `Asks it one question · answered in ${(r.ms / 1000).toFixed(1)} s`)
+        : fx ? `Asks it · it failed, and your agent worked out why` : `Asks it one question · it didn't answer`,
+      `“${esc(d.question)}”${d.acted ? ` <span class="chip warn">asked, not acted</span>` : ""}${fx ? `<p class="quiet" style="margin:6px 0 0">${redo ? `Then, in ${SHAPE_L[redo] || esc(redo)}${fx.skill ? ` naming its read skill <span class="mono">${esc(fx.skill)}</span>` : ""}.` : esc(fx.why || "")}</p>` : ""}`,
+      redo ? `A failed conversation is a signal: your agent read its reply${fx.doc ? `, its card and the instructions it publishes for agents` : ` and its card`}, saw the format didn't match, and asked again the way it takes. It only ever reads: a skill that would book, order or enquire for you is never called.`
+        : `One plain question, so you see how the business answers an agent. From the directory your agent books, orders and sends nothing.`));
     return out;
   }
   function dirResult(d) {
@@ -1593,7 +1598,7 @@
   const bareHost = (h) => String(h || "").replace(/^www\./, "");   // a page on the agent's own site needs no chip: every row would say it
     const f = r.found || {}, rows = f.items || [], thin = (r.text || "").length < 200 && rows.length;   // its answer is in data, not words: show what it found
     const row = (i) => `<div class="drow"><div><div class="nm">${esc(i.title)}</div><div class="sub">${[i.place, i.km != null ? `${Math.round(i.km)} km away` : "", i.about].filter(Boolean).map(esc).join(" · ")}</div></div>
-      <div class="rt">${i.price_from != null ? `<span class="chip plain">from ${Math.round(i.price_from).toLocaleString("en-US")}${i.price_unit ? " " + esc(i.price_unit) : ""}</span>` : ""}${i.host && (i.books || bareHost(i.host) !== bareHost(p.site)) ? `<span class="chip ${i.books ? "info" : "plain"}">${i.books ? "book at" : "on"} ${esc(bareHost(i.host))}</span>` : ""}</div></div>`;
+      <div class="rt">${i.price_from != null ? `<span class="chip plain">${/month/.test(i.price_unit || "") ? "" : "from "}${Math.round(i.price_from).toLocaleString("en-US")}${i.price_unit ? " " + esc(i.price_unit) : ""}</span>` : ""}${i.host && (i.books || bareHost(i.host) !== bareHost(p.site)) ? `<span class="chip ${i.books ? "info" : "plain"}">${i.books ? "book at" : "on"} ${esc(bareHost(i.host))}</span>` : ""}</div></div>`;
     const found = thin ? `<div class="found dlist">${rows.slice(0, 6).map(row).join("")}${rows.length > 6 ? `<details><summary>See all ${rows.length}</summary>${rows.slice(6).map(row).join("")}</details>` : ""}
       ${f.count > rows.length ? `<p class="quiet" style="margin:6px 0 0">It sent ${f.count}; the first ${rows.length} are here, every one in its full reply below.</p>` : ""}</div>` : "";
     const said = (r.text ? mdLite(r.text, p.site) : rows.length ? "" : (r.data || []).length ? `<span class="tb">${esc(JSON.stringify(r.data[0]).slice(0, 600))}</span>` : esc(r.error || "No words came back.")) + found;
@@ -1605,10 +1610,16 @@
     return `<div class="ticket" style="margin-top:18px"><div class="band"><span class="mono" style="color:var(--green)">Picked · ${esc(p.kind)}</span><span class="chip ${ok ? "ok" : "warn"}">${ok ? "answered" : "didn't answer"}</span></div>
         <div class="body"><div><div style="font-size:19px">${esc(p.name)}</div><div class="persona">${esc(p.area)} · ${esc(p.site)}</div>
           <div class="chips" style="margin-top:8px"><span class="chip info">${esc(p.can_buy)}</span><span class="chip plain">talks A2A ${esc(r.version || p.version || "")}</span><span class="chip ok">no login</span></div>
-          ${ok ? "" : `<p class="quiet" style="margin:10px 0 0">${esc(p.name)} takes only its own format, not a plain question: what it said is below. A shopper's agent that asks in plain words is lost to it.</p>`}</div></div></div>
+          ${ok ? (r.format?.shape ? `<p class="quiet" style="margin:10px 0 0">Its plain question failed; your agent read why and asked again in ${esc(p.name)}'s own format. Both tries are below.</p>` : "")
+            : `<p class="quiet" style="margin:10px 0 0">${esc(p.name)} didn't answer. ${r.format?.why ? `Your agent read why: ${esc(r.format.why)}` : "What it said is below."}</p>`}</div></div></div>
       <div class="htalk"><div class="eyebrow">Live · asked at ${esc(atTime(d.at))}</div><h2 class="h2">Every word between your agent and <em>${esc(p.name)}</em></h2>
         ${tTurn(1, `${tSay(p.name, "you", `<span class="q">Reads its public card at</span> ${esc(p.card.replace("https://", ""))}`)}${tSay(p.name, "them", `<b style="font-weight:400">${esc(p.name)}</b>. Skills: ${(p.skills || []).map((s) => esc(s.name)).join(", ")}. No login.`)}`)}
-        ${tTurn(2, `${tSay(p.name, "you", `<span class="q">Asks:</span> ${esc(d.question)}${d.acted ? `<div class="chips"><span class="chip warn">asked, not acted: your agent books and sends nothing here</span></div>` : ""}`)}${rawBox("Show the message your agent sent", r.raw_sent)}
+        ${r.format?.shape ? tTurn(2, `${tSay(p.name, "you", `<span class="q">Asks:</span> ${esc(d.question)}`)}${rawBox("Show the message your agent sent", r.format.first.raw_sent)}
+            ${tSay(p.name, "them", `<div class="dreply">${esc(r.format.first.text || "No words came back.")}</div>`)}${rawBox("Show its reply", r.format.first.raw_got)}`)
+          + tTurn(3, `${tSay(p.name, "you", `<span class="q">Works out why it failed:</span> ${esc(r.format.how)}${r.format.doc ? `<div class="chips"><span class="chip plain">read ${esc(r.format.doc.replace("https://", ""))}</span></div>` : ""}`)}
+            ${tSay(p.name, "you", `<span class="q">Asks again, in ${SHAPE_L[r.format.shape] || esc(r.format.shape)}:</span> <code class="sent">${esc(JSON.stringify(r.format.sent).slice(0, 300))}</code><div class="chips"><span class="chip ok">reads only</span></div>`)}${rawBox("Show the message your agent sent", r.raw_sent)}
+            ${tSay(p.name, "them", `<div class="dreply">${said}</div>`)}${rawBox("Show its reply", r.raw_got)}`)
+        : tTurn(2, `${tSay(p.name, "you", `<span class="q">Asks:</span> ${esc(d.question)}${d.acted ? `<div class="chips"><span class="chip warn">asked, not acted: your agent books and sends nothing here</span></div>` : ""}`)}${rawBox("Show the message your agent sent", r.raw_sent)}
           ${tSay(p.name, "them", `<div class="dreply">${said}</div>${r.more ? `<p class="quiet" style="margin:6px 0 0">${r.more.toLocaleString("en-US")} more characters in its full reply, below.</p>` : ""}`)}${rawBox("Show its reply", r.raw_got)}`)}
         ${(d.links || []).length ? `<div class="cta" style="margin-top:4px">${d.links.map((u) => `<a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open ${esc(u.replace(/^https:\/\/(www\.)?/, "").slice(0, 38))} ↗</a>`).join("")}</div>` : ""}</div>
       ${next || more.length || others.length ? `<div class="nextup"><div class="eyebrow">Next</div>${next ? `<div class="cta">${next}</div>` : ""}

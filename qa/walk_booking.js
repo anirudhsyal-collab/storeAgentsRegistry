@@ -7,6 +7,7 @@ const NEEDS = [
   { q: 'A volcano tour in Kamchatka', pick: 'vedar-kamchatka', name: /Vedar|Kamchatka/i, says: /tour|volcano|seat|Kamchatka/i, english: true, expect: 'Vedar answers with live tours, in English: we ask every agent to answer in the person\'s language' },
   { q: 'Family activities in Oslo', pick: 'opplevagent', name: /Opplev/i, says: /Oslo/, rows: 6, expect: 'Opplevagent answers in data: its experiences show as named rows with place and price, never a bare count' },
   { q: 'Health insurance for a family of 4 in Delhi', pick: 'indiainsurances', name: /IndiaInsurances/i, says: /Health/i, rows: 6, expect: 'IndiaInsurances answers with family health policies by name and insurer, never a bare count' },
+  { q: 'find me a flat in london?', pick: 'movehome', name: /MoveHome/i, says: /flat/i, redo: true, expect: 'MoveHome refuses plain words; your agent reads why and its docs, asks again in its format (a read skill only), and London flats come back as rows with rent' },
   { q: 'A dentist in Oslo', pick: 'finn-tannlege', name: /tannlege/i, says: /Oslo/i, rows: 6, expect: 'Finn-tannlege answers with Oslo clinics by name and place, never a bare count' },
 ];
 (async () => { for (const W of (process.env.WIDTHS || '1440,390').split(',').map(Number)) {
@@ -24,12 +25,15 @@ const NEEDS = [
       log(`EXPECT "${n.q}": ${n.expect}`);
       await p.fill('#dirQ', n.q); await tap('#goDir', `send: ${n.q}`); await result();
       const picked = await p.$eval('#flightPane .dmatches .drow.pick', (x) => x.dataset.dirAgent).catch(() => '');
-      const band = await txt('#flightPane .ticket .band'), reply = await txt('#flightPane .dreply');
+      const band = await txt('#flightPane .ticket .band'), reply = await p.$$eval('#flightPane .dreply', (x) => x.length ? x[x.length - 1].innerText : '');   // the last answer: after a retry, the one that counts
       ok(`"${n.q}" picks ${n.pick}`, picked === n.pick && n.name.test(await txt('#flightPane .ticket')), `${picked} | ${(await txt('#flightPane .dflow')).slice(0, 200)}`);
       ok(`${n.pick} answered, in its own words`, /answered/.test(band) && n.says.test(reply) && reply.length > 40, `${band} | ${reply.slice(0, 200)}`);
       const cyr = (x) => { const l = x.slice(0, 400).match(/\p{L}/gu) || []; return l.filter((c) => /\p{Script=Cyrillic}/u.test(c)).length / Math.max(1, l.length); };
       const lead = reply.split(/[:•\n]/)[0];   // its own opening words; tour names it quotes may stay Russian
       if (n.english) ok(`${n.pick} answers in English, as asked (its own names may stay Russian)`, lead.length > 8 && cyr(lead) < 0.1, `${Math.round(cyr(reply) * 100)}% Cyrillic overall | lead: ${lead.slice(0, 120)}`);
+      if (n.redo) { const conv = await txt('#flightPane .htalk');
+        ok(`${n.pick}: both tries are shown: the failed plain question, why, and the retry in its own format that only reads`, /Works out why it failed/.test(conv) && /Asks again, in a structured data part/.test(conv) && /reads only/.test(conv) && /search_properties/.test(conv) && !/create_enquiry/.test(conv.replace(/Available skills[^.]*\./g, '')), conv.slice(0, 400));
+        ok(`${n.pick}: its listings show as rows with their monthly rent`, (await p.$$eval('#flightPane .dreply .found > .drow', (x) => x.length)) >= 3 && /GBP a month/.test(await txt('#flightPane .dreply .found')), (await txt('#flightPane .dreply .found')).slice(0, 200)); }
       if (n.rows) ok(`${n.pick}'s rows say "book at" only where the agent sent a booking link`, n.pick === 'opplevagent' ? /book at koknorge\.no/.test(await txt('#flightPane .dreply .found')) : !/book at/.test(await txt('#flightPane .dreply .found')), await txt('#flightPane .dreply .found'));
       if (n.rows) ok(`${n.pick}'s finds show as ${n.rows} named rows, the rest behind See all`, (await p.$$eval('#flightPane .dreply .found > .drow', (x) => x.length)) === n.rows && /See all \d+/i.test(await txt('#flightPane .dreply .found')), await txt('#flightPane .dreply'));
       log(`ANSWER ${n.pick} (${reply.length} chars): ${reply.replace(/\s+/g, ' ').slice(0, 400)}`);

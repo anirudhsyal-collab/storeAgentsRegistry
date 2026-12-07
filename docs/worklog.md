@@ -719,3 +719,14 @@
 ## 2026-12-06 — Architecture doc brought up to date
 
 1. docs/architecture.md: 29 agents, FlightLogic in the directory, `/api/directory/find`, `walk_find.js`, and a new section "Discovery before every category" with the search rules.
+
+## 2026-12-07 — A failed conversation is reassessed and re-started in the right format
+
+1. MoveHome answered "find me a flat in london?" with "No skill invocation found. Include a DataPart…": our agent only ever sent plain words, and ignored that signal.
+2. Now any failed conversation (an error, a failed or rejected task, nothing to read), whatever its wording, is reassessed.
+3. Our agent reads the agent's reply, its card and the instructions it publishes (documentationUrl, same site only), and decides: a format or protocol mismatch, or a real "no".
+4. On a mismatch it asks again in the agent's own format: plain words, JSON as text, or a structured data part, with that agent's field names and codes.
+5. Safe to run is held in code (`directory.retry_ok`): the retry can only read; a skill that books, creates, enquires, pays or sends is never offered or named. Small model call, capped at $0.03; 30 per login per day.
+6. The page shows both tries: the failed question and its reply, "Works out why it failed", the message sent again with "reads only", and its answer.
+7. Rows now read a price and place one level down: MoveHome's flats show "2,561 GBP a month" and the postcode.
+8. Planted tests for the guard and the nested prices (199 tests). walk_booking now walks MoveHome: 52/52 at both widths; directory 69/71, find 12/13, journey 226/225, ux 31/32, 0 failed.

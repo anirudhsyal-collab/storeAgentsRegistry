@@ -247,3 +247,30 @@ def test_search_matches_word_roots_and_accents_and_never_shortlists_on_a_place_o
     off = {m["slug"] for m in d.search("Book a flight to London", rows)["place_only"]}
     assert "surfingdog" in off and "surfingdog" not in {m["slug"] for m in d.search("Book a flight to London", rows)["ranked"]}
     assert d.stem("flights") == d.stem("flight") and d.stem("surfing") == d.stem("surf") and d.fold("Cádiz Tromsø") == "cadiz tromso"
+
+
+def test_a_failed_conversation_is_reassessed_and_any_retry_can_only_read():
+    """Planted: the retry guard holds whatever the model writes. Safe to run = reads only."""
+    card = {"skills": [{"id": "search_properties", "name": "Search properties"}, {"id": "get_property", "name": "Get property"},
+                       {"id": "create_enquiry", "name": "Create enquiry"}]}
+    skills = d.read_skills(card)
+    assert [s["id"] for s in skills] == ["search_properties", "get_property"]          # the acting skill is never offered
+    ok = lambda shape, payload, skill="": d.retry_ok(shape, payload, skill, skills, card)
+    assert ok("data", {"skill": "search_properties", "params": {"un_locode": "GBLON"}}, "search_properties")
+    assert not ok("data", {"skill": "create_enquiry", "params": {"name": "x"}}, "create_enquiry")   # acts: refused
+    assert not ok("data", {"skill": "search_properties", "then": "create_enquiry"}, "search_properties")   # smuggled in: refused
+    assert not ok("text", {"not": "a string"}) and not ok("data", "words") and not ok("xml", {"a": 1})
+    assert not ok("data", {"q": "x" * 3000})                                          # small only
+    assert ok("text", "Find flats in London") and ok("json_text", {"query": "flats", "city": "London"})
+    # what counts as a breakdown: an error, a failed task, or nothing to read; a real answer is never retried
+    assert d.failed({"state": "failed", "text": "No skill invocation found", "data": []})
+    assert d.failed({"state": "", "text": "", "data": [], "error": "no answer (ReadTimeout)"})
+    assert not d.failed({"state": "completed", "text": "Found 48 listings", "data": [{"listings": []}]})
+    assert not d.failed({"state": "completed", "text": "We are closed on Sundays.", "data": []})
+
+
+def test_rows_read_a_price_and_place_one_level_down():
+    got = d.items_of([{"listings": [{"headline": "2-bed flat, Mill Hill NW7", "url": "https://movehome.org/property/p1",
+                                     "price": {"rent_pcm": 2271, "asking_price": None, "currency": "GBP"}, "location": {"postcode_district": "NW7"}}]}])
+    i = got["items"][0]
+    assert (i["title"], i["price_from"], i["price_unit"], i["place"]) == ("2-bed flat, Mill Hill NW7", 2271, "GBP a month", "NW7")
