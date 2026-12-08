@@ -163,6 +163,12 @@ The person decides what to buy, the agent reaches our directory, discovers and p
 
 **The search** (`directory.search`, `score`): words match by root (flight and flights), accents fold (Tromsø and Tromso), agents rank by what-you-want words first, and a match on a place name or a word like "book" alone is counted, never shortlisted. Place names come from the capitalised names in each agent's area plus a short list of cities. Approvals apply at once over the day's kept card reads.
 
+## When a conversation fails, and when no agent fits (7 Dec)
+
+**A failed conversation is reassessed.** Any breakdown (an error, a failed or rejected task, nothing to read) sends our agent back to the agent's reply, its card and the instructions it publishes (documentationUrl, same site only). A small model call decides whether it was a format or protocol mismatch; if so, it asks once more in that agent's own format: plain words, JSON as text, or a structured data part. Safe to run is code (`directory.retry_ok`): the retry only reads; a skill that books, creates, enquires, pays or sends is never offered or named. Capped at $0.03 a retry, 30 per login per day. MoveHome is the proof: plain words fail, the data-part retry returns London flats with rent.
+
+**A need no agent fits goes to the listings.** `directory.resolve` reads what and where from the need ("dhokla in Gurgaon"). When the directory has no agent, the came-back box offers one button, "Scan Gurgaon for dhokla". The page finds the place, sets a box of about 5 km, and starts the live run with `what`: the scan searches Google listings for it, each business gets an agent from its reviews and website, and the deal is an order ("dhokla for two, ready by 8 pm Friday") instead of a table. A shop that lists no price is asked in the talk. Dinner runs are unchanged. Walked by `walk_listings.js` (one capped run, about $0.06).
+
 ## A business's own agent
 
 After the walk, the business check and any directory answer, the page offers one next step: build your business's own agent. It runs in four steps, and `agentpack.py` holds all of its logic.
