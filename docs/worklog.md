@@ -745,3 +745,14 @@
 9. Production walk (4de6580) found the page's own Discovery step dropping 22 of 30 dhokla shops for "no price range": the page re-checks with the dinner rule. Now an order run keeps them; they are asked their price in the talk.
 10. walk_listings now watches the run as a person would, counting the businesses on screen until the result opens: locally 30 of 30, the first at 23 s, result at 55 s.
 11. Production (c098b0f): walk_listings 12/12 at 1440 and 390; 30 of 30 businesses on screen during the scan (first at 30 s and 24 s), result at about a minute. Dinner journey 226/225.
+
+## 2026-12-09 — V2: the demo sits a business down and builds its Store Agent
+
+1. His CEO's direction, with the V2 website zip and the A2A playbook: the hero is the business, not the person's agent. Design read in `docs/v2-demo-design.md`; branch `v2`; production untouched.
+2. `storeagent.py`: the fifteen steps (Connect, Build, Publish) and the ladder rung read from a public read, never guessed ("not visible from outside" stays dashed); the connector board per industry; what the agent can and cannot do.
+3. One Store Agent brain with four tools over sample stock (labelled on every screen): search_catalog, check_local_stock, negotiate_bundle_quote, reserve_in_store_pickup. One price rule for quotes and holds; a 15% limit, 6-hour holds, a first name only.
+4. Three doors over the brain: a remote MCP server per store (`/mcp/{slug}/{token}`, read-only hints, no auth friction), the A2A card and endpoint (`/store/{slug}/…`), and a plain storefront with an express hold. WhatsApp is "being built".
+5. The page `static/v2/index.html` at `/` (the old one at `/v1`): nine steps, one button each. The person's agent is one settings line with Change. The errand is a real conversation: the person's agent (buyer model) to the Store Agent (worker model with the tools) over our own A2A endpoint, streamed, ending in a ticket with a pickup code. The counter screen `/counter/{slug}` polls the holds.
+6. Guards as tests (`tests/test_storeagent.py`, 10): no imperative aimed at the assistant in any tool text or reply; no field asks for more than a first name; reads carry readOnlyHint; regulated goods dropped from sample stock; the MCP door needs its token; holds from MCP, A2A and the web all land on the counter. 211 tests pass.
+7. Found and fixed on the walk: a name-only listing read took the first listing with no website as "yours" (Haldiram in Rudrapur); now every name read picks from all rows, the person's own town first, then by reviews. OSM's only "Gurugram" is a village in Uttarakhand; the city is Gurgaon, so "gurugram" now reads as gurgaon, and the page takes a city-like hit, never a village.
+8. `qa/walk_store.js`: 60/60 at 1440 and 390, no page errors. Spend for the whole day's walks: $0.15. A hold: #101, 2 × 500 g Kaju Katli, INR 1,170, code W386, at Haldiram's Gurugram Sector 29.

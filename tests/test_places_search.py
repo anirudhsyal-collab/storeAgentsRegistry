@@ -53,3 +53,8 @@ def test_answers_carry_only_what_the_page_draws_and_the_cache_key_is_stable():
     assert set(s) == {"place_id", "name", "display_name", "lat", "lon", "addresstype", "boundingbox", "address"} and s["address"] == {"suburb": "S", "country_code": "in"}
     assert ps.cache_key("Gurgoan  Sector 54", 28.44, 77.04, "") == ps.cache_key("gurgaon sector 54", 28.41, 77.02, "")
     assert ps.cache_key("a b c", None, None, "za") != ps.cache_key("a b c", None, None, "")
+
+
+def test_the_city_people_call_gurugram_is_osm_gurgaon():
+    import places_search
+    assert places_search.fix_words("Gurugram") == "gurgaon"   # OSM's only "Gurugram" is a village in Uttarakhand; the city is Gurgaon

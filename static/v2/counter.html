@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counter · incoming holds</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/si-design.css">
+<style>
+  *{box-sizing:border-box} html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;display:grid;grid-template-rows:auto 1fr}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(16px,3vw,40px);border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-weight:300;font-size:22px} header h1 small{display:block;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:4px}
+  .clock{font:200 34px var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  main{padding:26px clamp(16px,3vw,40px);overflow:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .t{border:1px solid var(--line-2);border-radius:18px;padding:20px;background:rgba(255,255,255,.02);display:grid;gap:10px;animation:rise .55s var(--ease) both}
+  .t.new{border-color:rgba(82,201,143,.6);animation:rise .55s var(--ease) both,landed 2.4s var(--ease) .2s both}
+  @keyframes landed{0%{box-shadow:0 0 0 0 rgba(82,201,143,.6)}60%{box-shadow:0 0 0 16px rgba(82,201,143,0)}100%{box-shadow:0 0 44px -10px rgba(82,201,143,.4)}}
+  .t .no{font:200 44px var(--sans);letter-spacing:-.04em;color:var(--green);line-height:1} .t .no small{display:block;font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:6px}
+  .t .w{font-size:16px;line-height:1.5} .t .w b{font-weight:500} .t .meta{font-size:12.5px;color:var(--ink-3)}
+  .t .code{font:500 30px var(--mono);letter-spacing:.12em} .t .code small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:4px}
+  .empty{color:var(--ink-3);font-size:15px;text-align:center;padding:80px 20px;line-height:1.6} .empty b{display:block;font-weight:200;font-size:40px;color:var(--ink);margin-bottom:10px}
+  .pill.live{margin-left:8px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1 id="title">Counter<small id="sub">Incoming reservations</small></h1><div style="display:flex;align-items:center;gap:14px"><span class="pill ok live">Live</span><div class="clock" id="clock"></div></div></header>
+<main><div id="grid" class="grid"></div></main>
+<script>
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const inr = (n) => "INR " + Math.round(+n || 0).toLocaleString("en-IN");
+  const slug = location.pathname.split("/").pop();
+  let seen = new Set(), first = true;
+  const tick = () => { document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }); };
+  tick(); setInterval(tick, 10000);
+  async function poll() {
+    try {
+      const r = await fetch(`/api/v2/live/${slug}`); if (!r.ok) throw 0; const L = await r.json();
+      document.getElementById("title").firstChild.textContent = `${L.brand} · ${L.branch.name}`;
+      document.getElementById("sub").textContent = `Incoming pickup holds · ${L.label}`;
+      const g = document.getElementById("grid");
+      if (!L.holds.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>No holds yet</b>When a customer's assistant holds an item, the ticket lands here with its pickup code.</div>`; seen = new Set(); return; }
+      g.innerHTML = [...L.holds].reverse().map((h) => `<div class="t ${!first && !seen.has(h.ticket) ? "new" : ""}"><div class="no">#${h.ticket}<small>In-store pickup hold</small></div><div class="w"><b>${h.qty} × ${esc(h.unit)} of ${esc(h.item)}</b><br>for ${esc(h.name)} · until ${esc(h.until)} today</div><div class="meta">${inr(h.price_inr)} · placed ${esc(h.at)} · ${esc(h.branch)}</div><div class="code">${esc(h.code)}<small>pickup code</small></div></div>`).join("");
+      L.holds.forEach((h) => seen.add(h.ticket)); first = false;
+    } catch { document.getElementById("grid").innerHTML = `<div class="empty" style="grid-column:1/-1"><b>Not reachable</b>Sign in on this device, then open the counter again.</div>`; }
+  }
+  poll(); setInterval(poll, 2000);
+})();
+</script>
+</body>
+</html>

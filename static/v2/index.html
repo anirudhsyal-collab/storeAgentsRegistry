@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your customers have agents. Now your stores do.</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500&family=Cormorant+Garamond:ital,wght@1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/si-design.css">
+<style>
+  *{box-sizing:border-box} html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  button{font:inherit} a{color:var(--accent)}
+  .app{display:grid;grid-template-rows:60px 1fr;grid-template-columns:minmax(0,1fr);height:100vh}
+  header.top{display:flex;align-items:center;gap:20px;padding:0 22px;border-bottom:1px solid var(--line);background:rgba(7,9,15,.86);backdrop-filter:blur(10px);position:relative;z-index:20}
+  header.top::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:var(--prog,0%);background:linear-gradient(90deg,var(--accent),#b9c8ff);box-shadow:0 0 12px var(--accent-glow);transition:width .9s var(--ease)}
+  .brand{all:unset;cursor:pointer;font:500 12px var(--mono);letter-spacing:.2em;color:var(--accent);white-space:nowrap}
+  .steps{display:flex;gap:2px;align-items:center;flex:1;min-width:0;justify-content:center;overflow-x:auto;scrollbar-width:none}
+  .st{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:99px;color:var(--ink-3);font-size:12.5px;white-space:nowrap}
+  .st:hover{color:var(--ink-2)} .st.off{opacity:.36;cursor:not-allowed}
+  .st i{font:500 10px var(--mono);width:21px;height:21px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-style:normal}
+  .st.done{color:var(--ink-2)} .st.done i{border-color:var(--green);color:var(--green)}
+  .st[aria-current="true"]{background:var(--blue-tint);color:var(--ink)} .st[aria-current="true"] i{background:var(--accent);color:#07090f;border-color:var(--accent)}
+  .who{font-size:12.5px;color:var(--ink-3);white-space:nowrap;display:flex;gap:10px;align-items:center}
+  .signout{background:none;border:1px solid var(--line-2);border-radius:99px;color:var(--ink-2);font:inherit;font-size:12px;padding:4px 11px;cursor:pointer}
+  .signout:hover{border-color:var(--accent);color:var(--ink)}
+  .stage{display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);min-height:0}
+  .side{border-right:1px solid var(--line);padding:26px 26px 60px;overflow-y:auto;position:relative}
+  .side::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 45% at 0% 0%,var(--wash-1),transparent 70%);pointer-events:none}
+  .side>*{position:relative}
+  .scene{position:relative;min-height:0;overflow:hidden}
+  .scene::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 50% at 85% 0%,var(--wash-1),transparent 70%),radial-gradient(50% 45% at 10% 100%,var(--wash-2),transparent 70%)}
+  .pane{position:absolute;inset:0;overflow-y:auto;padding:30px 34px 80px;opacity:0;pointer-events:none;transition:opacity .32s var(--ease)}
+  .pane.on{opacity:1;pointer-events:auto;animation:enter .6s var(--ease) both} .pane:not(.on) *{pointer-events:none!important}
+  @keyframes enter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @property --wash-1{syntax:"<color>";inherits:true;initial-value:rgba(111,147,255,.16)}
+  @property --wash-2{syntax:"<color>";inherits:true;initial-value:rgba(150,110,255,.10)}
+  .stage{transition:--wash-1 1.4s var(--ease),--wash-2 1.4s var(--ease)}
+  .stage[data-scene="3"],.stage[data-scene="4"]{--wash-1:rgba(242,114,106,.16);--wash-2:rgba(240,166,60,.08)}
+  .stage[data-scene="5"],.stage[data-scene="6"]{--wash-1:rgba(150,120,255,.20);--wash-2:rgba(90,170,255,.10)}
+  .stage[data-scene="7"]{--wash-1:rgba(82,201,143,.18);--wash-2:rgba(142,166,255,.08)}
+  .stage[data-scene="8"],.stage[data-scene="9"]{--wash-1:rgba(90,170,255,.18);--wash-2:rgba(82,201,143,.08)}
+  .story>*{animation:rise .65s var(--ease) both} .story>:nth-child(2){animation-delay:.07s} .story>:nth-child(3){animation-delay:.14s} .story>:nth-child(4){animation-delay:.21s} .story>:nth-child(5){animation-delay:.28s}
+  .h-hero{font-size:clamp(28px,2.4vw,38px)} .lede{font-size:15px;margin-top:14px;line-height:1.55;color:var(--ink-2)} .lede b{color:var(--ink);font-weight:500}
+  .cta{margin-top:24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:99px;font-size:14.5px;font-weight:500;white-space:nowrap;transition:transform .15s,box-shadow .2s}
+  .btn.primary{background:var(--accent);color:#07090f;box-shadow:0 0 28px var(--accent-glow)} .btn.primary:hover{transform:translateY(-1px)}
+  .btn.ghost{border:1px solid var(--line-2);color:var(--ink)} .btn.ghost:hover{border-color:var(--accent)}
+  .btn.sm{padding:7px 13px;font-size:12.5px} .btn.done{background:var(--green-tint);color:var(--green);box-shadow:none;cursor:default}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none!important}
+  .quiet{font-size:12.5px;color:var(--ink-3);line-height:1.5}
+  .mono{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+  .note{border-left:2px solid var(--line-2);padding:6px 12px;margin-top:16px;font-size:13px;color:var(--ink-2);line-height:1.5}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;border:1px solid var(--line-2);font-size:12.5px;color:var(--ink-2);white-space:nowrap;background:transparent}
+  .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none}
+  .chip.ok{background:var(--green-tint);border-color:transparent;color:var(--ink)} .chip.ok::before{background:var(--green)}
+  .chip.bad{background:var(--red-tint);border-color:transparent;color:var(--ink)} .chip.bad::before{background:var(--red)}
+  .chip.warn{background:var(--amber-tint);border-color:transparent;color:var(--ink)} .chip.warn::before{background:var(--amber)}
+  .chip.info{background:var(--blue-tint);border-color:transparent;color:var(--ink)} .chip.info::before{background:var(--blue)}
+  .chip.plain::before{display:none} button.chip{cursor:pointer} button.chip:hover{border-color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .h2{font-weight:300;font-size:22px;margin:0 0 6px;letter-spacing:-.01em} .h2 em{font-family:var(--serif);font-style:italic;color:var(--accent);font-size:1.1em}
+  /* the composer */
+  .composer{position:relative;margin-top:18px}
+  .composer textarea{width:100%;min-height:92px;resize:none;background:rgba(255,255,255,.04);border:1px solid var(--line-2);border-radius:16px;color:var(--ink);padding:14px 56px 14px 16px;font:inherit;font-size:15px;line-height:1.5;outline:none}
+  .composer textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(142,166,255,.18)}
+  .composer .send{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;background:var(--accent);color:#07090f;display:grid;place-items:center;border:0;cursor:pointer;box-shadow:0 0 18px var(--accent-glow)}
+  .composer .send[disabled]{opacity:.4;box-shadow:none;cursor:not-allowed}
+  /* the agent's settings line */
+  .me{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;margin-top:22px;background:rgba(255,255,255,.02)}
+  .me .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:300 16px var(--sans);color:#07090f;flex:none;background:radial-gradient(circle at 30% 30%,#dfe6ff,var(--accent));box-shadow:0 0 18px var(--accent-glow)}
+  .me .t{font-size:13px;line-height:1.45;color:var(--ink-2);min-width:0} .me .t b{color:var(--ink);font-weight:500}
+  .me .ch{margin-left:auto;background:none;border:0;color:var(--accent);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+  .sheet{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5)} .sheet.on{display:flex}
+  .sheet .card{width:min(520px,100%);background:var(--bg-2);border:1px solid var(--line-2);border-radius:18px 18px 0 0;padding:22px 22px 26px;animation:up .3s var(--ease) both}
+  @media (min-width:901px){.sheet{align-items:center} .sheet .card{border-radius:18px}}
+  @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+  .f{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px} .f label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--ink-3)}
+  .f input{background:rgba(255,255,255,.04);border:1px solid var(--line-2);border-radius:10px;color:var(--ink);padding:9px 11px;font:inherit;min-width:0} .f input:focus{outline:0;border-color:var(--accent)}
+  /* the agent speaks */
+  .say{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;margin-top:22px;animation:rise .55s var(--ease) both}
+  .say .av{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#dfe6ff,var(--accent));box-shadow:0 0 18px var(--accent-glow)}
+  .say .bub{font-size:15px;line-height:1.55} .say .bub b{font-weight:500}
+  .think{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-3);margin-top:8px}
+  .dots i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin-right:3px;animation:pulse 1.2s ease-in-out infinite} .dots i:nth-child(2){animation-delay:.2s} .dots i:nth-child(3){animation-delay:.4s}
+  @keyframes pulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+  .steplog{margin-top:14px;border-left:1px solid var(--line-2);padding-left:14px;display:grid;gap:7px} .steplog div{font-size:13px;color:var(--ink-2);animation:rise .4s var(--ease) both} .steplog div.done{color:var(--ink-3)} .steplog div.done::before{content:"✓ ";color:var(--green)}
+  /* rows and lists */
+  .rows{margin-top:16px;border-top:1px solid var(--line)} .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;padding:13px 0;border-bottom:1px solid var(--line);animation:rise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms)}
+  .row .n{font:500 11px var(--mono);color:var(--ink-3);padding-top:3px;width:26px} .row .t{font-size:14.5px} .row .d{font-size:12.5px;color:var(--ink-3);margin-top:3px;line-height:1.45} .row .fx{font-size:12.5px;color:var(--amber);margin-top:4px;line-height:1.45}
+  .row .pill{justify-self:end}
+  .cands .row{cursor:pointer} .cands .row:hover .t{color:var(--accent)}
+  .phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:20px} .ph h4{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+  .ph .s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0) * 50ms)} .ph .s small{display:block;color:var(--ink-3);font-size:12px;margin-top:2px;line-height:1.4}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--ink-3);flex:none} .dot.done{background:var(--green);box-shadow:0 0 10px var(--green)} .dot.partly{background:var(--amber)} .dot.missing{background:var(--red)} .dot.unseen{background:transparent;border:1px dashed var(--ink-3)}
+  .ladder{display:flex;gap:0;margin-top:18px;border:1px solid var(--line-2);border-radius:14px;overflow:hidden}
+  .ladder div{flex:1;padding:12px 10px;text-align:center;font-size:13px;color:var(--ink-3);border-right:1px solid var(--line);position:relative} .ladder div:last-child{border-right:0}
+  .ladder div.reached{color:var(--ink);background:var(--green-tint)} .ladder div.here{color:#07090f;background:var(--accent);font-weight:500} .ladder div.goal{color:var(--ink);outline:1px dashed var(--accent);outline-offset:-4px}
+  .ladder div small{display:block;font:500 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;margin-top:3px;color:inherit;opacity:.8}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px} .two h4{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px} .two ul{list-style:none;margin:0;padding:0} .two li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+  .can h4{color:var(--green)} .can li::before{content:"✓ ";color:var(--green)} .cant h4{color:var(--red)} .cant li::before{content:"✕ ";color:var(--red)}
+  /* the connector board: a vertical flow joined by lines */
+  .board{margin-top:18px;display:grid;gap:0}
+  .cn{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 0;position:relative;animation:rise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 90ms)}
+  .cn::before{content:"";position:absolute;left:10px;top:30px;bottom:-14px;width:1px;background:var(--line-2)} .cn:last-child::before{display:none}
+  .cn .k{width:22px;height:22px;border-radius:50%;border:1px solid var(--accent);display:grid;place-items:center;font:500 10px var(--mono);color:var(--accent);background:var(--bg);position:relative;z-index:1}
+  .cn.on .k{background:var(--accent);color:#07090f;box-shadow:0 0 14px var(--accent-glow)}
+  .cn .t{font-size:15px} .cn .d{font-size:12.5px;color:var(--ink-3);margin-top:3px;line-height:1.45} .cn .d code{font-family:var(--mono);font-size:11.5px;color:var(--ink-2)}
+  .cn::after{content:"";position:absolute;left:10px;top:30px;width:1px;height:0;background:var(--accent);box-shadow:0 0 8px var(--accent-glow);transition:height .6s var(--ease)} .cn.on::after{height:calc(100% - 16px)}
+  .cn .pill{justify-self:end;margin-top:2px}
+  /* the conversation */
+  .talk{margin-top:18px;display:grid;gap:12px}
+  .msg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;animation:rise .45s var(--ease) both} .msg .tagm{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);padding-top:6px;width:64px}
+  .msg .b{padding:11px 14px;border-radius:14px;font-size:14.5px;line-height:1.5;max-width:640px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+  .msg.you .b{background:var(--blue-tint);border-color:transparent} .msg.store .b{border-color:var(--line-2)} .msg .door{display:block;font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-top:6px}
+  .ticket{margin-top:20px;border:1px solid rgba(82,201,143,.5);border-radius:16px;padding:18px 20px;background:rgba(82,201,143,.06);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;animation:rise .55s var(--ease) both,landed 2.2s var(--ease) .3s both}
+  @keyframes landed{0%{box-shadow:0 0 0 0 rgba(82,201,143,.55)}60%{box-shadow:0 0 0 14px rgba(82,201,143,0)}100%{box-shadow:0 0 40px -10px rgba(82,201,143,.35)}}
+  .ticket .no{font:200 40px var(--sans);letter-spacing:-.04em;color:var(--green);line-height:1} .ticket .no small{display:block;font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:4px}
+  .ticket .w{font-size:15px;line-height:1.5} .ticket .w b{font-weight:500} .ticket .code{font:500 26px var(--mono);letter-spacing:.1em;color:var(--ink);text-align:right} .ticket .code small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:4px;text-align:right}
+  /* the doors */
+  .doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:20px}
+  .door{border:1px solid var(--line-2);border-radius:18px;padding:20px;background:rgba(255,255,255,.02);animation:rise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 110ms);display:flex;flex-direction:column;gap:10px;min-width:0}
+  .door h3{margin:0;font-weight:400;font-size:17px} .door .for{font-size:12.5px;color:var(--ink-3)} .door .qr{width:132px;height:132px;background:#fff;border-radius:10px;padding:8px;align-self:flex-start} .door .qr img,.door .qr canvas{width:116px!important;height:116px!important;display:block}
+  .door .url{font:400 11.5px var(--mono);color:var(--ink-2);word-break:break-all;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;gap:8px;align-items:flex-start} .door .url button{all:unset;cursor:pointer;color:var(--accent);font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;flex:none}
+  .door ol{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--ink-2);line-height:1.55} .door .ex{font-size:13px;border-left:2px solid var(--accent);padding:6px 10px;color:var(--ink);line-height:1.5;background:var(--blue-tint);border-radius:0 8px 8px 0}
+  .door.soon{opacity:.75} .door.soon .qr{display:none}
+  /* the split screen */
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:18px}
+  .feed{border:1px solid var(--line);border-radius:16px;padding:16px;min-height:280px} .feed h4{margin:0 0 10px;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);display:flex;justify-content:space-between;align-items:center}
+  .call{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;animation:rise .4s var(--ease) both} .call .at{font:400 11px var(--mono);color:var(--ink-3);padding-top:2px} .call .pill{align-self:start} .call code{font-family:var(--mono);font-size:11.5px;color:var(--accent)} .call .s{color:var(--ink-3);font-size:12.5px;margin-top:2px;line-height:1.4}
+  .hold{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);animation:rise .45s var(--ease) both} .hold .no{font:200 26px var(--sans);color:var(--green);letter-spacing:-.03em} .hold .w{font-size:13.5px;line-height:1.45} .hold .w small{color:var(--ink-3)} .hold .cd{font:500 16px var(--mono);letter-spacing:.08em}
+  .empty{color:var(--ink-3);font-size:13px;padding:18px 0;text-align:center;line-height:1.5}
+  .stats{margin-top:20px} .stats b.bad{color:var(--red)} .stats b.ok{color:var(--green)} .stats b.warn{color:var(--amber)}
+  .err{margin-top:14px;border-left:2px solid var(--red);padding:8px 12px;background:var(--red-tint);border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.5}
+  .fold{margin-top:14px} .fold summary{cursor:pointer;list-style:none;font-size:13px;color:var(--accent)} .fold summary::-webkit-details-marker{display:none} .fold summary::after{content:" ›"} .fold[open] summary::after{content:" ⌄"}
+  pre{font:12px/1.5 var(--mono);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;max-height:280px;color:var(--ink-2);margin:10px 0 0}
+  @media (max-width:900px){
+    .app{height:auto;min-height:100vh} header.top{position:sticky;top:0;height:56px;padding:0 10px;gap:8px} .who{display:none}
+    .steps{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+    .st span{display:none} .st[aria-current="true"] span{display:inline}
+    .stage{grid-template-columns:minmax(0,1fr)} .side{border-right:0;border-bottom:1px solid var(--line);padding:20px 16px 24px}
+    .scene{min-height:60vh} .pane{position:relative;display:none;padding:20px 16px 40px;overflow:visible} .pane.on{display:block}
+    .phases,.doors,.split,.two{grid-template-columns:1fr} .ladder{flex-wrap:wrap} .ladder div{flex:1 1 33%;border-bottom:1px solid var(--line)} .f{grid-template-columns:1fr}
+    .cta .btn{flex:1;justify-content:center} .ticket{grid-template-columns:auto minmax(0,1fr)} .ticket .code{grid-column:1/-1;text-align:left} .ticket .code small{text-align:left}
+    .stats.c3{grid-template-columns:repeat(3,minmax(0,1fr))} .stats b{font-size:26px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="brand" id="brand" title="Start again">SINGLEINTERFACE · STORE AGENT</button>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div class="who"><span id="who"></span><button class="signout" id="signout">Sign out</button></div>
+  </header>
+  <div class="stage" id="stage" data-scene="1">
+    <aside class="side"><div class="story" id="story"></div></aside>
+    <section class="scene" id="scene"></section>
+  </div>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Your agent"><div class="card">
+  <div class="mono">Your agent</div>
+  <div class="h2" style="margin-top:6px">A small settings move. <em>Not</em> the hero.</div>
+  <div class="f">
+    <label>Agent's name<input id="f-name" maxlength="30"></label>
+    <label>Your first name (for the counter)<input id="f-owner" maxlength="30"></label>
+    <label>City<input id="f-city" maxlength="40"></label>
+    <label>Budget, INR<input id="f-budget" inputmode="numeric" maxlength="7"></label>
+    <label>Pickup by<input id="f-pickup" maxlength="20" placeholder="6 pm today"></label>
+  </div>
+  <div class="cta"><button class="btn primary" id="f-save">Save</button><button class="btn ghost" id="f-cancel">Cancel</button></div>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const inr = (n) => "INR " + Math.round(+n || 0).toLocaleString("en-IN");
+  const STEPS = ["The ask", "Brand or any", "Why it can't", "What it needs", "Build its agent", "What to add", "The errand", "The doors", "The counter"];
+  const KEY = "am.v2";
+  let S = load();
+  let ME = null;
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+  function reset() { S = { agent: S.agent }; keep(); go(1); }
+
+  async function api(path, body, method) {
+    const r = await fetch(path, body ? { method: method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.detail || `That didn't go through (${r.status}).`);
+    return j;
+  }
+
+  // ---- the person's agent: one settings line, kept with the login's name as its owner
+  function agent() {
+    const first = ((ME && ME.name) || "you").split(" ")[0];
+    const o = S.agent || {};
+    return { name: o.name || `${first[0].toUpperCase() + first.slice(1)}'s agent`, owner: ME && ME.name || "you", owner_first: o.owner || first[0].toUpperCase() + first.slice(1),
+             city: o.city || "Gurugram", budget_inr: o.budget_inr || 2000, pickup: o.pickup || "6 pm today", near: o.near || null, place: o.place || "" };
+  }
+  function meLine() {
+    const a = agent();
+    return `<div class="me"><div class="av">${esc(a.name[0])}</div><div class="t"><b>${esc(a.name)}</b> shops for ${esc(a.owner_first)} in ${esc(a.city)} · budget ${inr(a.budget_inr)} · pickup by ${esc(a.pickup)}</div><button class="ch" data-change>Change</button></div>`;
+  }
+  function openSheet() {
+    const a = agent();
+    $("#f-name").value = a.name; $("#f-owner").value = a.owner_first; $("#f-city").value = a.city; $("#f-budget").value = a.budget_inr; $("#f-pickup").value = a.pickup;
+    $("#sheet").classList.add("on");
+  }
+  $("#f-cancel").onclick = () => $("#sheet").classList.remove("on");
+  $("#f-save").onclick = async () => {
+    const city = $("#f-city").value.trim() || "Gurugram";
+    const changed = city !== agent().city;
+    S.agent = { name: $("#f-name").value.trim(), owner: $("#f-owner").value.trim(), city, budget_inr: +($("#f-budget").value.replace(/\D/g, "")) || 2000, pickup: $("#f-pickup").value.trim(), near: changed ? null : agent().near, place: changed ? "" : agent().place };
+    keep(); $("#sheet").classList.remove("on"); await locate(); render();
+  };
+  async function locate() {
+    const a = agent();
+    if (a.near) return;
+    const once = () => api(`/api/places/search?q=${encodeURIComponent(a.city)}`);
+    try { const got = await once().catch(() => new Promise((r) => setTimeout(r, 1500)).then(once)); const hits = got.hits || [];   // the place search answers one a second; a first miss is asked once more
+      const h = hits.find((x) => /^(city|town|municipality|administrative|state_district|county|suburb)$/.test(x.addresstype || "")) || hits[0];   // the city, never a village or shop that shares its name
+      if (h) { S.agent = { ...(S.agent || {}), near: [+h.lat, +h.lon], place: a.city }; keep(); } } catch {}
+  }
+
+  // ---- the steps bar
+  function furthest() { return S.furthest || 1; }
+  function bar() {
+    const cur = S.step || 1;
+    $("#steps").innerHTML = STEPS.map((t, i) => { const n = i + 1; const done = n < cur && n <= furthest(); const off = n > furthest();
+      return `<button class="st ${done ? "done" : ""} ${off ? "off" : ""}" data-go="${n}" ${n === cur ? 'aria-current="true"' : ""} ${off ? "disabled" : ""}><i>${done ? "✓" : String(n).padStart(2, "0")}</i><span>${t}</span></button>`; }).join("");
+    $("header.top").style.setProperty("--prog", `${Math.round((cur - 1) / (STEPS.length - 1) * 100)}%`);
+    $("#stage").dataset.scene = cur;
+    const b = $(`.st[aria-current="true"]`); if (b && b.scrollIntoView) b.scrollIntoView({ inline: "center", block: "nearest" });
+  }
+  $("#steps").addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b && !b.disabled) go(+b.dataset.go); });
+  $("#brand").onclick = () => { if (confirm("Start again from the ask?")) reset(); };
+  $("#signout").onclick = async () => { await fetch("/api/logout", { method: "POST" }); location.reload(); };
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-change]")) openSheet(); });
+
+  function go(n) { S.step = n; S.furthest = Math.max(furthest(), n); keep(); render(); }
+  function side(html) { $("#story").innerHTML = html; }
+  function scene(html) { $("#scene").innerHTML = `<div class="pane on">${html}</div>`; }
+  function hero(eyebrow, h, lede) { return `<div class="eyebrow">${esc(eyebrow)}</div><h1 class="h-hero">${h}</h1>${lede ? `<p class="lede">${lede}</p>` : ""}`; }
+  function thinking(text) { return `<div class="think"><span class="dots"><i></i><i></i><i></i></span><span>${esc(text)}</span> <span data-sec>0s</span></div>`; }
+  let tick = null;
+  function startTick() { clearInterval(tick); const t0 = Date.now(); tick = setInterval(() => { document.querySelectorAll("[data-sec]").forEach((x) => x.textContent = Math.round((Date.now() - t0) / 1000) + "s"); }, 500); }
+  function stopTick() { clearInterval(tick); }
+  const pill = (st) => ({ done: "ok", open: "ok", partly: "warn", missing: "bad", closed: "bad", unseen: "info", unread: "info" }[st] || "info");
+  const word = (st) => ({ done: "In place", open: "Open", partly: "Partly", missing: "Missing", closed: "Closed", unseen: "Not visible", unread: "Not read" }[st] || st);
+
+  // ---------------------------------------------------------------- 1. the ask
+  function s1() {
+    const a = agent();
+    side(hero("01 · The ask", `Your customers have agents. <em>Now</em> your stores do.`,
+      `Ask ${esc(a.name)} to buy, book or order something from a business. It goes to that business the way every customer's assistant soon will, and shows what it finds.`)
+      + meLine());
+    const ex = S.ask || "";
+    scene(`<div class="say"><div class="av"></div><div class="bub">What shall I get for you, ${esc(a.owner_first)}?</div></div>
+      <div class="composer"><textarea id="ask" placeholder="Order a kilo of kaju katli from Haldiram's for this evening…">${esc(ex)}</textarea><button class="send" id="send" aria-label="Send">➤</button></div>
+      <div class="chips">
+        <button class="chip plain" data-ex="Order a kilo of kaju katli from Haldiram's for this evening">Kaju katli from Haldiram's</button>
+        <button class="chip plain" data-ex="Book a test drive of a Nexon at Tata Motors this weekend">A test drive at Tata Motors</button>
+        <button class="chip plain" data-ex="Get me a denim jacket in size M from Levi's">A jacket from Levi's</button>
+        <button class="chip plain" data-ex="Get me the best dhokla in Gurugram for Sunday breakfast">Dhokla, any shop</button>
+      </div>
+      <p class="quiet" style="margin-top:14px">Everyday goods only. The business is read live from Google and its own website; nothing is made up.</p>`);
+    const ta = $("#ask");
+    $("#scene").addEventListener("click", (e) => { const c = e.target.closest("[data-ex]"); if (c) { ta.value = c.dataset.ex; ta.focus(); } });
+    const send = async () => { const t = ta.value.trim(); if (t.length < 4) return; $("#send").disabled = true;
+      try { const got = await api("/api/v2/read", { text: t }); S.ask = t; S.read = got; S.brand = null; S.check = null; S.built = null; S.talk = null; await locate(); go(2); }
+      catch (e) { $("#send").disabled = false; ta.insertAdjacentHTML("afterend", `<div class="err">${esc(e.message)}</div>`); } };
+    $("#send").onclick = send; ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+    ta.focus();
+  }
+
+  // ---------------------------------------------------------------- 2. brand or any
+  function s2() {
+    const a = agent(), r = S.read || {};
+    side(hero("02 · Brand or any", `A brand in mind, or <em>any</em>?`,
+      `${esc(a.name)} reads the ask: <b>${esc(r.what)}</b>${r.brand ? `, from <b>${esc(r.brand)}</b>` : ""}, a <b>${esc(r.kind.toLowerCase())}</b> business, near ${esc(a.city)}. One question before it goes.`) + meLine());
+    scene(`<div class="say"><div class="av"></div><div class="bub">${r.brand ? `You said <b>${esc(r.brand)}</b>. Shall I go to them, or scan ${esc(a.city)} for the best-ranked ${esc(r.what)} and pick?` : `No brand named. Shall I scan ${esc(a.city)} for the best-ranked ${esc(r.what)}, or do you have one in mind?`}</div></div>
+      <div class="cta">${r.brand ? `<button class="btn primary" id="goBrand">Go to ${esc(r.brand)}</button>` : ""}<button class="btn ${r.brand ? "ghost" : "primary"}" id="goAny">Scan ${esc(a.city)} for ${esc(r.what)}</button></div>
+      <details class="fold"><summary>Or name a brand or paste its website</summary><div class="composer" style="margin-top:10px"><textarea id="brandIn" style="min-height:52px" placeholder="haldiram.com, or Bikanervala"></textarea><button class="send" id="brandGo" aria-label="Use">➤</button></div></details>
+      <div id="cands"></div>`);
+    if ($("#goBrand")) $("#goBrand").onclick = () => { S.brand = { name: r.brand, site: r.site || "" }; go(3); };
+    $("#brandGo").onclick = () => { const v = $("#brandIn").value.trim(); if (!v) return; const site = /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(v.replace(/^https?:\/\//, "").split("/")[0]) ? v.replace(/^https?:\/\//, "").split("/")[0].toLowerCase() : ""; S.brand = { name: site ? "" : v, site }; go(3); };
+    $("#goAny").onclick = async () => {
+      const box = $("#cands"); $("#goAny").disabled = true;
+      box.innerHTML = `<div class="say"><div class="av"></div><div class="bub">Scanning ${esc(a.city)} for the best-ranked ${esc(r.what)}…${thinking("Engaging our Presence agent: reading Google's listings")}</div></div>`; startTick();
+      try { const got = await api("/api/v2/candidates", { what: r.what, where: a.city }); stopTick();
+        if (!got.rows.length) { box.innerHTML = `<div class="err">Google lists nothing for “${esc(r.what)}” in ${esc(a.city)}. Try a wider word, or name a brand above.</div>`; $("#goAny").disabled = false; return; }
+        box.innerHTML = `<div class="say"><div class="av"></div><div class="bub">Google ranks these ${got.rows.length} for <b>${esc(r.what)}</b> in ${esc(a.city)}. Tap the one to go to; I'd take the first.</div></div>
+          <div class="rows cands">${got.rows.map((x, i) => `<div class="row" style="--i:${i}" data-pick="${i}"><div class="n">#${x.rank}</div><div><div class="t">${esc(x.name)}</div><div class="d">${esc(x.address)}${x.rating ? ` · ${x.rating}★ from ${(x.reviews || 0).toLocaleString("en-IN")} reviews` : ""}${x.site ? ` · ${esc(x.site)}` : " · no website on the listing"}</div></div><span class="pill ${x.site ? "ok" : "warn"}">${x.site ? "Has a site" : "No site"}</span></div>`).join("")}</div>`;
+        box.querySelectorAll("[data-pick]").forEach((el) => el.onclick = () => { const x = got.rows[+el.dataset.pick]; S.brand = { name: x.name, site: x.site || "", listing: x }; go(3); });
+      } catch (e) { stopTick(); box.innerHTML = `<div class="err">${esc(e.message)}</div>`; $("#goAny").disabled = false; }
+    };
+  }
+
+  // ---------------------------------------------------------------- 3. why it can't transact
+  async function s3() {
+    const a = agent(), b = S.brand || {}, r = S.read || {};
+    const label = b.name || b.site;
+    side(hero("03 · Why it can't transact", `${esc(a.name)} goes to <em>${esc(S.check ? S.check.brand : label)}</em>${S.check && S.check.branch ? `, ${esc(S.check.branch)}` : ""}.`,
+      `It reads the business the way every assistant does: its Google listing, its website's doors, its agent card. Then it says why it can or cannot buy.`) + meLine());
+    if (!S.check) {
+      scene(`<div class="say"><div class="av"></div><div class="bub">Reading ${esc(label)} as an assistant would…${thinking("Engaging our Presence agent")}</div>
+        <div class="steplog" id="log"><div>Finding the Google listing near ${esc(a.city)}</div></div></div>`); startTick();
+      const log = (t, done) => { const el = $("#log"); if (!el) return; if (done) el.lastElementChild.classList.add("done"); el.insertAdjacentHTML("beforeend", `<div>${esc(t)}</div>`); };
+      setTimeout(() => log("Knocking on the website as ChatGPT, Claude and Perplexity do", 1), 1800);
+      setTimeout(() => log("Looking for an agent card at /.well-known/agent-card.json", 1), 4200);
+      setTimeout(() => log("Checking the public A2A registry and our directory", 1), 6500);
+      try { S.check = await api("/api/v2/check", { brand: b.name, site: b.site, ask: S.ask, near: a.near, place: a.place }); keep(); }
+      catch (e) { stopTick(); scene(`<div class="err">${esc(e.message)}</div><div class="cta"><button class="btn ghost" onclick="history.back()">Back</button></div>`); return; }
+      stopTick();
+    }
+    const c = S.check, R = c.ready, L = c.listing || {};
+    const can = R.can_transact;
+    const letIn = (c.visits || []).filter((v) => v.kind === "shopper agent"), inN = letIn.filter((v) => v.verdict === "let in").length;
+    scene(`<div class="say"><div class="av"></div><div class="bub">${can ? `<b>${esc(c.brand)} can transact.</b> Its agent answers, and I can hold or buy.` : `<b>${esc(c.brand)} can be found. I cannot buy from it.</b> ${L.state === "found" ? `Google lists it (${L.rating ? `${L.rating}★ from ${(L.reviews || 0).toLocaleString("en-IN")} reviews` : "no rating shown"})` : "I am not even sure which listing is theirs"}, but there is no agent to ask, no stock I can read and nothing I can hold. A person would have to phone.`}</div></div>
+      <div class="stats c3">
+        <div><b class="${R.in_place >= 10 ? "ok" : R.in_place >= 4 ? "warn" : "bad"}">${R.in_place} of ${R.total}</b><span>steps to agent-ready in place</span><small>${R.partly} partly · read ${esc((c.at || "").slice(11, 16))} UTC</small></div>
+        <div><b class="${R.rung >= 3 ? "ok" : R.rung >= 0 ? "warn" : "bad"}">${esc(R.rung_name === "none" ? "none" : R.rung_name)}</b><span>the rung it reaches today</span><small>of Answer · Recommend · Book · Hold · Pay · Follow up</small></div>
+        <div><b class="${!letIn.length ? "warn" : inN === letIn.length ? "ok" : "bad"}">${letIn.length ? `${inN} of ${letIn.length}` : "—"}</b><span>shopper assistants let into the site</span><small>${letIn.length ? "our agent, ChatGPT, Claude and Perplexity, browsing for a person" : "no website to knock on"}</small></div>
+      </div>
+      <div class="rows">
+        <div class="row" style="--i:0"><div class="n">01</div><div><div class="t">Its Google listing</div><div class="d">${esc(R.presence.said)}</div>${R.presence.fix ? `<div class="fx">${esc(R.presence.fix)}</div>` : ""}</div><span class="pill ${pill(R.presence.state)}">${word(R.presence.state)}</span></div>
+        ${(c.doors || []).filter((d) => d.door !== "listing").map((d, i) => `<div class="row" style="--i:${i + 1}"><div class="n">0${i + 2}</div><div><div class="t">${d.door === "website" ? "Its website, for assistants" : "Its agent"}</div><div class="d">${esc(d.said)}</div>${d.fix ? `<div class="fx">${esc(d.fix)}</div>` : ""}</div><span class="pill ${pill(d.state)}">${word(d.state)}</span></div>`).join("")}
+        ${!c.site ? `<div class="row" style="--i:1"><div class="n">02</div><div><div class="t">Its website</div><div class="d">The listing names no website, so an assistant has nowhere to read facts from.</div><div class="fx">Add the website to the Google listing.</div></div><span class="pill bad">Missing</span></div><div class="row" style="--i:2"><div class="n">03</div><div><div class="t">Its agent</div><div class="d">No agent card anywhere: no agent can talk to this business.</div></div><span class="pill bad">Missing</span></div>` : ""}
+      </div>
+      ${L.maps ? `<p class="quiet" style="margin-top:12px"><a href="${esc(L.maps)}" target="_blank" rel="noopener">Open the listing on Google</a> · ${c.kept ? "from today's kept read" : "read just now"}</p>` : ""}
+      <div class="cta"><button class="btn primary" id="n4">Show what ${esc(c.brand)} needs</button></div>`);
+    $("#n4").onclick = () => go(4);
+  }
+
+  // ---------------------------------------------------------------- 4. what it needs
+  function s4() {
+    const c = S.check; if (!c) return go(3);
+    const R = c.ready, goal = 3;
+    side(hero("04 · What it needs", `Fifteen steps to <em>agent-ready</em>. ${R.in_place} are in place.`,
+      `Connect what the stores already run, build the brain, publish the agent. ${esc(c.brand)} stands on <b>${esc(R.rung_name === "none" ? "no rung" : R.rung_name)}</b> today; a hold at the counter needs <b>Hold</b>.`)
+      + `<div class="note">Steps marked "not visible" are set inside the brand. From outside, nothing published shows them; an assistant has to assume they are absent.</div>`);
+    const phases = ["Connect", "Build", "Publish"];
+    scene(`<div class="ladder">${R.ladder.map((l, i) => `<div class="${i < R.rung ? "reached" : i === R.rung ? "here" : i === goal ? "goal" : ""}">${esc(l)}<small>${i < R.rung ? "reached" : i === R.rung ? "today" : i === goal ? "the goal" : ""}</small></div>`).join("")}</div>
+      <div class="phases">${phases.map((p) => `<div class="ph"><h4>${esc(p)}</h4>${R.steps.filter((s) => s.phase === p).map((s, i) => `<div class="s" style="--i:${i}"><div>${String(s.n).padStart(2, "0")} ${esc(s.name)}<small>${esc(s.state === "done" ? s.said : s.fix || s.said)}</small></div><span class="dot ${s.state}" title="${word(s.state)}"></span></div>`).join("")}</div>`).join("")}</div>
+      <div class="key" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:var(--ink-3)"><span><span class="dot done" style="display:inline-block;vertical-align:middle"></span> in place</span><span><span class="dot partly" style="display:inline-block;vertical-align:middle"></span> partly</span><span><span class="dot missing" style="display:inline-block;vertical-align:middle"></span> missing</span><span><span class="dot unseen" style="display:inline-block;vertical-align:middle"></span> not visible from outside</span></div>
+      <div class="cta"><button class="btn primary" id="n5">Build ${esc(c.brand)}'s Store Agent now</button></div>`);
+    $("#n5").onclick = () => go(5);
+  }
+
+  // ---------------------------------------------------------------- 5. build its agent
+  async function s5() {
+    const c = S.check, a = agent(), b = S.brand || {}; if (!c) return go(3);
+    side(hero("05 · Build its agent", `${esc(a.name)} builds <em>${esc(c.brand)}</em>'s Store Agent.`,
+      `From public data alone: the listing, the site, its reviews. Then it says, plainly, what that agent can and cannot do.`));
+    if (!S.built) {
+      scene(`<div class="say"><div class="av"></div><div class="bub">Building ${esc(c.brand)}'s agent at run time…${thinking("Engaging our Store Agent builder")}</div>
+        <div class="steplog" id="log"><div>Reading the listing and home page into facts</div></div></div>`); startTick();
+      const log = (t) => { const el = $("#log"); if (!el) return; el.lastElementChild.classList.add("done"); el.insertAdjacentHTML("beforeend", `<div>${esc(t)}</div>`); };
+      setTimeout(() => log("Writing its manner from its own words and reviews"), 2200);
+      setTimeout(() => log("Drafting sample stock for one branch, labelled as sample"), 4800);
+      setTimeout(() => log("Writing the A2A card and the four tools"), 8000);
+      try { S.built = await api("/api/v2/build", { brand: b.name, site: b.site, ask: S.ask, what: (S.read || {}).what, near: a.near, place: a.place }); keep(); }
+      catch (e) { stopTick(); scene(`<div class="err">${esc(e.message)}</div><div class="cta"><button class="btn ghost" id="again">Try again</button></div>`); $("#again").onclick = () => s5(); return; }
+      stopTick();
+    }
+    const B = S.built, before = B.before;
+    scene(`<div class="say"><div class="av"></div><div class="bub"><b>${esc(B.card.name)}</b> exists. Manner: ${esc((B.store.personality || "plain and exact").replace(/\.$/, ""))}. From public data it can do ${before.can.length} things and cannot do ${before.cannot.length}.</div></div>
+      <div class="two"><div class="can"><h4>Can, from public data</h4><ul>${before.can.map((x, i) => `<li style="--i:${i}">${esc(x)}</li>`).join("") || `<li>Nothing yet</li>`}</ul></div><div class="cant"><h4>Cannot, yet</h4><ul>${before.cannot.map((x, i) => `<li style="--i:${i}">${esc(x)}</li>`).join("")}</ul></div></div>
+      <details class="fold"><summary>Its agent card (A2A 1.0), as any agent reads it</summary><pre>${esc(JSON.stringify(B.card, null, 2))}</pre></details>
+      <div class="cta"><button class="btn primary" id="n6">Add what it needs</button></div>`);
+    $("#n6").onclick = () => go(6);
+  }
+
+  // ---------------------------------------------------------------- 6. what to add: knowledge and connectors
+  function s6() {
+    const B = S.built; if (!B) return go(5);
+    side(hero("06 · What to add", `Knowledge in. Systems <em>connected</em>. Rungs unlocked.`,
+      `${esc(B.brand)} adds ${B.gaps.length} items to the knowledge base and connects ${B.connectors.length} systems. Each connector brings one kind of data and unlocks one skill, and the rung it reaches.`)
+      + `<div class="note">For this demo the stock, prices and limits are sample data, loaded for one branch and labelled so on every screen.</div>`);
+    scene(`<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)"><div><h4 class="mono" style="color:var(--amber)">Knowledge base: add</h4><ul style="list-style:none;margin:0;padding:0">${B.gaps.map((g, i) => `<li style="--i:${i};padding:8px 0;border-bottom:1px solid var(--line);font-size:14px">${esc(g)}</li>`).join("")}</ul></div>
+      <div><h4 class="mono" style="color:var(--accent)">Connectors</h4><div class="board" id="board">${B.connectors.map((k, i) => `<div class="cn" style="--i:${i}"><div class="k">${i + 1}</div><div><div class="t">${esc(k.name)}</div><div class="d">brings ${esc(k.brings)} · unlocks <code>${esc(k.skill)}</code></div></div><span class="pill info">${esc(k.rung)}</span></div>`).join("")}</div></div></div>
+      <div class="cta"><button class="btn primary" id="connect">Connect ${B.connectors.length} systems with sample data</button></div>`);
+    $("#connect").onclick = () => { const btn = $("#connect"); btn.disabled = true; btn.textContent = "Connecting…";
+      const rows = [...document.querySelectorAll("#board .cn")]; rows.forEach((el, i) => setTimeout(() => { el.classList.add("on"); el.querySelector(".pill").className = "pill ok"; }, 350 + i * 420));
+      setTimeout(() => { btn.className = "btn done"; btn.textContent = `✓ ${B.connectors.length} connected`; $("#scene .pane").insertAdjacentHTML("beforeend", `<div class="say"><div class="av"></div><div class="bub">Now it can do ${B.can.can.length} things: ${esc(B.can.can.slice(-4).map((x, i) => i ? x[0].toLowerCase() + x.slice(1) : x).join(", "))}. Let me run your errand again.</div></div><div class="cta"><button class="btn primary" id="n7">Run the errand: ${esc((S.read || {}).what)}</button></div>`); $("#n7").onclick = () => go(7); $("#n7").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 500 + rows.length * 420); };
+  }
+
+  // ---------------------------------------------------------------- 7. the errand, over A2A, until the hold lands
+  function s7() {
+    const B = S.built, a = agent(); if (!B) return go(5);
+    side(hero("07 · The errand", `${esc(a.name)} asks. <em>${esc(B.brand)}</em>'s agent answers.`,
+      `Two agents, in words, over the open A2A protocol: stock, price together, the hold. Your agent stays inside ${inr(a.budget_inr)}; the store's stays inside its ${B.store.limits.max_discount_pct}% limit.`) + meLine());
+    const T = S.talk || { turns: [], result: null };
+    const draw = () => {
+      scene(`<div class="talk" id="talk">${T.turns.map((t) => `<div class="msg ${t.who}"><div class="tagm">${t.who === "you" ? esc(a.name.split("'")[0]) : esc(B.brand.split(" ")[0])}</div><div class="b">${esc(t.text)}${t.door ? `<span class="door">over ${t.door === "a2a" ? "A2A · " + esc(B.doors.a2a.replace(/^https?:\/\//, "")) : "A2A, in process"}</span>` : ""}</div></div>`).join("")}
+        ${T.running ? `<div class="msg you"><div class="tagm"></div><div>${thinking("Talking")}</div></div>` : ""}</div>
+        ${T.result ? (T.result.holds && T.result.holds.length ? `<div class="ticket"><div class="no">#${T.result.holds.at(-1).ticket}<small>In-store pickup hold</small></div><div class="w"><b>${T.result.holds.at(-1).qty} × ${esc(T.result.holds.at(-1).unit)} of ${esc(T.result.holds.at(-1).item)}</b> at the ${esc(T.result.holds.at(-1).branch)} counter for <b>${esc(T.result.holds.at(-1).name)}</b> until ${esc(T.result.holds.at(-1).until)} today · ${inr(T.result.holds.at(-1).price_inr)}<br><span class="quiet">${esc(T.result.summary)}</span></div><div class="code">${esc(T.result.holds.at(-1).code)}<small>pickup code</small></div></div>` : `<div class="note">${esc(T.result.summary)}</div>`) : ""}
+        ${T.error ? `<div class="err">${esc(T.error)}</div>` : ""}
+        <div class="cta">${!T.turns.length && !T.running ? `<button class="btn primary" id="run">Send ${esc(a.name)}: ${esc((S.read || {}).what)}</button>` : ""}${T.result ? `<button class="btn primary" id="n8">Open the doors to any assistant</button><button class="btn ghost sm" id="rerun">Run it again</button>` : ""}</div>`);
+      if ($("#run")) $("#run").onclick = run; if ($("#rerun")) $("#rerun").onclick = () => { S.talk = null; s7(); }; if ($("#n8")) $("#n8").onclick = () => go(8);
+      const tk = $("#talk"); if (tk) tk.lastElementChild && tk.lastElementChild.scrollIntoView({ block: "nearest" });
+    };
+    const run = async () => {
+      T.turns = []; T.result = null; T.error = null; T.running = true; S.talk = T; keep(); draw(); startTick();
+      try {
+        const r = await fetch("/api/v2/talk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: B.slug, ask: S.ask, agent: a }) });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || `That didn't go through (${r.status}).`); }
+        const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+        for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true });
+          let i; while ((i = buf.indexOf("\n\n")) >= 0) { const chunk = buf.slice(0, i); buf = buf.slice(i + 2); const ev = /^event: (\w+)/m.exec(chunk), dm = /^data: (.*)$/m.exec(chunk); if (!ev || !dm) continue; const d = JSON.parse(dm[1]);
+            if (ev[1] === "turn") T.turns.push(d); if (ev[1] === "result") T.result = d; if (ev[1] === "error") T.error = d.text; S.talk = T; keep(); draw(); } }
+      } catch (e) { T.error = e.message; }
+      T.running = false; stopTick(); S.talk = T; keep(); draw();
+    };
+    draw();
+  }
+
+  // ---------------------------------------------------------------- 8. open the doors
+  function s8() {
+    const B = S.built; if (!B) return go(5);
+    side(hero("08 · Open the doors", `Any assistant in a <em>pocket</em> can come in.`,
+      `One Store Agent brain, three front doors. The prospect adds the first on their own phone in ten seconds and asks their own Claude or ChatGPT to check stock and hold an item.`)
+      + `<div class="note">Everything the doors say is plain fact; no instruction aimed at the assistant, no card or ID ever asked, a first name only for the hold. Catalogue and stock tools are marked read-only.</div>`);
+    const ex = `Check if ${B.brand} has ${B.store.items[0] ? B.store.items[0].name.toLowerCase() : "my item"} at the ${B.store.branch.name} branch before 6 pm under ${inr(B.store.items[0] ? B.store.items[0].price_inr * 1.2 : 1000)}, and hold one under ${esc(agent().owner_first)}.`;
+    scene(`<div class="doors">
+      <div class="door" style="--i:0"><div class="mono">Door A</div><h3>Remote MCP server</h3><div class="for">For Claude and ChatGPT: add it as a connector, then ask.</div><div class="qr" data-qr="${esc(B.doors.mcp)}"></div><div class="url"><span>${esc(B.doors.mcp)}</span><button data-copy="${esc(B.doors.mcp)}">Copy</button></div><ol><li>Claude: Settings → Connectors → Add custom connector → paste the URL.</li><li>ChatGPT: Settings → Apps &amp; Connectors → Create → paste the URL, no auth.</li><li>Set the tools to Always allow, then ask:</li></ol><div class="ex">${ex}</div></div>
+      <div class="door" style="--i:1"><div class="mono">Door B</div><h3>Agent-friendly storefront</h3><div class="for">For assistants that browse: live shelf counts and an express hold, in plain HTML.</div><div class="qr" data-qr="${esc(B.doors.web)}"></div><div class="url"><span>${esc(B.doors.web)}</span><button data-copy="${esc(B.doors.web)}">Copy</button></div><ol><li>Point the assistant's browser at the URL.</li><li>It reads the shelf and stages a hold under a first name.</li></ol><div class="cta" style="margin-top:4px"><a class="btn ghost sm" href="${esc(B.doors.web)}" target="_blank" rel="noopener">Open the storefront</a></div></div>
+      <div class="door soon" style="--i:2"><div class="mono">Door C</div><h3>WhatsApp and voice line</h3><div class="for">For assistants that text or call a business on a person's behalf.</div><span class="pill info" style="align-self:flex-start">Being built</span><p class="quiet">The same brain behind a WhatsApp Business number: the assistant messages the store, the store holds the item. Needs a number for ${esc(B.brand)}.</p></div>
+      </div>
+      <details class="fold"><summary>The A2A card, for any other agent</summary><div class="url" style="margin-top:8px"><span>${esc(B.doors.card)}</span><button data-copy="${esc(B.doors.card)}">Copy</button></div></details>
+      <div class="cta"><button class="btn primary" id="n9">Watch the counter</button></div>`);
+    document.querySelectorAll("[data-qr]").forEach((el) => { try { new QRCode(el, { text: el.dataset.qr, width: 116, height: 116, correctLevel: QRCode.CorrectLevel.M }); } catch { el.textContent = "QR"; } });
+    document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1400); } catch {} });
+    $("#n9").onclick = () => go(9);
+  }
+
+  // ---------------------------------------------------------------- 9. the counter: calls through every door, holds as they land
+  let poll = null;
+  function s9() {
+    const B = S.built; if (!B) return go(5);
+    side(hero("09 · The counter", `A hold lands. <em>Foot traffic</em>, with no phone call.`,
+      `Left: every call that reaches ${esc(B.brand)}'s agent, through whichever door. Right: the counter screen the staff see. Open it on the laptop beside the prospect.`)
+      + `<div class="cta"><a class="btn primary" href="${esc(B.doors.counter)}" target="_blank" rel="noopener">Open the counter screen</a><button class="btn ghost sm" id="resetStore">Clear the counter</button></div>
+      <p class="quiet" style="margin-top:14px">${esc(B.store.label)} · ${B.store.items.length} items at ${esc(B.store.branch.name)}.</p>`);
+    scene(`<div class="split"><div class="feed"><h4>Calls through the doors <span class="pill live info">Live</span></h4><div id="calls"><div class="empty">Waiting for the first call…</div></div></div>
+      <div class="feed"><h4>Counter: incoming holds</h4><div id="holds"><div class="empty">No holds yet. When one lands here it also pops on the counter screen.</div></div></div></div>
+      <details class="fold"><summary>Shelf now</summary><div id="stock"></div></details>`);
+    $("#resetStore").onclick = async () => { await api(`/api/v2/reset/${B.slug}`, {}); tickLive(); };
+    const tickLive = async () => { if ((S.step || 1) !== 9) return clearInterval(poll); try { const L = await api(`/api/v2/live/${B.slug}`);
+      $("#calls").innerHTML = L.calls.length ? [...L.calls].reverse().map((c) => `<div class="call"><span class="at">${esc(c.at)}</span><div><code>${esc(c.tool)}</code> <span class="quiet">${esc(Object.entries(c.args || {}).map(([k, v]) => `${k}: ${v}`).join(" · "))}</span><div class="s">${esc(c.said)}</div></div><span class="pill ${c.door === "mcp" ? "info" : c.door === "web" ? "warn" : "ok"}">${esc(c.door)}</span></div>`).join("") : `<div class="empty">Waiting for the first call…</div>`;
+      $("#holds").innerHTML = L.holds.length ? [...L.holds].reverse().map((h) => `<div class="hold"><div class="no">#${h.ticket}</div><div class="w"><b>${h.qty} × ${esc(h.unit)} of ${esc(h.item)}</b> for ${esc(h.name)}<br><small>until ${esc(h.until)} · ${inr(h.price_inr)} · placed ${esc(h.at)}</small></div><div class="cd">${esc(h.code)}</div></div>`).join("") : `<div class="empty">No holds yet. When one lands here it also pops on the counter screen.</div>`;
+      $("#stock").innerHTML = `<div class="rows">${L.stock.map((s, i) => `<div class="row" style="--i:0;padding:8px 0"><div class="n"></div><div><div class="t" style="font-size:13.5px">${esc(s.name)} <span class="quiet">· ${esc(s.unit)} · ${inr(s.price_inr)}</span></div></div><span class="pill ${s.stock ? "ok" : "bad"}">${s.stock} on shelf</span></div>`).join("")}</div>`; } catch {} };
+    clearInterval(poll); tickLive(); poll = setInterval(tickLive, 2500);
+  }
+
+  function render() { bar(); $("#who").textContent = ME && ME.name ? `${ME.name}` : ""; [null, s1, s2, s3, s4, s5, s6, s7, s8, s9][S.step || 1](); }
+  (async () => { try { ME = await api("/api/me"); } catch {} if (!ME || !ME.name) { location.href = "/"; return; } if (!S.step) S.step = 1; await locate(); render(); })();
+})();
+</script>
+</body>
+</html>
