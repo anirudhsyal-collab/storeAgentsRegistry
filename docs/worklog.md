@@ -768,3 +768,9 @@
 4. `qa/walk_store.js` takes BRAND and ASK. Proof at 1440: Lenskart 60/60, Cars24 60/60, Giva 60/60, Haldiram's 60/60 earlier. Holds: metal rimless frame INR 1,804; test drive slot, no charge; gold-plated disc pendant INR 1,226. 216 tests pass. Day's spend $0.24.
 5. The walks spent the tester login's 30 Google reads for the day (a real guard, 429 "You've checked 30 businesses today"); freed in the local database only.
 6. Open: Cars24's best-known Gurugram listing is its support office, not a showroom; a brand with no outlet near the person should say so and offer the nearest.
+
+## 2026-12-09 — The demo wears Tarun's palette and type
+
+1. His words: "use Tarun's website colors and fonts, that's beautiful (for this demo)". Read as comify.ai, the site he had just sent. Pulled its live tokens with Playwright: white and warm paper (#F7F4EF), ink #15122E, sun yellow #FEB400 with #C98200 for accent text, green #128C4B, WhatsApp bubble #E7F8D9, Host Grotesk 500 headings, Inter body, IBM Plex Mono.
+2. One theme block `data-theme="paper"` in `static/v2/index.html` and `counter.html` over the si-design variables; hard-coded dark values became variables (--on-accent, --raised, --field, --shade), so the dark theme still works by switching the attribute.
+3. Walk at 1440: 60/60. The first pass boxed every inner `.t` text block because the card ring selector was too wide; scoped to the real cards. The 390 pass fell on "You've run 20 errands today", the per-login cap; its slots freed in the local database only. Commit 1fa1725 on `v2`.
