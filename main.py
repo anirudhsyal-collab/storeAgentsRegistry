@@ -1753,12 +1753,13 @@ async def v2_build(request: Request, body: dict):
     if not take_slot(f"v2store:{person_key(who)}:{today()}", V2_DAILY_STORES):
         raise HTTPException(status_code=429, detail=f"You've built {V2_DAILY_STORES} Store Agents today. More tomorrow.")
     meter = SpendMeter()
-    sysm, inp = storeagent.demo_prompt(facts, kind, str(body.get("what") or ""))
+    budget = max(100, min(int(body.get("budget_inr") or 2000), 5_000_000)) if str(body.get("budget_inr") or "").isdigit() else 2000
+    sysm, inp = storeagent.demo_prompt(facts, kind, str(body.get("what") or ""), budget)
     try:
         drafted = await ask_json(sysm, inp, storeagent.DEMO_SCHEMA, model=WORKER_MODEL, meter=meter, max_tokens=1800, cap=DEMO_CAP_USD)
     finally:
         store.add_spend(today(), meter.dollars)
-    st = storeagent.clean_store(drafted, facts, read.get("listing") or {}, kind)
+    st = storeagent.clean_store(drafted, facts, read.get("listing") or {}, kind, str(body.get("what") or ""), budget)
     if not st["items"]:
         raise HTTPException(status_code=502, detail="The sample stock came back empty. Try again.")
     facts["about"] = facts.get("about") or st["about"]

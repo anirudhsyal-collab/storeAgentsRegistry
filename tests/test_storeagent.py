@@ -157,3 +157,39 @@ def test_items_are_found_by_name_and_the_brand_and_branch_read_right():
     st2, holds = copy.deepcopy(STORE), []
     h = storeagent.run_tool(st2, "reserve_in_store_pickup", {"item": "kaju katli", "qty": 2, "pickup_name": "Alex", "until": "1 am"}, holds)
     assert h["price_inr"] == 1170 and "has passed" in h["message"]   # the bundle rate, and a passed time said plainly
+
+
+def test_any_business_reads_as_its_own_kind():
+    assert storeagent.read_ask("A pair of glasses from Lenskart, Gurugram")["kind"] == "Eyewear"
+    assert storeagent.read_ask("Book a test drive at Cars24 Gurugram")["brand"] == "Cars24"   # the city is where, not who
+    g = storeagent.read_ask("A gold pendant from Giva")
+    assert g["kind"] == "Jewellery" and g["brand"] == "Giva"
+    for kind in ("Eyewear", "Jewellery", "Automotive", "Fashion", "Restaurant", "Store"):
+        names = [c["skill"] for c in storeagent.connectors(kind)]
+        assert "search_catalog" in names and "reserve_in_store_pickup" in names   # every industry's board unlocks the same four tools
+        assert len(storeagent.knowledge_gaps({}, kind)) == 7
+
+
+def test_the_kind_is_read_by_whole_words_and_the_listing_type_leads():
+    assert storeagent.kind_of("A gold pendant from Giva, to pick up this evening") == "Jewellery"   # "evening" is not "ev"
+    assert storeagent.kind_of("Book a test drive at Cars24 this evening") == "Automotive"
+    assert storeagent.kind_of("A pair of glasses from Lenskart", "optician") == "Eyewear"
+    assert storeagent.kind_of("A pair of glasses from Lenskart", "car_dealer") == "Automotive"   # Google's own type decides first
+    assert storeagent.kind_of("ordering a jacket during the sale") == "Fashion"   # "during" is not "ring"
+
+
+def test_the_asked_item_is_always_on_the_shelf_within_budget():
+    drafted = {"items": [{"name": "Car vacuum kit", "unit": "unit", "price_inr": 1200, "stock": 4, "tags": ["accessory"]}], "sweetener": "", "personality": "", "about": ""}
+    st = storeagent.clean_store(drafted, {"name": "Cars24"}, {}, "Automotive", "test drive", 2000)
+    assert st["items"][0]["name"] == "test drive" and st["items"][0]["unit"] == "slot" and st["items"][0]["price_inr"] == 0
+    holds = []
+    h = storeagent.run_tool(st, "reserve_in_store_pickup", {"item": "test drive", "qty": 1, "pickup_name": "Alex"}, holds)
+    assert h["ticket"] == 101 and "no charge" in h["message"]
+    drafted = {"items": [{"name": "22k gold pendant", "unit": "piece", "price_inr": 38500, "stock": 1, "tags": ["gold"]}], "sweetener": "", "personality": "", "about": ""}
+    st = storeagent.clean_store(drafted, {"name": "Giva"}, {}, "Jewellery", "gold pendant", 2000)
+    assert st["items"][0]["price_inr"] <= 2000   # the demo variant fits the person's budget
+
+
+def test_a_marketing_listing_name_gives_only_its_area():
+    assert storeagent.branch_name({"name": "Lenskart.com at Sector 15, Gurugram (First Lens Replacement Free)", "address": "Shop 71, Sector 15, Gurugram, Haryana 122001, India"}, {"name": "Lenskart"}) == "Sector 15, Gurugram"
+    assert storeagent.branch_name({"name": "Silver & Gold Jewellery | Gurgaon - Sector 14 | Lab Grown Diamonds", "address": "SCO 12, Sector 14, Gurugram, Haryana, India"}, {"name": "Giva"}) == "Sector 14"

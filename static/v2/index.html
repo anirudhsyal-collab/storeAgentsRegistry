@@ -364,7 +364,7 @@
       setTimeout(() => log("Writing its manner from its own words and reviews"), 2200);
       setTimeout(() => log("Drafting sample stock for one branch, labelled as sample"), 4800);
       setTimeout(() => log("Writing the A2A card and the four tools"), 8000);
-      try { S.built = await api("/api/v2/build", { brand: b.name, site: b.site, ask: S.ask, what: (S.read || {}).what, near: a.near, place: a.place }); keep(); }
+      try { S.built = await api("/api/v2/build", { brand: b.name, site: b.site, ask: S.ask, what: (S.read || {}).what, near: a.near, place: a.place, budget_inr: a.budget_inr }); keep(); }
       catch (e) { stopTick(); scene(`<div class="err">${esc(e.message)}</div><div class="cta"><button class="btn ghost" id="again">Try again</button></div>`); $("#again").onclick = () => s5(); return; }
       stopTick();
     }

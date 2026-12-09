@@ -3,6 +3,7 @@
 // Real spend: about $0.05 for the build and up to $0.40 for the errand, per width. BRAND/SITE pick the business.
 const { open } = require('./lib.js');
 const ASK = process.env.ASK || "Order a kilo of kaju katli from Haldiram's for this evening";
+const BRAND = process.env.BRAND || "Haldiram";   // the brand the ask names, as the page should read it
 (async () => {
   for (const W of (process.env.WIDTHS || '1440,390').split(',').map(Number)) {
     const q = await open(W); const { p, ok, txt, has, tap, clean, shot, log, BASE } = q;
@@ -23,10 +24,10 @@ const ASK = process.env.ASK || "Order a kilo of kaju katli from Haldiram's for t
       await p.fill('#ask', ASK); await tap('#send', 'Send'); await waitFor('#goBrand, #goAny', 15000);
 
       // ---- 2. brand or any
-      ok('02 asks the one question: the brand it read, or any', /02/.test(await step()) && /Haldiram/.test(await txt('.say .bub')), await txt('.say .bub'));
+      ok('02 asks the one question: the brand it read, or any', /02/.test(await step()) && new RegExp(BRAND, "i").test(await txt('.say .bub')), await txt('.say .bub'));
       ok('the brand button leads; the scan is the other way', /primary/.test(await p.$eval('#goBrand', (x) => x.className)) && /ghost/.test(await p.$eval('#goAny', (x) => x.className)), '');
       await clean('02 brand or any'); await shot('v2-02-brand');
-      await tap('#goBrand', 'Go to Haldiram\'s');
+      await tap('#goBrand', `Go to ${BRAND}`);
 
       // ---- 3. why it can't transact: a live read
       ok('03 shows what it is reading while it reads', await has('#log') || await has('.stats'), await txt('.say'));
