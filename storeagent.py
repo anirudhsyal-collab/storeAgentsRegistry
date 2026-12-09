@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import random
+import secrets
 import re
 import string
 import time
@@ -318,7 +318,7 @@ def tidy_name(name: str) -> str:
 
 
 def token() -> str:
-    return "".join(random.choice(string.ascii_lowercase + string.digits) for _ in range(10))
+    return "".join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(16))
 
 
 # ---- the four tools. Each returns neutral facts as a dict; the adapters turn it into the door's shape.
@@ -446,7 +446,7 @@ def run_tool(store: dict, name: str, args: dict, holds: list) -> dict:
             return {"status": "short", "branch": b, "item": it["name"], "on_shelf": it["stock"], "message": f"Only {it['stock']} {it['unit']} of {it['name']} on the shelf; asked for {qty}."}
         it["stock"] -= qty
         n = 100 + len(holds) + 1
-        code = f"{random.choice(string.ascii_uppercase)}{random.randint(100, 999)}"
+        code = f"{secrets.choice(string.ascii_uppercase)}{secrets.randbelow(900) + 100}"
         pct = bundle_pct(1, qty, store)
         until, moved = _until(str(args.get("until") or ""), store)
         hold = {"ticket": n, "code": code, "sku": it["sku"], "item": it["name"], "qty": qty, "unit": it["unit"], "price_inr": round(it["price_inr"] * qty * (100 - pct) / 100), "discount_pct": pct,
