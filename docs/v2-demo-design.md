@@ -65,7 +65,7 @@ The brand-first flow (steps 1, 2, 4), the connector board (6), demo data per bus
 
 ## The test URL
 
-A `v2` branch. `vercel.json` already builds every non-main branch, so the branch gets its own preview URL and production stays on `main` untouched. Preview protection will be checked on the first build; if Vercel gates it, we open the preview to the link. No `[deploy]` to main until he signs off on the preview.
+A `v2` branch. `vercel.json` builds every commit on `v2` (its ignoreCommand used to skip every non-main branch), so the branch gets its own preview URL and production stays on `main` untouched. Preview protection will be checked on the first build; if Vercel gates it, we open the preview to the link. No `[deploy]` to main until he signs off on the preview.
 
 ## Cut line for the first showing
 
