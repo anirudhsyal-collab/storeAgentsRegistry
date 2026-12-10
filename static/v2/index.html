@@ -183,7 +183,7 @@
          background:conic-gradient(from 0deg,transparent 0deg 315deg,rgba(255,181,71,.05) 325deg,rgba(255,181,71,.32) 359.4deg,rgba(255,236,200,.95) 360deg)} .radar.on{opacity:1}
   .pin{width:12px;height:12px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px rgba(108,198,255,.2),0 0 14px rgba(108,198,255,.6);transition:all .4s var(--ease);transform:scale(0)}
   .pin.in{transform:scale(1)} .pin.pop{animation:pop .6s var(--ease)} @keyframes pop{0%{transform:scale(2.6)}100%{transform:scale(1)}}
-  .pin.brand{background:var(--accent);box-shadow:0 0 0 3px rgba(255,181,71,.22),0 0 16px var(--accent-glow)} .pin.home{background:#fff;width:16px;height:16px;transform:scale(1);box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+  .pin.own{background:var(--accent);box-shadow:0 0 0 3px rgba(255,181,71,.22),0 0 16px var(--accent-glow)} .pin.home{background:#fff;width:16px;height:16px;transform:scale(1);box-shadow:0 0 0 4px rgba(255,255,255,.18)}
   .pin.pick{width:18px;height:18px;background:var(--green);box-shadow:0 0 0 6px rgba(82,201,143,.25),0 0 26px rgba(82,201,143,.8)}
   .counts{display:grid;grid-template-columns:repeat(4,1fr);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
   .counts b{display:block;font:200 30px var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums} .counts span{font-size:11.5px;color:var(--ink-3)}
@@ -298,7 +298,8 @@
     const first = ((ME && ME.name) || "you").split(" ")[0];
     const o = S.agent || {};
     const ownerFirst = (o.owner || first)[0].toUpperCase() + (o.owner || first).slice(1);   // the name the counter calls: the person's own, from sign-in unless they set it
-    return { name: o.name || `${ownerFirst}'s agent`, owner: ME && ME.name || "you", owner_first: ownerFirst,
+    const named = o.name && !/'s agent$/.test(o.name) ? o.name : `${ownerFirst}'s agent`;   // a default name follows the owner; only a name the person typed is kept as is
+    return { name: named, owner: ME && ME.name || "you", owner_first: ownerFirst,
              city: o.city || "Gurugram", budget_inr: o.budget_inr || 2000, pickup: o.pickup || "6 pm today", near: o.near || null, place: o.place || "" };
   }
   function meLine() {
@@ -413,10 +414,10 @@
     const SC = kept || { what: r.what, where: a.city, brand, places: [], reads: {}, done: false };
     let f = 0, w = 0, li = 0, ag = 0;
     const tally = () => { const ps = SC.places, rd = SC.reads; f = ps.length; w = ps.filter((p) => p.site).length; li = ps.filter((p) => rd[p.id] && rd[p.id].let_in).length; ag = ps.filter((p) => rd[p.id] && rd[p.id].card === "found").length; $("#counts").innerHTML = counts(f, w, li, ag); };
-    const place = (ps) => { ps.forEach((p) => { const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="pin ${p.brand ? "brand" : ""}" data-pin="${esc(p.id)}"></div>`, iconSize: [12, 12] }) }).addTo(scanLayer).bindTooltip(esc(p.name)); scanPins[p.id] = m; });
+    const place = (ps) => { ps.forEach((p) => { const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="pin ${p.brand ? "own" : ""}" data-pin="${esc(p.id)}"></div>`, iconSize: [12, 12] }) }).addTo(scanLayer).bindTooltip(esc(p.name)); scanPins[p.id] = m; });
       if (ps.length) scanMap.fitBounds(L.latLngBounds([home, ...ps.map((p) => [p.lat, p.lon])]).pad(0.12), { animate: !kept, duration: 1.2 }); };
     const pinEl = (id) => document.querySelector(`[data-pin="${CSS.escape(id)}"]`);
-    const born = (p, rd, i) => { const el = pinEl(p.id); if (el) el.className = `pin in pop ${p.brand ? "brand" : ""}`; const b = $("#births"); const old = b.querySelector(`[data-id="${CSS.escape(p.id)}"]`); if (old) old.outerHTML = birth(p, rd, i); else b.insertAdjacentHTML("afterbegin", birth(p, rd, i)); tally(); };
+    const born = (p, rd, i) => { const el = pinEl(p.id); if (el) el.className = `pin in pop ${p.brand ? "own" : ""}`; const b = $("#births"); const old = b.querySelector(`[data-id="${CSS.escape(p.id)}"]`); if (old) old.outerHTML = birth(p, rd, i); else b.insertAdjacentHTML("afterbegin", birth(p, rd, i)); tally(); };
     const radar = (on) => { const el = $("#radar"); if (!el) return; radarOn = on; if (!on) { el.classList.remove("on"); return; } const c = scanMap.latLngToContainerPoint(home); el.style.left = c.x + "px"; el.style.top = c.y + "px"; el.classList.add("on"); const t0 = performance.now(); const spin = () => { if (!radarOn || !$("#radar")) return; el.style.transform = `rotate(${((performance.now() - t0) / 8000 * 360) % 360}deg)`; requestAnimationFrame(spin); }; requestAnimationFrame(spin); };
     const finish = () => {
       radar(false); S.scan = SC; keep();

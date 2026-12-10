@@ -15,7 +15,7 @@ const BRAND = process.env.BRAND || "Haldiram";   // the brand the ask names, as 
       await p.evaluate(() => localStorage.removeItem('am.v2')); await p.goto(`${BASE}/`); await waitFor('#ask', 20000);
 
       // ---- 1. the ask
-      ok('01 opens on the ask: the claim, one composer, the agent as one settings line', /01/.test(await step()) && await has('#ask') && /shops for .* budget INR/.test(await txt('.me')), await txt('.me'));
+      ok('01 opens on the ask: the claim, one composer, the agent as one settings line', /01/.test(await step()) && await has('#ask') && /'s agent · shops in .* budget INR/.test(await txt('.me')), await txt('.me'));
       ok('the claim is the website\'s words', /Your customers have agents/.test(await txt('.h-hero')), await txt('.h-hero'));
       await tap('[data-change]', 'Change'); ok('the settings sheet opens, and is small', await p.locator('#sheet.on').isVisible(), '');
       await p.fill('#f-owner', 'Anirudh'); await p.fill('#f-budget', '2000'); await tap('#f-save', 'Save');
@@ -73,7 +73,7 @@ const BRAND = process.env.BRAND || "Haldiram";   // the brand the ask names, as 
       ok('the errand ends', ended, await txt('.pane.on'));
       const held = await has('.ticket');
       ok('the hold lands as a ticket with a number and a pickup code', held && /#1\d\d/.test(await txt('.ticket .no')) && /[A-Z]\d{3}/.test(await txt('.ticket .code')), await txt('.ticket, .note, .err'));
-      ok('each store turn names the door it came through', /over a2a/i.test(await txt('.htalk summary')), await txt('.htalk summary'));
+      ok('each store turn names the door it came through', /over a2a/i.test(await p.$$eval('.htalk summary', (x) => x.map((e) => e.textContent).join(' '))), await p.$$eval('.htalk summary', (x) => x.map((e) => e.textContent).join(' ')));
       ok('the raw message each way and the store\'s steps are one tap away', await has('.htalk details pre') && (await p.$$('.htalk .tools span')).length >= 1, (await p.$$('.htalk .tools span')).length);
       await clean('07 the errand'); await shot('v2-07-errand');
       if (held) await tap('#n8', 'Open the doors'); else { log('SKIP doors and counter: no hold landed'); await q.done(); continue; }
