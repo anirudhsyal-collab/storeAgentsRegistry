@@ -222,6 +222,14 @@
   .htalk .tools{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px} .htalk .tools span{font-size:12px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:99px;padding:3px 10px;background:var(--bg)} .htalk .tools span b{font-weight:500;color:var(--ink)}
   .htalk details{max-width:680px;margin:-2px 0 8px} .htalk summary{cursor:pointer;list-style:none;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding:2px 0} .htalk summary::-webkit-details-marker{display:none}
   .htalk pre{margin:6px 0 0;max-height:240px}
+  /* the customer's phone, beside every scene: what their assistant says while the work happens */
+  .ph{margin-top:18px;border:1px solid var(--line-2);border-radius:26px;background:#0b0c11;padding:12px 10px 10px;box-shadow:0 20px 60px -30px rgba(0,0,0,.9),0 0 0 4px #121319} .ph .notch{width:70px;height:16px;border-radius:10px;background:#121319;margin:0 auto 10px}
+  .ph .hd{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);padding:0 6px 8px;border-bottom:1px solid var(--line)} .ph .hd b{color:var(--ink);font-weight:500}
+  .ph .ms{padding:10px 4px 4px;display:grid;gap:8px;max-height:300px;overflow:auto} .ph .m{max-width:90%;padding:8px 11px;border-radius:13px;font-size:12.5px;line-height:1.45;animation:rise .4s var(--ease) both} .ph .m.u{justify-self:end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px} .ph .m.a{justify-self:start;background:var(--field,rgba(255,255,255,.04));border:1px solid var(--line);border-bottom-left-radius:4px}
+  .ph .m .tl{display:grid;gap:3px;margin-top:5px} .ph .m .tl span{font:400 10.5px var(--mono);color:var(--blue);padding:2px 7px;border:1px solid rgba(108,198,255,.3);border-radius:7px;background:var(--blue-tint,rgba(108,198,255,.1))} .ph .m .tl span.ok{color:var(--green);border-color:rgba(82,201,143,.3)}
+  .ph .in{margin:6px 4px 0;border:1px solid var(--line-2);border-radius:99px;padding:6px 12px;font-size:11.5px;color:var(--ink-3)}
+  .ev-rows{display:grid;gap:4px;margin-top:6px} .ev-row{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:10px;font-size:12.5px;line-height:1.45;padding:5px 0;border-bottom:1px solid var(--line)} .ev-row b{font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ev-row span{color:var(--ink-2)} .ev-row .mono{font-size:11px;color:var(--red)}
+  .quotes{display:grid;gap:8px;margin-top:6px} .quote{border-left:2px solid var(--accent);padding:6px 12px;font-size:13.5px;line-height:1.5;color:var(--ink);background:var(--amber-tint,rgba(255,181,71,.08));border-radius:0 10px 10px 0;font-style:italic} .quote small{display:block;font-style:normal;font-size:11.5px;color:var(--ink-3);margin-top:3px}
   @media (max-width:900px){
     .app{height:auto;min-height:100vh} header.top{position:sticky;top:0;height:56px;padding:0 10px;gap:8px} .who{display:none}
     .steps{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
@@ -302,9 +310,17 @@
     return { name: named, owner: ME && ME.name || "you", owner_first: ownerFirst,
              city: o.city || "Gurugram", budget_inr: o.budget_inr || 2000, pickup: o.pickup || "6 pm today", near: o.near || null, place: o.place || "" };
   }
+  function phoneHTML() {
+    const a = agent(), L = (S.phone || []).slice(-8);
+    return `<div class="ph" id="ph"><div class="notch"></div><div class="hd"><b>${esc(a.owner_first)}'s assistant</b><span>${esc(a.city)}</span></div><div class="ms">${L.map((m) => `<div class="m ${m.who}">${m.html}</div>`).join("") || `<div class="m a">What shall I get for you, ${esc(a.owner_first)}?</div>`}</div><div class="in">Message…</div></div>`;
+  }
+  function phoneSay(who, html, replaceLast) {   // the customer's side of the story, kept with the rest of the state
+    S.phone = S.phone || []; if (replaceLast && S.phone.length && S.phone.at(-1).who === who) S.phone[S.phone.length - 1] = { who, html }; else S.phone.push({ who, html }); S.phone = S.phone.slice(-12); keep();
+    const el = $("#ph"); if (el) { el.outerHTML = phoneHTML(); const ms = $("#ph .ms"); if (ms) ms.scrollTop = ms.scrollHeight; }
+  }
   function meLine() {
     const a = agent();
-    return `<div class="me"><div class="av">${esc(a.name[0])}</div><div class="t"><b>${esc(a.name)}</b> · shops in ${esc(a.city)} · budget ${inr(a.budget_inr)} · pickup by ${esc(a.pickup)}</div><button class="ch" data-change>Change</button></div>`;
+    return phoneHTML() + `<div class="me"><div class="av">${esc(a.name[0])}</div><div class="t"><b>${esc(a.name)}</b> · shops in ${esc(a.city)} · budget ${inr(a.budget_inr)} · pickup by ${esc(a.pickup)}</div><button class="ch" data-change>Change</button></div>`;
   }
   function openSheet() {
     const a = agent();
@@ -342,7 +358,15 @@
   $("#signout").onclick = async () => { await fetch("/api/logout", { method: "POST" }); location.reload(); };
   document.addEventListener("click", (e) => { if (e.target.closest("[data-change]")) openSheet(); });
 
-  function go(n) { S.step = n; S.furthest = Math.max(furthest(), n); keep(); render(); }
+  function go(n) { S.step = n; S.furthest = Math.max(furthest(), n); keep(); render(); narrate(n); }
+  function narrate(n) {   // what the customer's assistant says as each step lands, once per step
+    S.said = S.said || {}; if (S.said[n]) return; const c = S.check, B = S.built; let t = "";
+    if (n === 3 && c) t = `${esc(c.brand)}: I can find it, but I cannot buy from it. No agent to ask, no stock I can read, nothing I can hold. You would have to phone.`;
+    if (n === 4 && c && c.ready) t = `It stands on ${esc(c.ready.rung || "Answer")}. ${c.ready.in_place || 0} of 15 steps to agent-ready are in place.`;
+    if (n === 6 && B) t = `${esc(B.brand)} now has a Store Agent. I can read its card at ${esc(B.doors.card.replace(/^https?:\/\//, "").split("/")[0])}.`;
+    if (n === 8 && S.talk && S.talk.result && S.talk.result.holds && S.talk.result.holds.length) { const h = S.talk.result.holds.at(-1); t = `Held. ${h.qty} × ${esc(h.unit)} of ${esc(h.item)} at ${esc(h.branch)} until ${esc(tm(h.until))}. Pickup code <b>${esc(h.code)}</b>.`; }
+    if (t) { S.said[n] = true; phoneSay("a", t); }
+  }
   function side(html) { $("#story").innerHTML = html; }
   function scene(html) { $("#scene").innerHTML = `<div class="pane on">${html}</div>`; }
   const words = (h) => h.trim().split(/\s+/).map((t, i) => `<span class="w"><span style="--i:${i}">${t}</span></span>`).join(" ");   // each word rises on its own, 70 ms apart; tags stay inside their word
@@ -382,7 +406,7 @@
     const ta = $("#ask");
     $("#scene").addEventListener("click", (e) => { const c = e.target.closest("[data-ex]"); if (c) { ta.value = c.dataset.ex; ta.focus(); } });
     const send = async () => { const t = ta.value.trim(); if (t.length < 4) return; $("#send").disabled = true;
-      try { const got = await api("/api/v2/read", { text: t }); S.ask = t; S.read = got; S.brand = null; S.check = null; S.built = null; S.talk = null; await locate(); go(2); }
+      try { const got = await api("/api/v2/read", { text: t }); S.ask = t; S.read = got; S.phone = [{ who: "u", html: esc(t) }]; S.said = {}; S.brand = null; S.check = null; S.built = null; S.talk = null; await locate(); go(2); }
       catch (e) { $("#send").disabled = false; ta.insertAdjacentHTML("afterend", `<div class="err">${esc(e.message)}</div>`); } };
     $("#send").onclick = send; ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
     ta.focus();
@@ -391,7 +415,9 @@
   // ---------------------------------------------------------------- 2. the sweep: every listing near the person, each read as a shopper's agent reads it
   let scanMap = null, scanPins = {}, scanLayer = null, radarOn = false;
   const counts = (f, w, li, ag) => `<div><b>${f}</b><span>Found on Google</span></div><div><b>${w}</b><span>Have a website</span></div><div><b>${li}</b><span>Let an assistant in</span></div><div><b>${ag}</b><span>Have an agent</span></div>`;
-  const srcRow = (p, rd) => `<div class="src"><i class="y">✓ LISTING</i><i class="${p.site ? "y" : "n"}">${p.site ? "✓" : "✗"} WEBSITE</i>${rd ? `<i class="${rd.let_in ? "y" : rd.let_in === false ? "n" : ""}">${rd.let_in ? "✓" : rd.let_in === false ? "✗" : "–"} AGENTS IN</i><i class="${rd.facts ? "y" : "n"}">${rd.facts ? `✓ ${rd.facts}` : "✗"} FACTS</i><i class="${rd.card === "found" ? "y" : "n"}">${rd.card === "found" ? "✓" : "✗"} AGENT CARD</i>` : `<i>… READING</i>`}</div>`;
+  const srcRow = (p, rd) => `<div class="src"><i class="y">✓ LISTING</i><i class="${p.site ? "y" : "n"}">${p.site ? "✓" : "✗"} WEBSITE</i>${rd ? `<i class="${rd.let_in ? "y" : rd.let_in === false ? "n" : ""}">${rd.let_in ? "✓" : rd.let_in === false ? "✗" : "–"} AGENTS IN</i><i class="${rd.facts ? "y" : "n"}">${rd.facts ? `✓ ${rd.facts}` : "✗"} FACTS</i><i class="${rd.card === "found" ? "y" : "n"}">${rd.card === "found" ? "✓" : "✗"} AGENT CARD</i>` : `<i>… READING</i>`}</div>${rd && rd.evidence && (rd.evidence.title || rd.evidence.status) ? `<div class="d" style="margin-top:3px;font-family:var(--mono);font-size:11px">${esc(evidence(rd))}</div>` : ""}`;
+  const evidence = (rd) => { const e = rd.evidence || {}; if (!e.status && e.said) return `${e.said}`; const bits = [e.status ? `HTTP ${e.status}` : "", e.server ? e.server : "", e.title ? `“${e.title}”` : "", e.types && e.types.length ? e.types.join(", ") : (e.status ? "no schema.org facts" : "")].filter(Boolean); return bits.join(" · "); };
+  const dropWhy = (p, rd, word) => { const e = (rd && rd.evidence) || {}; if (word === "no website") return "the listing names no website"; if (word === "turned away") return e.status ? `its site answered HTTP ${e.status}${e.server ? ` from ${e.server}` : ""}: ${e.verdict}` : `its site ${e.said || "gave no answer"}`; if (word === "no facts") return `its page “${e.title || p.site}” carries no schema.org facts a machine can read`; if (word === "no agent card") return `nothing at ${(e.card_url || "").replace(/^https?:\/\//, "") || p.site + "/.well-known/agent-card.json"}`; return word; };
   const birth = (p, rd, i) => `<div class="birth" data-id="${esc(p.id)}" style="--i:${i}"><div class="n"><span class="bn">${esc(p.name)}${p.brand ? `<span class="tagb">brand</span>` : ""}</span><span>${p.rating ? `${p.rating}★ · ${(p.reviews || 0).toLocaleString("en-IN")}` : "no rating"}${p.km != null ? ` · ${p.km} km` : ""}</span></div><div class="d">${esc(p.address)}</div>${srcRow(p, rd)}</div>`;
   function s2() {
     const a = agent(), r = S.read || {}, brand = r.brand || "";
@@ -446,9 +472,9 @@
       try {
         await sse("/api/v2/scan", { what: r.what, where: a.city, brand, near: a.near }, (ev, d) => {
           if (ev === "stage") $("#stageLine").innerHTML = stageL(esc(d.text));
-          else if (ev === "found") { SC.places = d.places; place(d.places); tally(); }
+          else if (ev === "found") { SC.places = d.places; place(d.places); tally(); phoneSay("a", `Google ranks ${d.places.length} for ${esc(r.what)} near you. Reading each one: its site, its facts, its agent card…`); }
           else if (ev === "read") { SC.reads[d.id] = d; const p = SC.places.find((x) => x.id === d.id); if (p) { $("#stageLine").innerHTML = stageL(`Read ${esc(p.name)}: ${p.site ? `${d.let_in ? "its site let our agent in" : d.let_in === false ? "its site turned our agent away" : "its site did not answer"}, ${d.card === "found" ? "an agent card" : "no agent card"}` : "no website on the listing"}`); born(p, d, i++); } }
-          else if (ev === "done") { SC.done = true; finish(); }
+          else if (ev === "done") { SC.done = true; finish(); const ag = SC.places.filter((p) => SC.reads[p.id] && SC.reads[p.id].card === "found").length; phoneSay("a", ag ? `${ag} of ${SC.places.length} have an agent I can talk to.` : `None of the ${SC.places.length} has an agent I can talk to. I can tell you where they are; I cannot check a shelf or hold anything.${brand ? ` Shall I try ${esc(brand)} directly?` : ""}`, true); }
           else if (ev === "error") { radar(false); $("#stageLine").innerHTML = `<span class="chip bad">stopped</span><span>${esc(d.text)}</span>`; $("#lead").innerHTML = `<div class="err">${esc(d.text)}</div><div class="cta"><button class="btn primary" id="goBrand">Go to ${esc(brand || "the brand")} anyway</button></div>`; if ($("#goBrand")) $("#goBrand").onclick = () => { S.brand = { name: brand, site: r.site || "" }; go(3); }; }
         });
         if (!SC.done) throw new Error("The sweep closed before it finished. Try again.");
@@ -502,7 +528,7 @@
     let alive = ps.slice(); const rows = [];
     checks.forEach(([name, test, word], i) => { const pass = alive.filter(test), drop = alive.filter((p) => !test(p)); const n = pass.length;
       rows.push(dstep(n ? (drop.length ? "gap" : "done") : "shut", i + 1, `${name}<span class="cnt ${n ? (drop.length ? "" : "ok") : "bad"}">${n} of ${alive.length}</span>`,
-        drop.length ? `<div class="chips">${drop.slice(0, 5).map((p) => `<span class="chip bad sm">${esc(p.name)} · ${word}</span>`).join("")}${drop.length > 5 ? `<span class="chip plain sm">+${drop.length - 5} more</span>` : ""}</div>` : "", "")); alive = pass; });
+        drop.length ? `<div class="ev-rows">${drop.slice(0, 6).map((p) => `<div class="ev-row"><b>${esc(p.name)}</b><span>${esc(dropWhy(p, rd(p), word))}</span></div>`).join("")}${drop.length > 6 ? `<details class="fold"><summary>See all ${drop.length}</summary><div class="ev-rows">${drop.slice(6).map((p) => `<div class="ev-row"><b>${esc(p.name)}</b><span>${esc(dropWhy(p, rd(p), word))}</span></div>`).join("")}</div></details>` : ""}</div>` : "", "")); alive = pass; });
     return `<div class="dflow funnel"><div class="eyebrow" style="margin:18px 0 8px">${esc(agent().name)} rejects, in order</div>${rows.join("")}<p class="quiet" style="margin:0 0 6px">None of the ${ps.length} can transact today. It goes to the one you asked for and reads it door by door.</p></div>`;
   }
 
@@ -529,6 +555,7 @@
     else if (ev === "listing") buildStep("listing", d.state === "found" ? "done" : "gap", `Reads its Google listing${d.kept ? " <span class=\"chip plain sm\">from today's read</span>" : ""}`, d.name ? `<div class="chips"><span class="chip ok">${esc(d.name)}</span>${d.type ? `<span class="chip plain">${esc(d.type)}</span>` : ""}${d.rating ? `<span class="chip plain">${d.rating}★ · ${(d.reviews || 0).toLocaleString("en-IN")} reviews</span>` : ""}${d.website ? `<span class="chip info">${esc(d.website.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</span>` : `<span class="chip warn">no website on the listing</span>`}</div>${d.address ? `<div class="quiet" style="margin-top:4px">${esc(d.address)}</div>` : ""}` : "No listing we can be sure is theirs.", "");
     else if (ev === "web") buildStep("web", d.site ? (d.let_in ? "done" : "shut") : "gap", d.site ? `Reads ${esc(d.site)} as an assistant` : "Looks for a website", d.site ? `<div class="chips"><span class="chip ${d.let_in === d.visitors ? "ok" : d.let_in ? "warn" : "bad"}">${d.let_in} of ${d.visitors} assistants let in</span><span class="chip ${d.facts.length ? "ok" : "warn"}">${d.facts.length ? `${d.facts.length} kinds of facts: ${esc(d.facts.slice(0, 3).join(", "))}` : "no facts a machine can read"}</span><span class="chip ${d.llms_txt ? "ok" : "plain"}">${d.llms_txt ? "llms.txt" : "no llms.txt"}</span>${d.host ? `<span class="chip plain">hosted on ${esc(d.host)}</span>` : ""}</div>` : "The listing names no website, so there is nothing to read.", "");
     else if (ev === "agent") buildStep("agent", d.state === "found" ? "done" : "shut", `Looks for its agent card`, `<span class="mono addr">${esc((d.card || "").replace(/^https?:\/\//, ""))}</span> · <span class="chip ${d.state === "found" ? "ok" : "bad"} sm">${d.state === "found" ? "found" : "nothing there"}</span>`, "");
+    else if (ev === "reviews") buildStep("reviews", "done", `Reads what ${(d.n || 0).toLocaleString("en-IN")} customers say about it`, `<div class="quotes">${d.quotes.map((q) => `<div class="quote">“${esc(q.text)}”<small>${esc(q.who)}${q.when ? ` · ${esc(q.when)}` : ""}${q.rating ? ` · ${q.rating}★` : ""}</small></div>`).join("")}</div>`, "");
     else if (ev === "stage" && d.step === "model") buildStep("model", "now", esc(d.text), d.kept ? "" : `<div class="think" style="margin:4px 0 0">${stageL("Engaging our Store Agent builder")} <span data-sec>0s</span></div>`, "");
     else if (ev === "graph") { buildStep("model", "done", `Writes its manner and a sample shelf for one branch`, "", ""); buildStep("graph", "done", `Builds the knowledge graph: ${d.nodes.length} nodes`, `<div class="graph">${d.nodes.map((n, i) => `<div class="gnode ${n.state}" style="--i:${i}"><i></i><div><div class="k">${esc(n.k)}</div><div class="v">${esc(n.v || "—")}</div><div class="s">${esc(n.src)}</div></div></div>`).join("")}</div><div class="gkey"><span><i style="background:var(--green)"></i>${G.read}</span><span><i style="background:var(--blue)"></i>${G.written}</span><span><i style="background:var(--amber)"></i>${G.sample}</span><span><i style="background:var(--red)"></i>${G.missing}</span></div>`, ""); }
     else if (ev === "card") buildStep("card", "done", `Writes its agent card and ${d.tools.length} tools`, `<div class="chips">${d.tools.map((t) => `<span class="chip info">${esc(skill(t))}</span>`).join("")}</div>`, "");
@@ -537,7 +564,7 @@
   }
   async function s5() {
     const c = S.check, a = agent(), b = S.brand || {}; if (!c) return go(3);
-    side(hero("05 · Build its agent", `${esc(a.name)} builds <em>${esc(c.brand)}</em>'s Store Agent.`,
+    side(hero("05 · Build its agent", `${esc(a.name)} builds the Store Agent for <em>${esc(c.brand)}</em>.`,
       `Watch it being built: the listing and site read into facts, its manner written from its reviews, the knowledge graph, the card, the address it answers at. Then what it can and cannot do from public data alone.`));
     scene(`<div class="say"><div class="av"></div><div class="bub" id="blead">Building ${esc(c.brand)}'s Store Agent at run time…</div></div><div class="dflow" id="bsteps"></div><div id="bresult"></div>`);
     const result = () => {
@@ -579,7 +606,7 @@
   // ---------------------------------------------------------------- 7. the errand, over A2A, turn by turn, until the hold lands
   function s7() {
     const B = S.built, a = agent(); if (!B) return go(5);
-    side(hero("07 · The errand", `${esc(a.name)} asks. <em>${esc(B.brand)}</em>'s agent answers.`,
+    side(hero("07 · The errand", `${esc(a.name)} asks. The agent of <em>${esc(B.brand)}</em> answers.`,
       `Two agents, in words, over the open A2A protocol: stock, price together, the hold. Every message each way is shown, and each step the store's agent took to answer. Your agent stays inside ${inr(a.budget_inr)}; the store's stays inside its ${B.store.limits.max_discount_pct}% limit.`) + meLine());
     const T = S.talk || { turns: [], result: null };
     const say = (who, body) => `<div class="bub ${who}"><i>${who === "you" ? esc(a.name) : esc(B.brand) + "'s Store Agent"}</i>${body}</div>`;
@@ -598,7 +625,7 @@
     const run = async () => {
       T.turns = []; T.result = null; T.error = null; T.running = true; S.talk = T; keep(); draw(); startTick();
       try {
-        await sse("/api/v2/talk", { slug: B.slug, ask: S.ask, agent: a }, (ev, d) => { if (ev === "turn") T.turns.push(d); if (ev === "result") T.result = d; if (ev === "error") T.error = d.text; S.talk = T; keep(); draw(); });
+        await sse("/api/v2/talk", { slug: B.slug, ask: S.ask, agent: a }, (ev, d) => { if (ev === "turn") { T.turns.push(d); if (d.who === "you") phoneSay("a", `<span class="quiet">Asking ${esc(B.brand)}'s agent:</span> ${esc(d.text)}`); else phoneSay("a", `${esc(d.text)}${d.tools && d.tools.length ? `<div class="tl">${d.tools.map((x) => `<span class="ok">${esc((CALL[x.tool] || x.tool).toLowerCase())}${x.said ? ` · ${esc(x.said.slice(0, 60))}` : ""}</span>`).join("")}</div>` : ""}`); } if (ev === "result") T.result = d; if (ev === "error") T.error = d.text; S.talk = T; keep(); draw(); });
       } catch (e) { T.error = e.message; }
       T.running = false; stopTick(); S.talk = T; keep(); draw();
     };
