@@ -1764,13 +1764,19 @@ async def v2_scan(request: Request, body: dict):
 
     async def read_one(http: httpx.AsyncClient, p: dict) -> dict:
         t0 = time.time()
-        out = {"id": p["id"], "site": p["site"], "let_in": None, "facts": 0, "card": "none"}
+        out = {"id": p["id"], "site": p["site"], "let_in": None, "facts": 0, "card": "none", "evidence": {}}
         if p["site"]:
             try:
                 k = await findme.knock(http, f"https://{p['site']}/", findme.VISITORS[0]["ua"])
-                out["let_in"] = findme.verdict_of(k) == "let in"
-                out["facts"] = len((findme.facts_on_page(k["body"]) if out["let_in"] else {}).get("types") or [])
-                out["card"] = (await findme.read_agent(http, p["site"])).get("state", "missing")
+                verdict = findme.verdict_of(k)
+                out["let_in"] = verdict == "let in"
+                on_page = findme.facts_on_page(k["body"]) if out["let_in"] else {}
+                out["facts"] = len(on_page.get("types") or [])
+                card = await findme.read_agent(http, p["site"])
+                out["card"] = card.get("state", "missing")
+                out["evidence"] = {"status": k.get("status"), "server": (k.get("server") or "")[:40], "verdict": verdict, "said": (k.get("said") or "")[:120],
+                                   "title": (on_page.get("title") or "")[:90], "types": (on_page.get("types") or [])[:4], "card_url": f"https://{p['site']}/.well-known/agent-card.json",
+                                   "card_said": str(card.get("said") or card.get("state") or "")[:120]}
             except Exception:   # one slow or odd site never stops the sweep
                 out["card"] = "missing"
         out["ms"] = int((time.time() - t0) * 1000)
@@ -1887,8 +1893,37 @@ def v2_graph(facts: dict, st: dict, read: dict) -> list:
            node("Facts on its page", f"{len(types)} kinds: {', '.join(types[:3])}" if types else "none a machine can read", "read" if types else "missing", "home page"),
            node("Catalogue", f"{len(st['items'])} items with prices", "sample", "loaded for this demo"),
            node("Stock", f"per item at {st['branch'].get('name') or 'the branch'}", "sample", "loaded for this demo"),
-           node("Limits", f"{st['limits'].get('max_discount_pct', 0)}% max discount · {st['limits'].get('max_qty_per_hold', 0)} per hold · holds to {st['limits'].get('holds_until', '22:00')}", "sample", "loaded for this demo")]
+           node("Limits", f"{st['limits'].get('max_discount_pct', 0)}% max discount · {st['limits'].get('max_qty_per_hold', 0)} per hold · holds to {storeagent.clock_word(st['limits'].get('holds_until', '22:00'))}", "sample", "loaded for this demo")]
     return out
+
+
+async def v2_quotes(place_id: str) -> list:
+    """Up to three of the listing's own reviews, the words the manner is written from. One Places details read, paid, cached a week."""
+    api = os.getenv("GOOGLE_PLACES_API_KEY")
+    if not api or not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", place_id):
+        return []
+    key = f"v2:quotes:{place_id}"
+    kept = store.get(key)
+    if kept and time.time() - kept.get("t", 0) < 7 * 86400:
+        return kept["quotes"]
+    try:
+        async with httpx.AsyncClient(timeout=8) as http:
+            r = await http.get(f"https://places.googleapis.com/v1/places/{place_id}", headers={"X-Goog-Api-Key": api, "X-Goog-FieldMask": "reviews"})
+            r.raise_for_status()
+            raw = r.json().get("reviews") or []
+    except (httpx.HTTPError, ValueError):
+        return []
+    quotes = []
+    for rv in raw:
+        text = " ".join(str((rv.get("text") or {}).get("text") or "").split())
+        if len(text) < 30:
+            continue
+        quotes.append({"text": text[:220] + ("…" if len(text) > 220 else ""), "who": str((rv.get("authorAttribution") or {}).get("displayName") or "A customer").split(" ")[0],
+                       "when": str(rv.get("relativePublishTimeDescription") or ""), "rating": rv.get("rating")})
+        if len(quotes) == 3:
+            break
+    store.put(key, {"t": time.time(), "quotes": quotes})
+    return quotes
 
 
 async def v2_build_steps(request: Request, body: dict):
@@ -1918,6 +1953,11 @@ async def v2_build_steps(request: Request, body: dict):
     facts["name"] = storeagent.brand_display(brand, L) or facts.get("name") or brand
     existing = store.get(v2_key(slug))
     if existing and not body.get("fresh"):
+        if existing.get("quotes") is None:   # built before quotes were read: read them once now
+            existing["quotes"] = await v2_quotes(L.get("id") or "")
+            store.put(v2_key(slug), existing)
+        if existing.get("quotes"):
+            yield "reviews", {"quotes": existing["quotes"], "n": L.get("reviews")}
         yield "stage", {"step": "model", "text": f"{facts['name']}'s Store Agent was built today; reading it back", "kept": True}
         st = existing["store"]
     else:
@@ -1926,6 +1966,10 @@ async def v2_build_steps(request: Request, body: dict):
             raise HTTPException(status_code=429, detail=f"You've built {V2_DAILY_STORES} Store Agents today. More tomorrow.")
         meter = SpendMeter()
         budget = max(100, min(int(body.get("budget_inr") or 2000), 5_000_000)) if str(body.get("budget_inr") or "").isdigit() else 2000
+        quotes = await v2_quotes(L.get("id") or "")
+        if quotes:
+            facts["reviews"] = " / ".join(q["text"] for q in quotes)[:900]
+            yield "reviews", {"quotes": quotes, "n": L.get("reviews")}
         sysm, inp = storeagent.demo_prompt(facts, kind, str(body.get("what") or ""), budget)
         yield "stage", {"step": "model", "text": f"Writing {facts['name']}'s manner from {int(L.get('reviews') or 0):,} reviews and its listing, and a sample shelf for one branch"}
         try:
@@ -1936,7 +1980,7 @@ async def v2_build_steps(request: Request, body: dict):
         if not st["items"]:
             raise HTTPException(status_code=502, detail="The sample stock came back empty. Try again.")
         facts["about"] = facts.get("about") or st["about"]
-        existing = {"slug": slug, "site": site, "brand": facts["name"], "kind": kind, "facts": facts, "store": st, "token": storeagent.token(),
+        existing = {"slug": slug, "site": site, "brand": facts["name"], "kind": kind, "facts": facts, "store": st, "token": storeagent.token(), "quotes": quotes,
                     "holds": [], "calls": [], "by": who, "at": now_iso(), "read_at": read.get("at"), "spent_usd": round(meter.dollars, 4)}
         store.put(v2_key(slug), existing)
         record(request, who, "v2build", area=slug)

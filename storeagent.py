@@ -438,6 +438,15 @@ def _find(store: dict, q: str) -> list:
 DEMO_TZ = ZoneInfo(os.environ.get("DEMO_TZ") or "Asia/Kolkata")   # the store's clock, wherever the server runs
 
 
+def clock_word(hhmm: str) -> str:
+    """22:00 -> 10 pm, 18:30 -> 6:30 pm: the hour as a person says it."""
+    try:
+        h, m = (int(x) for x in str(hhmm).split(":")[:2])
+    except ValueError:
+        return str(hhmm)
+    return f"{h % 12 or 12}{'' if m == 0 else f':{m:02d}'} {'am' if h < 12 else 'pm'}"
+
+
 def now_local() -> datetime:
     return datetime.now(DEMO_TZ)
 

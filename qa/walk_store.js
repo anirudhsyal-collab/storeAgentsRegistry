@@ -37,7 +37,7 @@ const BRAND = process.env.BRAND || "Haldiram";   // the brand the ask names, as 
       ok('the verdict is one sentence in bold, then why', /can be found|can transact/.test(verdict), verdict.slice(0, 160));
       const stat = await p.$$eval('.stats b', (x) => x.map((b) => b.innerText));
       ok('three figures: steps in place of 15, the rung, the visitors let in', stat.length === 3 && / of 15$/.test(stat[0]), stat.join(' | '));
-      ok('03 rejects every listing of the sweep in order, each with the check it failed', (await p.$$('.funnel .dstep')).length === 7 && /no agent card/.test(await txt('.funnel')), (await p.$$('.funnel .dstep')).length);
+      ok('03 rejects every listing of the sweep in order, each with the check it failed', (await p.$$('.funnel .dstep')).length === 7 && /agent-card\.json|no agent card/.test(await txt('.funnel')), (await p.$$('.funnel .dstep')).length);
       ok('each door has a state pill and the fix in amber', (await p.$$('.rows .row .pill')).length >= 3, (await p.$$('.rows .row .pill')).length);
       ok('the listing opens on Google in one tap', await has('a[href*="google.com/maps"], a[href*="maps.google"], a[href*="maps.app"], a[href*="g.page"]'), '');
       await clean('03 why'); await shot('v2-03-why');

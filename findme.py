@@ -221,7 +221,7 @@ def km(a: tuple, b: tuple) -> float:
 
 def _row(p: dict) -> dict:
     loc = p.get("location") or {}
-    return {"lat": loc.get("latitude"), "lon": loc.get("longitude"), "name": (p.get("displayName") or {}).get("text", ""), "address": p.get("formattedAddress", ""),
+    return {"id": p.get("id") or "", "lat": loc.get("latitude"), "lon": loc.get("longitude"), "name": (p.get("displayName") or {}).get("text", ""), "address": p.get("formattedAddress", ""),
             "website": p.get("websiteUri") or "", "maps": p.get("googleMapsUri") or "", "rating": p.get("rating"),
             "reviews": p.get("userRatingCount"), "type": (p.get("primaryTypeDisplayName") or {}).get("text", ""),
             "open": p.get("businessStatus", "")}
