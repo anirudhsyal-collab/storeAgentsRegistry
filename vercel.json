@@ -3,7 +3,7 @@
   "regions": [
     "sin1"
   ],
-  "ignoreCommand": "bash -c '[ \"$VERCEL_GIT_COMMIT_REF\" = main ] && echo \"$VERCEL_GIT_COMMIT_MESSAGE\" | grep -q \"\\[deploy\\]\" && exit 1 || exit 0'",
+  "ignoreCommand": "bash -c '[ \"$VERCEL_GIT_COMMIT_REF\" = v2 ] && exit 1; [ \"$VERCEL_GIT_COMMIT_REF\" = main ] && echo \"$VERCEL_GIT_COMMIT_MESSAGE\" | grep -q \"\\[deploy\\]\" && exit 1 || exit 0'",
   "functions": {
     "main.py": {
       "maxDuration": 300,

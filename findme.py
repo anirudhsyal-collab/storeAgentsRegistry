@@ -168,7 +168,7 @@ async def read_listing(http: httpx.AsyncClient, query: str, site: str = "", near
     if not key:
         return {"state": "unread", "why": "our listing reader isn't switched on here"}
     try:
-        body = {"textQuery": query[:120], "pageSize": 3}
+        body = {"textQuery": query[:120], "pageSize": 5}
         if near:   # Google ranks by where the search comes from: search near the person, never near our server
             body["locationBias"] = {"circle": {"center": {"latitude": near[0], "longitude": near[1]}, "radius": 50000.0}}
         r = await http.post(PLACES_URL, json=body,
@@ -184,8 +184,8 @@ async def read_listing(http: httpx.AsyncClient, query: str, site: str = "", near
     close = lambda r: bool(near) and r.get("lat") is not None and km(near, (r["lat"], r["lon"])) <= LIKELY_KM   # unknown place: never sure
     best = next((r for r in rows if is_theirs(r, site) == "yours"), None) or next((r for r in rows if is_theirs(r, site) and close(r)), None)
     if not best:
-        return {"state": "unsure", "query": query, "closest": rows[0]}
-    return {"state": "found", "query": query, "match": is_theirs(best, site), **best}
+        return {"state": "unsure", "query": query, "closest": rows[0], "rows": rows}
+    return {"state": "found", "query": query, "match": is_theirs(best, site), "rows": rows, **best}
 
 
 def queries_for(title: str, site: str) -> list:

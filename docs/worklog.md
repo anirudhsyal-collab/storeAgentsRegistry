@@ -745,3 +745,40 @@
 9. Production walk (4de6580) found the page's own Discovery step dropping 22 of 30 dhokla shops for "no price range": the page re-checks with the dinner rule. Now an order run keeps them; they are asked their price in the talk.
 10. walk_listings now watches the run as a person would, counting the businesses on screen until the result opens: locally 30 of 30, the first at 23 s, result at 55 s.
 11. Production (c098b0f): walk_listings 12/12 at 1440 and 390; 30 of 30 businesses on screen during the scan (first at 30 s and 24 s), result at about a minute. Dinner journey 226/225.
+
+## 2026-12-09 — V2: the demo sits a business down and builds its Store Agent
+
+1. His CEO's direction, with the V2 website zip and the A2A playbook: the hero is the business, not the person's agent. Design read in `docs/v2-demo-design.md`; branch `v2`; production untouched.
+2. `storeagent.py`: the fifteen steps (Connect, Build, Publish) and the ladder rung read from a public read, never guessed ("not visible from outside" stays dashed); the connector board per industry; what the agent can and cannot do.
+3. One Store Agent brain with four tools over sample stock (labelled on every screen): search_catalog, check_local_stock, negotiate_bundle_quote, reserve_in_store_pickup. One price rule for quotes and holds; a 15% limit, 6-hour holds, a first name only.
+4. Three doors over the brain: a remote MCP server per store (`/mcp/{slug}/{token}`, read-only hints, no auth friction), the A2A card and endpoint (`/store/{slug}/…`), and a plain storefront with an express hold. WhatsApp is "being built".
+5. The page `static/v2/index.html` at `/` (the old one at `/v1`): nine steps, one button each. The person's agent is one settings line with Change. The errand is a real conversation: the person's agent (buyer model) to the Store Agent (worker model with the tools) over our own A2A endpoint, streamed, ending in a ticket with a pickup code. The counter screen `/counter/{slug}` polls the holds.
+6. Guards as tests (`tests/test_storeagent.py`, 10): no imperative aimed at the assistant in any tool text or reply; no field asks for more than a first name; reads carry readOnlyHint; regulated goods dropped from sample stock; the MCP door needs its token; holds from MCP, A2A and the web all land on the counter. 211 tests pass.
+7. Found and fixed on the walk: a name-only listing read took the first listing with no website as "yours" (Haldiram in Rudrapur); now every name read picks from all rows, the person's own town first, then by reviews. OSM's only "Gurugram" is a village in Uttarakhand; the city is Gurgaon, so "gurugram" now reads as gurgaon, and the page takes a city-like hit, never a village.
+8. `qa/walk_store.js`: 60/60 at 1440 and 390, no page errors. Spend for the whole day's walks: $0.15. A hold: #101, 2 × 500 g Kaju Katli, INR 1,170, code W386, at Haldiram's Gurugram Sector 29.
+9. `vercel.json` skipped every non-main branch (exit 0 = ignore), so the test URL never built; now every `v2` commit builds. Team slug found from the public GitHub commit status: the preview is https://agent-market-git-v2-anirudhsyal-2690s-projects.vercel.app.
+10. Build of 62d28c9 succeeded, but the URL answers "Protected by Vercel Authentication" (302). Preview deployment protection has to be switched off in the Vercel project settings (Settings → Deployment Protection → Vercel Authentication → Standard Protection off for previews), and the preview environment needs the same keys as production. Both need his Vercel login; the walk against the preview waits on that.
+11. Security review on the commits: door tokens and pickup codes now come from `secrets`; the errand example escapes brand, item and branch names. Any signed-in tester can read any demo store's token and holds: by design, sample stock and a first name only.
+
+## 2026-12-09 — Any business, not Haldiram's: Lenskart, Cars24, Giva walk to a hold
+
+1. He sent comify.ai ("Every customer. One agent."): their hero is one named customer, her agent and a timed outcome. Ours is one named business, its agent, a timed hold. The point taken: Haldiram's was a case in point; the demo must land for any business.
+2. Walked Lenskart, Cars24 and Giva on local :8080. Three roots found: the industry was read by substring ("evening" matched "ev", so every ask became Automotive); "Cars24 Gurugram" kept the city in the brand; the drafted sample stock could miss the asked item or price it past the budget (a 38,500 pendant against INR 2,000), so the errand ended with no hold.
+3. Fixes in `storeagent.py`: whole-word industry match with the listing's own Google type first; the city stripped from the brand; the asked item always on the shelf within the budget (a booking is a free "slot", the hold says "no charge"); Eyewear and Jewellery kinds with their own connector boards and knowledge gaps; branch names from marketing listing names give only their area ("Sector 15, Gurugram", not "…(First Lens Replacement Free)").
+4. `qa/walk_store.js` takes BRAND and ASK. Proof at 1440: Lenskart 60/60, Cars24 60/60, Giva 60/60, Haldiram's 60/60 earlier. Holds: metal rimless frame INR 1,804; test drive slot, no charge; gold-plated disc pendant INR 1,226. 216 tests pass. Day's spend $0.24.
+5. The walks spent the tester login's 30 Google reads for the day (a real guard, 429 "You've checked 30 businesses today"); freed in the local database only.
+6. Open: Cars24's best-known Gurugram listing is its support office, not a showroom; a brand with no outlet near the person should say so and offer the nearest.
+
+## 2026-12-09 — The demo wears Tarun's palette and type
+
+1. His words: "use Tarun's website colors and fonts, that's beautiful (for this demo)". First read as comify.ai (the site he had just sent) and themed to it; he corrected: Tarun's site is the SingleInterface V2 zip. Re-read its `assets/site.css`: night #07080c, paper #f4efe6 ink, amber "speak" #ffb547 as the accent, shine #6cc6ff, sense #a99bff, spark #ff8a65; Instrument Serif headlines (italic for the accent word), Inter body, JetBrains Mono; paper pill buttons on night; 22px cards.
+2. One theme block `data-theme="night"` in `static/v2/index.html` and `counter.html` over the si-design variables; hard-coded dark values became variables (--on-accent, --raised, --field, --shade). The store agent's bubble is amber with night text, as on the site's own "Store Agent #1847" card.
+3. Walks at 1440 and 390: 60/60 each. Two leftovers from the first theme (a pale green bubble, a light card ring) found on the sweep and removed. Spend for the day's walks $0.31.
+4. His next line: "look at its css and effects, not bad". Lifted from `assets/site.css`: film grain over the stage (overlay, 9%), headline words rising into place 70 ms apart, the eyebrow's glowing amber dot, the dotted brand mark, a blinking dot on the one Live pill only; all off under reduced motion. The possessive after an italic word broke onto its own line (each word now carries its own tags); the mark squeezed the step strip (brand type one size smaller). Walks 60/60 at 1440 and 390.
+
+## 2026-12-10 — The test URL is live
+
+1. He switched Vercel Authentication off for previews. The preview then failed at start: "Production has no DATABASE_URL", every key was Production-only.
+2. He authorised the Vercel plugin (one OAuth click); with it I set Preview on the ten keys the demo needs, pushed an empty commit (dad1592), build succeeded, health ok on the production database.
+3. Walked the preview at 1440 and 390: 60/60 each, no page errors, real build and errand with a hold on the counter. Door A reached from outside with no cookie: MCP initialize, tools/list with read-only hints, a stock read; the A2A card is public.
+4. The preview's counter read "until 06:00": Vercel's clock is UTC, so the hold window and "6 pm has passed" judged by the wrong time. The store's clock is now Asia/Kolkata in code (DEMO_TZ), for holds, call stamps and the window; test added. 216 tests pass.

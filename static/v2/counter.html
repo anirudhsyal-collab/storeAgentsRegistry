@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counter · incoming holds</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/si-design.css">
+<style>
+  /* Tarun's palette and type (the SingleInterface V2 site, 9 Dec), for this demo: night ground, paper ink, amber "speak" as the one accent;
+     shine, sense and spark for information, build and alarm; Instrument Serif headlines, Inter body, JetBrains Mono. */
+  :root[data-theme="night"]{color-scheme:dark; --green-glow:rgba(255,181,71,.55);
+    --bg:#07080c; --bg-2:#0d0f15; --surface:#0d0f15; --land:#141720;
+    --line:rgba(244,239,230,.14); --line-2:rgba(244,239,230,.24);
+    --ink:#f4efe6; --ink-2:rgba(244,239,230,.72); --ink-3:rgba(244,239,230,.5);
+    --accent:#ffb547; --accent-strong:#ffb547; --accent-glow:rgba(255,181,71,.45); --on-accent:#120d05;
+    --green:#52c98f; --amber:#ffb547; --red:#ff8a65; --blue:#6cc6ff; --purple:#a99bff;
+    --green-tint:rgba(82,201,143,.12); --amber-tint:rgba(255,181,71,.14); --red-tint:rgba(255,138,101,.14); --blue-tint:rgba(108,198,255,.12);
+    --raised:rgba(244,239,230,.025); --field:rgba(244,239,230,.04); --shade:rgba(244,239,230,.03);
+    --sans:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+    --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+    --wash-1:rgba(255,181,71,.14); --wash-2:rgba(108,198,255,.08);
+  }
+  :root[data-theme="night"] .h-hero,:root[data-theme="night"] .h-sec{font-family:var(--serif);font-weight:400;letter-spacing:-.015em;line-height:1.0}
+  :root[data-theme="night"] .h-hero{font-size:clamp(34px,2.9vw,46px)}
+  :root[data-theme="night"] .h-hero em,:root[data-theme="night"] .h-sec em{font-style:italic;font-weight:400;color:var(--accent);font-size:1em}
+  :root[data-theme="night"] .stage[data-scene="3"],:root[data-theme="night"] .stage[data-scene="4"]{--wash-1:rgba(255,138,101,.14);--wash-2:rgba(255,181,71,.08)}
+  :root[data-theme="night"] .stage[data-scene="5"],:root[data-theme="night"] .stage[data-scene="6"]{--wash-1:rgba(169,155,255,.16);--wash-2:rgba(108,198,255,.08)}
+  :root[data-theme="night"] .stage[data-scene="7"]{--wash-1:rgba(255,181,71,.16);--wash-2:rgba(82,201,143,.08)}
+  :root[data-theme="night"] .stage[data-scene="8"],:root[data-theme="night"] .stage[data-scene="9"]{--wash-1:rgba(108,198,255,.14);--wash-2:rgba(82,201,143,.08)}
+  :root[data-theme="night"] header.top{background:rgba(7,8,12,.72);backdrop-filter:blur(14px) saturate(1.3)}
+  :root[data-theme="night"] .btn.primary{background:var(--ink);color:#07080c;box-shadow:none;font-weight:600} :root[data-theme="night"] .btn.primary:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(255,181,71,.25)}
+  :root[data-theme="night"] .btn.ghost{border-color:var(--line-2);background:rgba(7,8,12,.2)} :root[data-theme="night"] .btn.ghost:hover{border-color:var(--ink)}
+  :root[data-theme="night"] .msg.store .b{background:var(--accent);color:#120d05;border-color:transparent} :root[data-theme="night"] .msg.store .b .door{color:rgba(18,13,5,.62)}
+  :root[data-theme="night"] :is(.door,.me,.ticket,.grid>.t){border-radius:22px}
+  :root[data-theme="night"] .pill.live::before{animation:blink 1.6s infinite} @keyframes blink{50%{opacity:.3}}
+  :root[data-theme="night"] main{position:relative} :root[data-theme="night"] main::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.09;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+  *{box-sizing:border-box} html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;display:grid;grid-template-rows:auto 1fr}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(16px,3vw,40px);border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-weight:400;font-size:26px;font-family:var(--serif)} header h1 small{display:block;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:4px}
+  .clock{font:400 36px var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  main{padding:26px clamp(16px,3vw,40px);overflow:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .t{border:1px solid var(--line-2);border-radius:18px;padding:20px;background:var(--raised,rgba(255,255,255,.02));display:grid;gap:10px;animation:rise .55s var(--ease) both}
+  .t.new{border-color:var(--green-glow,rgba(82,201,143,.6));animation:rise .55s var(--ease) both,landed 2.4s var(--ease) .2s both}
+  @keyframes landed{0%{box-shadow:0 0 0 0 var(--green-glow,rgba(82,201,143,.6))}60%{box-shadow:0 0 0 16px var(--green-glow,rgba(82,201,143,0))}100%{box-shadow:0 0 44px -10px var(--green-glow,rgba(82,201,143,.4))}}
+  .t .no{font:200 44px var(--sans);letter-spacing:-.04em;color:var(--green);line-height:1} .t .no small{display:block;font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:6px}
+  .t .w{font-size:16px;line-height:1.5} .t .w b{font-weight:500} .t .meta{font-size:12.5px;color:var(--ink-3)}
+  .t .code{font:500 30px var(--mono);letter-spacing:.12em} .t .code small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:4px}
+  .empty{color:var(--ink-3);font-size:15px;text-align:center;padding:80px 20px;line-height:1.6} .empty b{display:block;font-weight:200;font-size:40px;color:var(--ink);margin-bottom:10px}
+  .pill.live{margin-left:8px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1 id="title">Counter<small id="sub">Incoming reservations</small></h1><div style="display:flex;align-items:center;gap:14px"><span class="pill ok live">Live</span><div class="clock" id="clock"></div></div></header>
+<main><div id="grid" class="grid"></div></main>
+<script>
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const inr = (n) => "INR " + Math.round(+n || 0).toLocaleString("en-IN");
+  const slug = location.pathname.split("/").pop();
+  let seen = new Set(), first = true;
+  const tick = () => { document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }); };
+  tick(); setInterval(tick, 10000);
+  async function poll() {
+    try {
+      const r = await fetch(`/api/v2/live/${slug}`); if (!r.ok) throw 0; const L = await r.json();
+      document.getElementById("title").firstChild.textContent = `${L.brand} · ${L.branch.name}`;
+      document.getElementById("sub").textContent = `Incoming pickup holds · ${L.label}`;
+      const g = document.getElementById("grid");
+      if (!L.holds.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>No holds yet</b>When a customer's assistant holds an item, the ticket lands here with its pickup code.</div>`; seen = new Set(); return; }
+      g.innerHTML = [...L.holds].reverse().map((h) => `<div class="t ${!first && !seen.has(h.ticket) ? "new" : ""}"><div class="no">#${h.ticket}<small>In-store pickup hold</small></div><div class="w"><b>${h.qty} × ${esc(h.unit)} of ${esc(h.item)}</b><br>for ${esc(h.name)} · until ${esc(h.until)} today</div><div class="meta">${inr(h.price_inr)} · placed ${esc(h.at)} · ${esc(h.branch)}</div><div class="code">${esc(h.code)}<small>pickup code</small></div></div>`).join("");
+      L.holds.forEach((h) => seen.add(h.ticket)); first = false;
+    } catch { document.getElementById("grid").innerHTML = `<div class="empty" style="grid-column:1/-1"><b>Not reachable</b>Sign in on this device, then open the counter again.</div>`; }
+  }
+  poll(); setInterval(poll, 2000);
+})();
+</script>
+</body>
+</html>

@@ -202,3 +202,7 @@ The three files:
 | A business made live end to end | Walked up to the live check, not with a card on a real site | Make one real business live with its owner |
 | A re-ask for language costs a second call | Only when an answer comes back in another script; quoted names stay in theirs | None needed |
 | Nothing real is paid | The wallet is demo money | Real payment waits on the token logic |
+
+## V2: the Store Agent demo (9 Dec)
+
+The home page now sits a business down. `storeagent.py` reads a business's readiness (the website's fifteen steps and ladder) from the same public read `findme` makes, then builds one Store Agent brain with four tools over sample stock, exposed through three doors: MCP (`POST /mcp/{slug}/{token}`), A2A (`/store/{slug}/.well-known/agent-card.json`, `POST /store/{slug}/a2a`, answered by the worker model with the tools) and a plain storefront (`GET /store/{slug}`, `POST /store/{slug}/hold`). Every tool call through any door is logged under `v2:store:{slug}` and shown on the page's split screen and the counter screen (`/counter/{slug}`). The errand (`POST /api/v2/talk`) is the person's agent talking to the store's agent over our own A2A endpoint, capped at $0.40. Build is one worker call under $0.06. Guards: neutral tool text, a first name only, read-only hints, no regulated goods, a token on the MCP door, per-store daily call caps. Design: `docs/v2-demo-design.md`. Walk: `qa/walk_store.js`.

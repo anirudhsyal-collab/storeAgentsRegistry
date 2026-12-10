@@ -17,7 +17,7 @@ BIG = {"country", "state", "region", "province", "continent"}
 CITYLIKE = {"city", "town", "municipality"}
 PLACE_KINDS = {"place", "boundary", "highway"}
 # how people really type Indian cities; held in code so a slip still finds the place
-CITY_WORDS = {"gurgoan": "gurgaon", "gurgao": "gurgaon", "gurugaon": "gurgaon", "ggn": "gurgaon", "banglore": "bangalore",
+CITY_WORDS = {"gurgoan": "gurgaon", "gurgao": "gurgaon", "gurugaon": "gurgaon", "gurugram": "gurgaon", "ggn": "gurgaon", "banglore": "bangalore",
               "bengalore": "bangalore", "blr": "bangalore", "bombay": "mumbai", "calcutta": "kolkata", "dilli": "delhi",
               "dehli": "delhi", "hydrabad": "hyderabad", "chenai": "chennai", "puna": "pune"}
 KEEP_DAYS = 30
