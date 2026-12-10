@@ -775,3 +775,9 @@
 2. One theme block `data-theme="night"` in `static/v2/index.html` and `counter.html` over the si-design variables; hard-coded dark values became variables (--on-accent, --raised, --field, --shade). The store agent's bubble is amber with night text, as on the site's own "Store Agent #1847" card.
 3. Walks at 1440 and 390: 60/60 each. Two leftovers from the first theme (a pale green bubble, a light card ring) found on the sweep and removed. Spend for the day's walks $0.31.
 4. His next line: "look at its css and effects, not bad". Lifted from `assets/site.css`: film grain over the stage (overlay, 9%), headline words rising into place 70 ms apart, the eyebrow's glowing amber dot, the dotted brand mark, a blinking dot on the one Live pill only; all off under reduced motion. The possessive after an italic word broke onto its own line (each word now carries its own tags); the mark squeezed the step strip (brand type one size smaller). Walks 60/60 at 1440 and 390.
+
+## 2026-12-10 — The test URL is live
+
+1. He switched Vercel Authentication off for previews. The preview then failed at start: "Production has no DATABASE_URL", every key was Production-only.
+2. He authorised the Vercel plugin (one OAuth click); with it I set Preview on the ten keys the demo needs, pushed an empty commit (dad1592), build succeeded, health ok on the production database.
+3. Walked the preview at 1440 and 390: 60/60 each, no page errors, real build and errand with a hold on the counter. Door A reached from outside with no cookie: MCP initialize, tools/list with read-only hints, a stock read; the A2A card is public.
