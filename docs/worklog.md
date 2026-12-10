@@ -805,3 +805,10 @@
 1. Restyled static/login.html to the V2 scheme (night ground, amber accent, Instrument Serif and Inter) with the Store Agent story, because the old blue V1 door did not match what is inside.
 2. Google sign-in failed on the preview host with redirect_uri_mismatch, because Google knows only the main address's callback.
 3. main.py now offers Google only on GOOGLE_OAUTH_HOST (default agent-market-phi.vercel.app); other hosts show "Google sign-in works on the main address" with the link and take the passcode. Test added; 218 pass.
+
+## 10 Dec 2026 — Live on the main address
+1. Fixed the last three V2 walk fails (a default agent name follows its owner; the door check read every summary; the step-1 expectation matched the tester login) and renamed the brand pins' class so the header mark's dots stopped leaking onto them.
+2. Walked V2 locally: 65/65 at 1440 and 390, no errors.
+3. Merged v2 to main as 49a5b5b [deploy]; Vercel green in 60 s.
+4. Walked production: V2 65/65 at both widths; the prototype's ten scenes at both widths, live ping answers, QR drawn; Google offered on the main address.
+5. Cleared the Haldiram's counter for a fresh showing.
