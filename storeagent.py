@@ -17,11 +17,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import secrets
 import re
 import string
 import time
+from datetime import datetime
 from typing import Any, Callable, Optional
+from zoneinfo import ZoneInfo
 
 import agentpack
 import places_search
@@ -432,11 +435,22 @@ def _find(store: dict, q: str) -> list:
     return [it for _, it in out]
 
 
+DEMO_TZ = ZoneInfo(os.environ.get("DEMO_TZ") or "Asia/Kolkata")   # the store's clock, wherever the server runs
+
+
+def now_local() -> datetime:
+    return datetime.now(DEMO_TZ)
+
+
+def clock(fmt: str = "%H:%M") -> str:
+    return now_local().strftime(fmt)
+
+
 def _until(text: str, store: dict) -> tuple[str, str]:
     """A pickup time as HH:MM today, inside the hold window, and a plain note when the asked time was moved (passed, or past the window)."""
     m = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", (text or "").lower())
-    now = time.localtime()
-    close_h = min(23, now.tm_hour + store["limits"]["max_hold_hours"])
+    now = now_local()
+    close_h = min(23, now.hour + store["limits"]["max_hold_hours"])
     if not m:
         return f"{close_h:02d}:00", ""
     h, mi, ap = int(m.group(1)), int(m.group(2) or 0), m.group(3)
@@ -445,7 +459,7 @@ def _until(text: str, store: dict) -> tuple[str, str]:
     if ap == "am" and h == 12:
         h = 0
     asked = f"{h:02d}:{min(mi, 59):02d}"
-    if h < now.tm_hour or (h == now.tm_hour and mi <= now.tm_min):
+    if h < now.hour or (h == now.hour and mi <= now.minute):
         return f"{close_h:02d}:00", f"{asked} today has passed, so the hold runs to {close_h:02d}:00, the end of today's window"
     if h > close_h:
         return f"{close_h:02d}:00", f"{asked} is past the {store['limits']['max_hold_hours']}-hour hold window, so the hold runs to {close_h:02d}:00"
@@ -511,7 +525,7 @@ def run_tool(store: dict, name: str, args: dict, holds: list) -> dict:
         pct = bundle_pct(1, qty, store)
         until, moved = _until(str(args.get("until") or ""), store)
         hold = {"ticket": n, "code": code, "sku": it["sku"], "item": it["name"], "qty": qty, "unit": it["unit"], "price_inr": round(it["price_inr"] * qty * (100 - pct) / 100), "discount_pct": pct,
-                "name": who, "until": until, "branch": b, "at": time.strftime("%H:%M"), "t": time.time(), "state": "held"}
+                "name": who, "until": until, "branch": b, "at": clock(), "t": time.time(), "state": "held"}
         holds.append(hold)
         return {"status": "held", **{k: hold[k] for k in ("ticket", "code", "item", "qty", "unit", "price_inr", "name", "until", "branch")},
                 "message": f"Hold #{n} for {who}: {qty} {it['unit']} of {it['name']} at the {b} counter until {hold['until']} today, "

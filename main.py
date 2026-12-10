@@ -1597,7 +1597,7 @@ def v2_store(slug: str) -> dict:
 
 def v2_log(kept: dict, door: str, tool: str, args: dict, result: dict) -> None:
     """Every tool call, whichever door it came through: what was asked, what the store said, when. The split screen reads this."""
-    kept.setdefault("calls", []).append({"t": time.time(), "at": time.strftime("%H:%M:%S"), "door": door, "tool": tool,
+    kept.setdefault("calls", []).append({"t": time.time(), "at": storeagent.clock("%H:%M:%S"), "door": door, "tool": tool,
                                          "args": {k: (v if isinstance(v, (int, float, bool)) else str(v)[:80]) for k, v in (args or {}).items() if k != "items"} | ({"items": len(args.get("items") or [])} if isinstance(args, dict) and "items" in args else {}),
                                          "status": result.get("status") or ("ok" if "items" in result else ""), "said": str(result.get("message") or f"{result.get('count', '')} items")[:200]})
     kept["calls"] = kept["calls"][-60:]

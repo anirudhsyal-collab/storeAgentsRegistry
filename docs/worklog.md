@@ -781,3 +781,4 @@
 1. He switched Vercel Authentication off for previews. The preview then failed at start: "Production has no DATABASE_URL", every key was Production-only.
 2. He authorised the Vercel plugin (one OAuth click); with it I set Preview on the ten keys the demo needs, pushed an empty commit (dad1592), build succeeded, health ok on the production database.
 3. Walked the preview at 1440 and 390: 60/60 each, no page errors, real build and errand with a hold on the counter. Door A reached from outside with no cookie: MCP initialize, tools/list with read-only hints, a stock read; the A2A card is public.
+4. The preview's counter read "until 06:00": Vercel's clock is UTC, so the hold window and "6 pm has passed" judged by the wrong time. The store's clock is now Asia/Kolkata in code (DEMO_TZ), for holds, call stamps and the window; test added. 216 tests pass.

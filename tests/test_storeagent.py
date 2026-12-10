@@ -193,3 +193,10 @@ def test_the_asked_item_is_always_on_the_shelf_within_budget():
 def test_a_marketing_listing_name_gives_only_its_area():
     assert storeagent.branch_name({"name": "Lenskart.com at Sector 15, Gurugram (First Lens Replacement Free)", "address": "Shop 71, Sector 15, Gurugram, Haryana 122001, India"}, {"name": "Lenskart"}) == "Sector 15, Gurugram"
     assert storeagent.branch_name({"name": "Silver & Gold Jewellery | Gurgaon - Sector 14 | Lab Grown Diamonds", "address": "SCO 12, Sector 14, Gurugram, Haryana, India"}, {"name": "Giva"}) == "Sector 14"
+
+
+def test_the_store_clock_is_india_time_wherever_the_server_runs():
+    import datetime
+    assert storeagent.DEMO_TZ.key == "Asia/Kolkata"
+    assert abs((storeagent.now_local().utcoffset() - datetime.timedelta(hours=5, minutes=30)).total_seconds()) < 1
+    assert len(storeagent.clock()) == 5 and len(storeagent.clock("%H:%M:%S")) == 8
