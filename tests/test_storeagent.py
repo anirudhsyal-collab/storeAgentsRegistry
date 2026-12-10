@@ -16,7 +16,7 @@ STORE = {"kind": "Restaurant", "items": [
     {"sku": "SKU-002", "name": "Soan Papdi", "unit": "250 g box", "price_inr": 180, "stock": 9, "tags": ["sweets"]},
     {"sku": "SKU-003", "name": "Aloo Bhujia", "unit": "400 g pack", "price_inr": 120, "stock": 0, "tags": ["namkeen"]}],
     "branch": {"name": "Sector 29", "address": "SCO 1, Sector 29, Gurugram", "maps": ""}, "sweetener": "a 100 g box of soan papdi on the house",
-    "personality": "warm and exact", "about": "Sweets and snacks since 1937.", "limits": {"max_discount_pct": 15, "max_hold_hours": 6, "max_qty_per_hold": 5},
+    "personality": "warm and exact", "about": "Sweets and snacks since 1937.", "limits": {"max_discount_pct": 15, "holds_until": "22:00", "max_qty_per_hold": 5},
     "label": "Sample stock, loaded for this demo", "currency": "INR", "made_at": "2026-12-09T10:00:00Z"}
 FACTS = {"name": "Haldiram's", "site": "haldiram.com", "about": "Sweets and snacks.", "address": "Sector 29", "city": "Gurugram", "country": "India",
          "phone": "+91 124 000 0000", "opens": "09:00", "closes": "22:00", "price": "", "kind": "Restaurant or café"}
@@ -200,3 +200,12 @@ def test_the_store_clock_is_india_time_wherever_the_server_runs():
     assert storeagent.DEMO_TZ.key == "Asia/Kolkata"
     assert abs((storeagent.now_local().utcoffset() - datetime.timedelta(hours=5, minutes=30)).total_seconds()) < 1
     assert len(storeagent.clock()) == 5 and len(storeagent.clock("%H:%M:%S")) == 8
+
+
+def test_a_hold_runs_to_the_asked_time_any_time_before_closing():
+    st = copy.deepcopy(STORE)
+    now = storeagent.now_local()
+    if now.hour < 17:   # a morning or afternoon demo: 6 pm is later today, inside closing
+        assert storeagent._until("6 pm", st) == ("18:00", "")
+    assert storeagent._until("11 pm", st)[0] == "22:00" and "closes at 22:00" in storeagent._until("11 pm", st)[1]
+    assert storeagent._until("", st) == ("22:00", "")
