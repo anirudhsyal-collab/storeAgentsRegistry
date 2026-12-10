@@ -1730,18 +1730,23 @@ async def v2_scan(request: Request, body: dict):
     api = os.getenv("GOOGLE_PLACES_API_KEY")
     if not api:
         raise HTTPException(status_code=503, detail="Our listing reader isn't switched on here.")
-    key = f"v2:scan:{what.lower()}:{where.lower()}:{brand.lower()}"
+    cell = f"{round(near[0], 2)},{round(near[1], 2)}" if near else "-"   # a sweep is shared only with callers in the same ~1 km cell: the Places bias and the distances are theirs
+    key = f"v2:scan:{what.lower()}:{where.lower()}:{brand.lower()}:{cell}"
     kept = store.get(key)
     if not (kept and time.time() - kept.get("t", 0) < 86400):
         kept = None
-        if not take_slot(f"findme:{person_key(who)}:{today()}", FINDME_DAILY):
-            raise HTTPException(status_code=429, detail=f"You've read {FINDME_DAILY} listings today. Reads open again tomorrow.")
+        check_daily_cap()
+        for _ in range(2 if brand else 1):   # one slot per paid Places search; the knocks on each site are free
+            if not take_slot(f"findme:{person_key(who)}:{today()}", FINDME_DAILY):
+                raise HTTPException(status_code=429, detail=f"You've read {FINDME_DAILY} listings today. Reads open again tomorrow.")
 
     def row(p: dict, is_brand: bool) -> dict:
         r = findme._row(p)
         site = findme.site_from(urlparse(r["website"]).hostname or "") if r.get("website") else ""
-        return {**r, "id": p.get("id") or "", "site": site or "", "brand": is_brand,
-                "km": round(findme.km(near, (r["lat"], r["lon"])), 1) if near and r.get("lat") is not None else None}
+        return {**r, "id": p.get("id") or "", "site": site or "", "brand": is_brand}
+
+    def with_km(payload: dict) -> dict:   # distances are the caller's, computed on the way out and never kept
+        return {**payload, "places": [{**r, "km": round(findme.km(near, (r["lat"], r["lon"])), 1) if near and r.get("lat") is not None else None} for r in payload["places"]]}
 
     async def search(http: httpx.AsyncClient, q: str, n: int) -> list:
         r = await http.post(findme.PLACES_URL, json={"textQuery": q, "pageSize": n, **({"locationBias": {"circle": {"center": {"latitude": near[0], "longitude": near[1]}, "radius": 15000.0}}} if near else {})},
@@ -1766,13 +1771,13 @@ async def v2_scan(request: Request, body: dict):
     async def gen():
         if kept:
             for ev in kept["events"]:
-                yield sse_event(ev[0], ev[1])
+                yield sse_event(ev[0], with_km(ev[1]) if ev[0] == "found" else ev[1])
             return
         events = []
 
         def emit(kind: str, payload: dict) -> str:
             events.append((kind, payload))
-            return sse_event(kind, payload)
+            return sse_event(kind, with_km(payload) if kind == "found" else payload)
         try:
             async with httpx.AsyncClient(timeout=8, follow_redirects=False) as http:
                 yield emit("stage", {"text": f"Engaging our Presence agent: sweeping Google's listings for {what} near {where}"})
