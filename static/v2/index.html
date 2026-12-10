@@ -337,7 +337,7 @@
     $("#stage").dataset.scene = cur;
     const b = $(`.st[aria-current="true"]`); if (b && b.scrollIntoView) b.scrollIntoView({ inline: "center", block: "nearest" });
   }
-  $("#steps").addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b && !b.disabled) go(+b.dataset.go); });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b && !b.disabled) go(+b.dataset.go); });
   $("#brand").onclick = () => { if (confirm("Start again from the ask?")) reset(); };
   $("#signout").onclick = async () => { await fetch("/api/logout", { method: "POST" }); location.reload(); };
   document.addEventListener("click", (e) => { if (e.target.closest("[data-change]")) openSheet(); });
@@ -461,7 +461,7 @@
   async function s3() {
     const a = agent(), b = S.brand || {}, r = S.read || {};
     const label = b.name || b.site;
-    side(hero("03 · Why it can't transact", `${esc(a.name)} goes to <em>${esc(S.check ? S.check.brand : label)}</em>${S.check && S.check.branch ? `, ${esc(S.check.branch)}` : ""}.`,
+    side(hero("03 · Why it can't transact", `${esc(a.name)} goes to <em>${esc(S.check ? S.check.brand : label)}</em>${S.check && S.check.branch && !S.check.brand.toLowerCase().includes(S.check.branch.toLowerCase()) && !/sector|phase|block/i.test(S.check.brand) ? `, ${esc(S.check.branch)}` : ""}.`,
       `${S.scan && S.scan.done ? `First it rejects, in order, every listing in the sweep that an agent cannot transact with. Then it reads <b>${esc(S.check ? S.check.brand : label)}</b> door by door: its Google listing, its website, its agent card.` : `It reads the business the way every assistant does: its Google listing, its website's doors, its agent card. Then it says why it can or cannot buy.`}`) + meLine());
     if (!S.check) {
       scene(`<div class="say"><div class="av"></div><div class="bub">Reading ${esc(label)} as an assistant would…${thinking("Engaging our Presence agent")}</div>
@@ -495,7 +495,7 @@
   }
 
   function funnelHTML() {   // the checks a shopper's agent runs, in order; every drop named with the check it failed
-    const SC = S.scan; if (!SC || !SC.done || !SC.places.length) return "";
+    const SC = S.scan; if (!SC || !SC.done || !SC.places.length) return S.read && S.read.what ? `<div class="dflow funnel"><p class="quiet" style="margin:18px 0 6px">The sweep is not held on this login, so the listings it rejected are not listed here.</p><button class="btn ghost sm" data-go="2">See the sweep and its rejections</button></div>` : "";
     const ps = SC.places, rd = (p) => SC.reads[p.id] || {};
     const checks = [["Found on Google", () => true, ""], ["Has a website on its listing", (p) => !!p.site, "no website"], ["Lets a shopper's agent in", (p) => rd(p).let_in === true, "turned away"],
       ["Publishes facts a machine can read", (p) => rd(p).facts > 0, "no facts"], ["Has an agent to talk to", (p) => rd(p).card === "found", "no agent card"], ["Stock an agent can read", () => false, "no stock to read"], ["A hold an agent can place", () => false, "nothing to hold"]];
