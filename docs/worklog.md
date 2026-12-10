@@ -812,3 +812,11 @@
 3. Merged v2 to main as 49a5b5b [deploy]; Vercel green in 60 s.
 4. Walked production: V2 65/65 at both widths; the prototype's ten scenes at both widths, live ping answers, QR drawn; Google offered on the main address.
 5. Cleared the Haldiram's counter for a fresh showing.
+
+## 10 Dec 2026 — Real, not told (the 30-minute cut)
+1. The sweep now keeps each site's actual answer (HTTP status, server, page title, schema types, the card address tried) and step 03 lists every rejected listing with that answer in words.
+2. The build reads up to three of the listing's own reviews (one paid Places details read, cached a week) and shows them as quotes before the manner is written from them; kept builds fetch theirs once.
+3. The customer's phone sits in the side column on every step: the ask, the assistant's narration during the sweep, the verdict, the build, every A2A turn with the store's tool steps, the hold and pickup code.
+4. Fixed "Haldiram's's" in two headlines and "holds to 22:00" in the graph (now 10 pm).
+5. Found and fixed a real defect: a turn's tool steps were sliced by position from a log capped at 60, so a busy store showed none; now found by time, with a test. 219 pass.
+6. Deployed d32f5b7 and fefc6ee; production walked 65/65 at 1440 and 390; counter cleared.
