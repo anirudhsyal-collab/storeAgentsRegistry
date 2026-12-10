@@ -209,3 +209,14 @@ def test_a_hold_runs_to_the_asked_time_any_time_before_closing():
         assert storeagent._until("6 pm", st) == ("18:00", "")
     assert storeagent._until("11 pm", st)[0] == "22:00" and "closes at 22:00" in storeagent._until("11 pm", st)[1]
     assert storeagent._until("", st) == ("22:00", "")
+
+
+def test_turn_tools_survive_a_capped_log():
+    """The call log keeps 60 entries; a turn's own calls are found by time, not by position, so a busy store still shows its steps."""
+    import time as _t
+    kept = {"calls": [{"t": _t.time() - 100, "tool": "old"} for _ in range(60)]}
+    t0 = _t.time()
+    main.v2_log(kept, "a2a", "check_local_stock", {"query": "kaju"}, {"status": "ok", "message": "9 on the shelf"})
+    assert len(kept["calls"]) == 60
+    mine = [c for c in kept["calls"] if c.get("t", 0) >= t0]
+    assert [c["tool"] for c in mine] == ["check_local_stock"]

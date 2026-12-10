@@ -2235,7 +2235,7 @@ async def v2_talk(request: Request, body: dict):
     async def over_a2a(http: httpx.AsyncClient, text: str) -> dict:
         """The real wire first: our own A2A endpoint over HTTP. If this host cannot reach itself, the same agent answers in-process, and says so.
         Returns the reply with the raw message sent and received, and the tool steps the store took to answer."""
-        before = len(v2_store(kept["slug"]).get("calls") or [])
+        t0 = time.time()   # the calls this turn made are the ones logged after now; the log is capped, so never slice by position
         sent = {"jsonrpc": "2.0", "id": uuid.uuid4().hex[:8], "method": "message/send",
                 "params": {"message": {"role": "user", "kind": "message", "messageId": uuid.uuid4().hex[:8], "parts": [{"kind": "text", "text": text}]}}}
         reply, door, got = "", "a2a-local", None
@@ -2249,7 +2249,7 @@ async def v2_talk(request: Request, body: dict):
             got = None
         if door != "a2a":
             reply, _ = await store_turn(v2_store(kept["slug"]), text, "a2a-local")
-        calls = (v2_store(kept["slug"]).get("calls") or [])[before:]
+        calls = [c for c in (v2_store(kept["slug"]).get("calls") or []) if c.get("t", 0) >= t0]
         return {"text": reply, "door": door, "raw_sent": sent, "raw_got": got,
                 "tools": [{"tool": c.get("tool"), "args": c.get("args") or {}, "said": c.get("said") or ""} for c in calls]}
 
