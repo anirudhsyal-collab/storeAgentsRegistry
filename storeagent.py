@@ -337,7 +337,7 @@ def clean_store(drafted: dict, facts: dict, listing: dict, kind: str, what: str 
               "address": agentpack._text(listing.get("address") or facts.get("address"), 160), "maps": listing.get("maps") or ""}
     return {"kind": kind, "items": items, "branch": branch, "sweetener": agentpack._text(drafted.get("sweetener"), 90),
             "personality": agentpack._text(drafted.get("personality"), 200), "about": agentpack._text(drafted.get("about"), 200),
-            "limits": {"max_discount_pct": 15, "max_hold_hours": 6, "max_qty_per_hold": 5}, "label": "Sample stock, loaded for this demo",
+            "limits": {"max_discount_pct": 15, "holds_until": "22:00", "max_qty_per_hold": 5}, "label": "Sample stock, loaded for this demo",
             "currency": "INR", "made_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
 
 
@@ -446,23 +446,32 @@ def clock(fmt: str = "%H:%M") -> str:
     return now_local().strftime(fmt)
 
 
+def _close(store: dict) -> tuple[int, int]:
+    """The hour and minute holds run to: the store's closing today (a kept 6-hour limit reads as closing at 22:00)."""
+    h, _, m = str(store["limits"].get("holds_until") or "22:00").partition(":")
+    return int(h), int(m or 0)
+
+
 def _until(text: str, store: dict) -> tuple[str, str]:
-    """A pickup time as HH:MM today, inside the hold window, and a plain note when the asked time was moved (passed, or past the window)."""
+    """A pickup time as HH:MM today, any time from now to closing, and a plain note when the asked time was moved (passed, or past closing)."""
     m = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", (text or "").lower())
     now = now_local()
-    close_h = min(23, now.hour + store["limits"]["max_hold_hours"])
+    ch, cm = _close(store)
+    close = f"{ch:02d}:{cm:02d}"
     if not m:
-        return f"{close_h:02d}:00", ""
+        return close, ""
     h, mi, ap = int(m.group(1)), int(m.group(2) or 0), m.group(3)
     if ap == "pm" and h < 12:
         h += 12
     if ap == "am" and h == 12:
         h = 0
+    if not ap and 1 <= h <= 9 and h < now.hour:   # "6" said in the afternoon means 6 pm
+        h += 12
     asked = f"{h:02d}:{min(mi, 59):02d}"
     if h < now.hour or (h == now.hour and mi <= now.minute):
-        return f"{close_h:02d}:00", f"{asked} today has passed, so the hold runs to {close_h:02d}:00, the end of today's window"
-    if h > close_h:
-        return f"{close_h:02d}:00", f"{asked} is past the {store['limits']['max_hold_hours']}-hour hold window, so the hold runs to {close_h:02d}:00"
+        return close, f"{asked} today has passed, so the hold runs to {close}, closing time"
+    if (h, mi) > (ch, cm):
+        return close, f"the store closes at {close}, so the hold runs to {close}, not {asked}"
     return asked, ""
 
 

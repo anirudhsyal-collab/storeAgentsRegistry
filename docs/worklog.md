@@ -782,3 +782,9 @@
 2. He authorised the Vercel plugin (one OAuth click); with it I set Preview on the ten keys the demo needs, pushed an empty commit (dad1592), build succeeded, health ok on the production database.
 3. Walked the preview at 1440 and 390: 60/60 each, no page errors, real build and errand with a hold on the counter. Door A reached from outside with no cookie: MCP initialize, tools/list with read-only hints, a stock read; the A2A card is public.
 4. The preview's counter read "until 06:00": Vercel's clock is UTC, so the hold window and "6 pm has passed" judged by the wrong time. The store's clock is now Asia/Kolkata in code (DEMO_TZ), for holds, call stamps and the window; test added. 216 tests pass.
+
+## 2026-12-10 — Live on the clean URL, and holds run to closing
+
+1. He said take the call; the preview walk was clean, so merged v2 into main with a [deploy] commit (8ff7195); health ok on agent-market-phi.vercel.app.
+2. Walked production at 1440 and 390: the errand failed on both, the brain refused the 6 pm hold because the stock read said holds run only to 12:00 (a 6-hour window from an early-morning now).
+3. Root: a hold window measured from "now" is wrong for a store; a hold runs to closing. limits.holds_until "22:00" replaces max_hold_hours; _until keeps the asked time up to closing, moves past-closing to closing with a plain note; test added, 217 pass.
