@@ -790,3 +790,18 @@
 3. Root: a hold window measured from "now" is wrong for a store; a hold runs to closing. limits.holds_until "22:00" replaces max_hold_hours; _until keeps the asked time up to closing, moves past-closing to closing with a plain note; test added, 217 pass.
 4. First merge attempt silently did nothing (git merge takes no message from stdin); redone inline as 5dcf264, build ok.
 5. Walked production at 1440 and 390: 60/60 each, errand lands a hold to 18:00, counter shows it. Doors proved from outside: MCP tools list, public A2A card. Demo counter cleared.
+
+## 10 Dec 2026 — The demo prototype at /proto-v2
+1. Wrote static/proto-v2/index.html: ten scripted scenes (open, the ask, the sweep, why it rejects, where SI comes in, build, connect, the errand, your Claude, close), because he said the V2 screen was no demo and wanted every step shown.
+2. Carried the real sweep (15 listings read on 10 Dec), the sample catalogue, the card and the live doors into the page as data, so the scan, the rejections and the build are true to what the server read.
+3. The connectors scene simulates the catalogue, inventory by the hour, offer limits, POS, payments and the CRM, each marked simulated, because he asked for those to be simulated.
+4. The errand scene shows the customer's phone and the A2A talk side by side, with the JSON-RPC message each way and the store's tool steps between.
+5. The last door scene carries the live MCP address and QR for his own Claude or ChatGPT and polls the real counter feed, so a hold from his phone lands on screen.
+6. Added the /proto-v2 route behind sign-in in main.py; 217 tests pass.
+7. Walked all ten scenes at 1440 and 390 with Playwright: fixed the header forcing the grid to 814px, the body not scrolling on phone, the blank rejection map, the talk scene stalling at turn 2.
+8. Committed e86609f (V2 depth rebuild) and bca0d4e (prototype) on v2 and pushed; preview builds, production untouched.
+
+## 10 Dec 2026 — Sign-in in the app's own scheme; Google only on its registered host
+1. Restyled static/login.html to the V2 scheme (night ground, amber accent, Instrument Serif and Inter) with the Store Agent story, because the old blue V1 door did not match what is inside.
+2. Google sign-in failed on the preview host with redirect_uri_mismatch, because Google knows only the main address's callback.
+3. main.py now offers Google only on GOOGLE_OAUTH_HOST (default agent-market-phi.vercel.app); other hosts show "Google sign-in works on the main address" with the link and take the passcode. Test added; 218 pass.

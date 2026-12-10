@@ -15,16 +15,17 @@ const BRAND = process.env.BRAND || "Haldiram";   // the brand the ask names, as 
       await p.evaluate(() => localStorage.removeItem('am.v2')); await p.goto(`${BASE}/`); await waitFor('#ask', 20000);
 
       // ---- 1. the ask
-      ok('01 opens on the ask: the claim, one composer, the agent as one settings line', /01/.test(await step()) && await has('#ask') && /shops for .* budget INR/.test(await txt('.me')), await txt('.me'));
+      ok('01 opens on the ask: the claim, one composer, the agent as one settings line', /01/.test(await step()) && await has('#ask') && /'s agent · shops in .* budget INR/.test(await txt('.me')), await txt('.me'));
       ok('the claim is the website\'s words', /Your customers have agents/.test(await txt('.h-hero')), await txt('.h-hero'));
       await tap('[data-change]', 'Change'); ok('the settings sheet opens, and is small', await p.locator('#sheet.on').isVisible(), '');
       await p.fill('#f-owner', 'Anirudh'); await p.fill('#f-budget', '2000'); await tap('#f-save', 'Save');
-      ok('the line follows the setting', /shops for Anirudh/.test(await txt('.me')), await txt('.me'));
+      ok('the line follows the setting: the agent is named for the person', /Anirudh's agent/.test(await txt('.me')) && /INR 2,000/.test(await txt('.me')), await txt('.me'));
       await clean('01 the ask'); await shot('v2-01-ask');
-      await p.fill('#ask', ASK); await tap('#send', 'Send'); await waitFor('#goBrand, #goAny', 15000);
+      await p.fill('#ask', ASK); await tap('#send', 'Send'); await waitFor('#goBrand, #goAny', 90000);
 
       // ---- 2. brand or any
-      ok('02 asks the one question: the brand it read, or any', /02/.test(await step()) && new RegExp(BRAND, "i").test(await txt('.say .bub')), await txt('.say .bub'));
+      ok('02 sweeps the area, reads every listing and names the brand\'s nearest branch', /02/.test(await step()) && new RegExp(BRAND, "i").test(await txt('.say .bub')) && /listings read/.test(await txt('#stageLine')), await txt('.say .bub'));
+      ok('each listing is born on the map with its sources read', (await p.$$('.birth')).length >= 5 && (await p.$$('.birth .src i.y')).length >= 5 && await has('.pin.in') && /Found on Google/.test(await txt('#counts')), (await p.$$('.birth')).length);
       ok('the brand button leads; the scan is the other way', /primary/.test(await p.$eval('#goBrand', (x) => x.className)) && /ghost/.test(await p.$eval('#goAny', (x) => x.className)), '');
       await clean('02 brand or any'); await shot('v2-02-brand');
       await tap('#goBrand', `Go to ${BRAND}`);
@@ -36,6 +37,7 @@ const BRAND = process.env.BRAND || "Haldiram";   // the brand the ask names, as 
       ok('the verdict is one sentence in bold, then why', /can be found|can transact/.test(verdict), verdict.slice(0, 160));
       const stat = await p.$$eval('.stats b', (x) => x.map((b) => b.innerText));
       ok('three figures: steps in place of 15, the rung, the visitors let in', stat.length === 3 && / of 15$/.test(stat[0]), stat.join(' | '));
+      ok('03 rejects every listing of the sweep in order, each with the check it failed', (await p.$$('.funnel .dstep')).length === 7 && /no agent card/.test(await txt('.funnel')), (await p.$$('.funnel .dstep')).length);
       ok('each door has a state pill and the fix in amber', (await p.$$('.rows .row .pill')).length >= 3, (await p.$$('.rows .row .pill')).length);
       ok('the listing opens on Google in one tap', await has('a[href*="google.com/maps"], a[href*="maps.google"], a[href*="maps.app"], a[href*="g.page"]'), '');
       await clean('03 why'); await shot('v2-03-why');
@@ -49,8 +51,9 @@ const BRAND = process.env.BRAND || "Haldiram";   // the brand the ask names, as 
       await tap('#n5', 'Build its Store Agent');
 
       // ---- 5. the agent, built
-      ok('05 builds in front of you with named steps', await has('#log') || await has('.two'), '');
+      ok('05 builds in front of you with named steps', await has('#bsteps'), '');
       ok('05 lands: the agent exists, can and cannot, from public data', await waitFor('.two', 120000) && (await p.$$('.cant li')).length >= 2, await txt('.say .bub'));
+      ok('the build showed the listing, the site, the card looked for, the graph, the host and a live ping', (await p.$$('#bsteps .dstep')).length >= 7 && await has('.gnode.read') && await has('.gnode.sample') && /answers in \d+ ms/.test(await txt('#bsteps')), await txt('#bsteps').then((t) => t.slice(0, 200)));
       ok('the card is one tap away and names the four skills', await tap('.fold summary', 'Its agent card') && /reserve-in-store-pickup/.test(await txt('pre')), '');
       await clean('05 build'); await shot('v2-05-build');
       await tap('#n6', 'Add what it needs');
@@ -59,17 +62,19 @@ const BRAND = process.env.BRAND || "Haldiram";   // the brand the ask names, as 
       ok('06 lists what to add and the connectors with the rung each unlocks', /06/.test(await step()) && (await p.$$('.cn')).length >= 5 && /hold/i.test(await txt('.board')), (await p.$$('.cn')).length);
       await clean('06 what to add'); await shot('v2-06-connectors');
       await tap('#connect', 'Connect'); ok('connecting lights each connector in turn and ends on the errand button', await waitFor('#n7', 8000) && (await p.$$('.cn.on')).length >= 5, (await p.$$('.cn.on')).length);
+      ok('data lands on each connector as it connects', (await p.$$('.cn .land')).length >= 5, (await p.$$('.cn .land')).length);
       await shot('v2-06-connected'); await tap('#n7', 'Run the errand');
 
       // ---- 7. the errand over A2A
       ok('07 waits for Send, with the agent\'s name on the button', /07/.test(await step()) && /Send .*agent/.test(await txt('#run')), await txt('#run'));
       await tap('#run', 'Send');
-      ok('turns arrive as they happen', await waitFor('.msg.store', 90000), await txt('.talk'));
+      ok('turns arrive as they happen', await waitFor('.htalk .bub.them', 90000), await txt('.htalk'));
       const ended = await p.waitForSelector('.ticket, .note, .err', { timeout: 200000 }).then(() => true).catch(() => false);
       ok('the errand ends', ended, await txt('.pane.on'));
       const held = await has('.ticket');
       ok('the hold lands as a ticket with a number and a pickup code', held && /#1\d\d/.test(await txt('.ticket .no')) && /[A-Z]\d{3}/.test(await txt('.ticket .code')), await txt('.ticket, .note, .err'));
-      ok('each store turn names the door it came through', /over a2a/i.test(await txt('.msg.store .door')), await txt('.msg.store .door'));
+      ok('each store turn names the door it came through', /over a2a/i.test(await p.$$eval('.htalk summary', (x) => x.map((e) => e.textContent).join(' '))), await p.$$eval('.htalk summary', (x) => x.map((e) => e.textContent).join(' ')));
+      ok('the raw message each way and the store\'s steps are one tap away', await has('.htalk details pre') && (await p.$$('.htalk .tools span')).length >= 1, (await p.$$('.htalk .tools span')).length);
       await clean('07 the errand'); await shot('v2-07-errand');
       if (held) await tap('#n8', 'Open the doors'); else { log('SKIP doors and counter: no hold landed'); await q.done(); continue; }
 
@@ -83,7 +88,7 @@ const BRAND = process.env.BRAND || "Haldiram";   // the brand the ask names, as 
 
       // ---- 9. the counter
       ok('09 shows the calls through the doors and the hold on the counter', /09/.test(await step()) && await waitFor('.call', 8000) && await has('.hold'), await txt('.split'));
-      ok('calls name the tool and the door', /reserve_in_store_pickup/.test(await txt('#calls')) && /a2a/i.test(await txt('#calls .pill')), await txt('#calls').then((t) => t.slice(0, 160)));
+      ok('calls say what happened in business words, with the door and a clock time', /Held an item/.test(await txt('#calls')) && !/reserve_in_store_pickup|check_local_stock/.test(await txt('#calls')) && /a2a/i.test(await txt('#calls .pill')) && /\d{1,2}(:\d{2})? [ap]m/.test(await txt('#calls .at')), await txt('#calls').then((t) => t.slice(0, 160)));
       await clean('09 counter'); await shot('v2-09-counter');
       const counterUrl = await p.$eval('.side a.btn.primary', (x) => x.href);
       const c2 = await p.context().newPage(); await c2.goto(counterUrl); const landed = await c2.waitForSelector('.t .code', { timeout: 10000 }).then(() => true).catch(() => false);

@@ -64,6 +64,7 @@
   const inr = (n) => "INR " + Math.round(+n || 0).toLocaleString("en-IN");
   const slug = location.pathname.split("/").pop();
   let seen = new Set(), first = true;
+  const tm = (hhmm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ""); if (!m) return hhmm || ""; const h = +m[1], mi = m[2]; return `${h % 12 || 12}${mi === "00" ? "" : ":" + mi} ${h < 12 ? "am" : "pm"}`; };
   const tick = () => { document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }); };
   tick(); setInterval(tick, 10000);
   async function poll() {
@@ -73,7 +74,7 @@
       document.getElementById("sub").textContent = `Incoming pickup holds · ${L.label}`;
       const g = document.getElementById("grid");
       if (!L.holds.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>No holds yet</b>When a customer's assistant holds an item, the ticket lands here with its pickup code.</div>`; seen = new Set(); return; }
-      g.innerHTML = [...L.holds].reverse().map((h) => `<div class="t ${!first && !seen.has(h.ticket) ? "new" : ""}"><div class="no">#${h.ticket}<small>In-store pickup hold</small></div><div class="w"><b>${h.qty} × ${esc(h.unit)} of ${esc(h.item)}</b><br>for ${esc(h.name)} · until ${esc(h.until)} today</div><div class="meta">${inr(h.price_inr)} · placed ${esc(h.at)} · ${esc(h.branch)}</div><div class="code">${esc(h.code)}<small>pickup code</small></div></div>`).join("");
+      g.innerHTML = [...L.holds].reverse().map((h) => `<div class="t ${!first && !seen.has(h.ticket) ? "new" : ""}"><div class="no">#${h.ticket}<small>In-store pickup hold</small></div><div class="w"><b>${h.qty} × ${esc(h.unit)} of ${esc(h.item)}</b><br>for ${esc(h.name)} · until ${esc(tm(h.until))} today</div><div class="meta">${inr(h.price_inr)} · placed ${esc(tm(h.at))} · ${esc(h.branch)}</div><div class="code">${esc(h.code)}<small>pickup code</small></div></div>`).join("");
       L.holds.forEach((h) => seen.add(h.ticket)); first = false;
     } catch { document.getElementById("grid").innerHTML = `<div class="empty" style="grid-column:1/-1"><b>Not reachable</b>Sign in on this device, then open the counter again.</div>`; }
   }
