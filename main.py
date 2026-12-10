@@ -578,9 +578,17 @@ def set_session(res: Response, request: Request, name: str, email: str = "") -> 
     return res
 
 
+GOOGLE_HOST = os.getenv("GOOGLE_OAUTH_HOST", "agent-market-phi.vercel.app")   # the one address Google knows the callback of; preview hosts are not registered
+
+
+def google_here(request: Request) -> bool:
+    return google_auth.enabled() and (not os.getenv("VERCEL") or (request.headers.get("host") or "") == GOOGLE_HOST)
+
+
 @app.get("/api/auth-options")
-async def auth_options():
-    return {"google": google_auth.enabled(), "domain": google_auth.DOMAIN}
+async def auth_options(request: Request):
+    return {"google": google_here(request), "domain": google_auth.DOMAIN,
+            "google_at": None if google_here(request) or not google_auth.enabled() else f"https://{GOOGLE_HOST}/"}
 
 
 def google_callback_url(request: Request) -> str:
@@ -589,13 +597,13 @@ def google_callback_url(request: Request) -> str:
     return f"{scheme}://{host}/auth/google/callback"
 
 
-SAFE_NEXT = {"/", "/proto", "/leads"}
+SAFE_NEXT = {"/", "/proto", "/proto-v2", "/leads"}
 
 
 @app.get("/auth/google")
 async def google_start(request: Request, next: str = "/"):
-    if not google_auth.enabled():
-        return RedirectResponse("/?signin_error=failed", status_code=303)
+    if not google_here(request):   # never send Google a callback it will refuse
+        return RedirectResponse("/?signin_error=host", status_code=303)
     state = secrets.token_urlsafe(24)
     res = RedirectResponse(google_auth.start_url(google_callback_url(request), state), status_code=303)
     secure = request.url.scheme == "https" or bool(os.getenv("VERCEL"))

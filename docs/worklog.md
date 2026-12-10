@@ -800,3 +800,8 @@
 6. Added the /proto-v2 route behind sign-in in main.py; 217 tests pass.
 7. Walked all ten scenes at 1440 and 390 with Playwright: fixed the header forcing the grid to 814px, the body not scrolling on phone, the blank rejection map, the talk scene stalling at turn 2.
 8. Committed e86609f (V2 depth rebuild) and bca0d4e (prototype) on v2 and pushed; preview builds, production untouched.
+
+## 10 Dec 2026 — Sign-in in the app's own scheme; Google only on its registered host
+1. Restyled static/login.html to the V2 scheme (night ground, amber accent, Instrument Serif and Inter) with the Store Agent story, because the old blue V1 door did not match what is inside.
+2. Google sign-in failed on the preview host with redirect_uri_mismatch, because Google knows only the main address's callback.
+3. main.py now offers Google only on GOOGLE_OAUTH_HOST (default agent-market-phi.vercel.app); other hosts show "Google sign-in works on the main address" with the link and take the passcode. Test added; 218 pass.

@@ -439,3 +439,18 @@ async def test_health_names_the_build_it_serves(app_env, monkeypatch):
         assert (await c.get("/health")).json()["build"] == "local"
         monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "1567789abcdef")
         assert (await c.get("/health")).json()["build"] == "1567789"
+
+
+
+async def test_google_sign_in_only_on_its_registered_host(app_env, monkeypatch):
+    """Google knows one callback address; a preview host never sends it one it will refuse, and the page says where it works."""
+    monkeypatch.setenv("VERCEL", "1"); monkeypatch.setenv("DEMO_PASSCODE", "aB3dE5fG7hJ9kL1mN2pQ4rS6tU8vW0xYz_-" * 2); monkeypatch.setenv("SESSION_SECRET", "zY9xW7vU5tS3rQ1pN0mL8kJ6hG4fE2dC_-" * 2)
+    monkeypatch.setattr(main.google_auth, "enabled", lambda: True)
+    async with client() as c:
+        r0 = await c.get("/api/auth-options", headers={"host": main.GOOGLE_HOST}); assert r0.status_code == 200, r0.text[:200]
+        here = r0.json()
+        assert here["google"] is True and here["google_at"] is None
+        there = (await c.get("/api/auth-options", headers={"host": "agent-market-git-v2-x.vercel.app"})).json()
+        assert there["google"] is False and there["google_at"] == f"https://{main.GOOGLE_HOST}/"
+        r = await c.get("/auth/google", headers={"host": "agent-market-git-v2-x.vercel.app"}, follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == "/?signin_error=host"

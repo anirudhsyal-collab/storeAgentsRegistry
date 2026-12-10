@@ -3,14 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Protocol Optimization · sign in</title>
+<title>Store Agent · sign in</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500&family=Cormorant+Garamond:ital,wght@1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/si-design.css">
 <style>
-  html,body{height:100%}
+  /* the same scheme as the app inside: night ground, paper ink, amber as the one accent, the V2 type */
+  :root{--bg:#07080c;--line:rgba(244,239,230,.14);--line-2:rgba(244,239,230,.24);--ink:#f4efe6;--ink-2:rgba(244,239,230,.72);--ink-3:rgba(244,239,230,.5);--accent:#ffb547;--accent-glow:rgba(255,181,71,.45);--red:#ff8a65;
+    --sans:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--serif:"Instrument Serif",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+  html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+  .si-wash{background:radial-gradient(60% 50% at 85% 0%,rgba(255,181,71,.14),transparent 70%),radial-gradient(50% 45% at 10% 100%,rgba(108,198,255,.08),transparent 70%)}
+  .door .eyebrow{font:500 10.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:8px} .door .eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent-glow)}
+  .door .h-hero{font:400 clamp(38px,4.2vw,56px)/1 var(--serif);letter-spacing:-.015em;color:var(--ink)} .door .h-hero em{font-style:italic;color:var(--accent)}
+  .door .lede{font-size:16px;line-height:1.55;color:var(--ink-2)} .door .lede b{color:var(--ink);font-weight:500}
+  .door .btn.primary{background:var(--ink);color:#07080c;border-color:transparent;font-weight:600;border-radius:99px} .door .btn.primary:hover{box-shadow:0 12px 40px rgba(255,181,71,.25)}
+  .door .btn{border-radius:99px;font-family:var(--sans)}
   .door{position:relative;z-index:1;min-height:100vh;display:grid;align-items:center;padding:48px 24px}
   .door .in{width:min(560px,100%);margin:0 auto}
   .door .h-hero{margin:14px 0 18px}
@@ -37,13 +46,13 @@
 <div class="si-wash"></div>
 <main class="door">
   <div class="in rise">
-    <div class="eyebrow">Agent Protocol Optimization</div>
-    <h1 class="h-hero">Why your business will not work with <em>agents</em></h1>
-    <p class="lede">A personal agent shops for a real person from <b>public data alone</b>. It won't work harder to find you: <b>what it can't confirm, it rejects.</b> No real money moves.</p>
+    <div class="eyebrow">Singleinterface · Store Agent</div>
+    <h1 class="h-hero">Your customers have agents. <em>Now</em> your stores do.</h1>
+    <p class="lede">A customer no longer searches, compares and phones. <b>Their assistant does.</b> It reads what is written and rejects what it cannot confirm. A Store Agent answers it from your own shelf, within your limits.</p>
     <ol class="steps">
-      <li><b>01</b><span>Watch my agent shop 30 real restaurants and book one.</span></li>
-      <li><b>02</b><span>See why it rejected each business, and what that business lacks.</span></li>
-      <li><b>03</b><span>Fix it: connect with us. Or set up your own agent and send it anywhere.</span></li>
+      <li><b>01</b><span>Watch a shopper's agent sweep every listing near a customer, and reject each one, by name.</span></li>
+      <li><b>02</b><span>See a Store Agent built for one branch: its knowledge graph, its card, the address it answers at.</span></li>
+      <li><b>03</b><span>Send your own agent to it, then add it to your Claude and hold a box from your phone.</span></li>
     </ol>
     <div class="google" id="google" hidden>
       <div><a class="btn primary" id="gbtn" href="/auth/google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.9 6.5-9.6 6.5-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.7 28.1a13 13 0 0 1 0-8.3v-5.7H4.4a22 22 0 0 0 0 19.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3A22 22 0 0 0 4.4 14.1l7.3 5.7c1.7-5.2 6.6-9 12.3-9z"/></svg>Sign in with Google</a></div>
@@ -64,8 +73,10 @@
   const q = new URLSearchParams(location.search), invite = q.get("invite");
   const REFUSALS = { domain: "Only Singleinterface Google accounts can sign in here. Guests: use the passcode below.",
     unverified: "That Google account's email isn't verified. Try another account.", cancelled: "Google sign-in was cancelled.",
-    expired: "That sign-in took too long. Try again.", failed: "Google sign-in didn't complete. Try again, or use the passcode." };
-  fetch("/api/auth-options").then((r) => r.json()).then((o) => { if (!o.google) return;
+    expired: "That sign-in took too long. Try again.", failed: "Google sign-in didn't complete. Try again, or use the passcode.", host: "Google sign-in works only on the main address. Use the passcode here." };
+  fetch("/api/auth-options").then((r) => r.json()).then((o) => {
+    if (!o.google && o.google_at) { document.getElementById("google").hidden = false; document.getElementById("gbtn").hidden = true; document.getElementById("gnote").innerHTML = `Google sign-in works on the main address: <a href="${o.google_at}" style="color:var(--accent)">${o.google_at.replace(/^https:\/\//, "").replace(/\/$/, "")}</a>. This test address takes the passcode.`; return; }
+    if (!o.google) return;
     document.querySelector(".door").classList.add("has-google"); document.getElementById("google").hidden = false;
     document.getElementById("gbtn").href = "/auth/google?next=" + encodeURIComponent(location.pathname);
     const why = q.get("signin_error"); if (why) { document.getElementById("gerr").textContent = REFUSALS[why] || REFUSALS.failed; history.replaceState(null, "", location.pathname); }
