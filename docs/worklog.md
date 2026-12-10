@@ -788,3 +788,5 @@
 1. He said take the call; the preview walk was clean, so merged v2 into main with a [deploy] commit (8ff7195); health ok on agent-market-phi.vercel.app.
 2. Walked production at 1440 and 390: the errand failed on both, the brain refused the 6 pm hold because the stock read said holds run only to 12:00 (a 6-hour window from an early-morning now).
 3. Root: a hold window measured from "now" is wrong for a store; a hold runs to closing. limits.holds_until "22:00" replaces max_hold_hours; _until keeps the asked time up to closing, moves past-closing to closing with a plain note; test added, 217 pass.
+4. First merge attempt silently did nothing (git merge takes no message from stdin); redone inline as 5dcf264, build ok.
+5. Walked production at 1440 and 390: 60/60 each, errand lands a hold to 18:00, counter shows it. Doors proved from outside: MCP tools list, public A2A card. Demo counter cleared.
