@@ -160,6 +160,12 @@ async def serve_proto():
     return FileResponse(STATIC_DIR / "proto" / "index.html")
 
 
+@app.get("/proto-v2")
+async def serve_proto_v2():
+    """The V2 demo, scene by scene: the sweep, the rejections, the build, the connectors, the errand, the MCP door. Behind sign-in."""
+    return FileResponse(STATIC_DIR / "proto-v2" / "index.html", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/proto/{name}")
 async def serve_proto_file(name: str):
     if name not in PROTO_FILES:
@@ -528,7 +534,7 @@ async def gate(request: Request, call_next):
         return await call_next(request)
     if path.startswith("/agents/") and hmac.compare_digest(request.headers.get("x-agent-key", ""), agent_key()):
         return await call_next(request)
-    pages = ("/", "/proto", "/v1", "/leads") if not path.startswith("/counter/") else (path,)
+    pages = ("/", "/proto", "/proto-v2", "/v1", "/leads") if not path.startswith("/counter/") else (path,)
     if session_name(request):
         res = await call_next(request)
         if path in pages:  # the same address shows sign-in or the page: never let a browser reuse the other one
@@ -1706,6 +1712,99 @@ async def v2_read_business(request: Request, who: str, brand: str, site: str, ne
     return {**out, "kept": False}
 
 
+V2_SCAN_ROWS = 10
+
+
+@app.post("/api/v2/scan")
+async def v2_scan(request: Request, body: dict):
+    """The sweep: Google's listings for what was asked, near the person, plus the named brand's own branches. Each one is then read the way
+    a shopper's agent reads it (its website as our agent, the facts on its page, its agent card), and streamed as it lands. One listing read a day each."""
+    who = session_name(request)
+    if not who:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    what, where = " ".join(str(body.get("what") or "").split())[:60], " ".join(str(body.get("where") or "").split())[:60]
+    brand = " ".join(str(body.get("brand") or "").split())[:80]
+    if not what or not where:
+        raise HTTPException(status_code=400, detail="Say what and where.")
+    near = tuple(float(x) for x in body["near"]) if isinstance(body.get("near"), list) and len(body["near"]) == 2 else None
+    api = os.getenv("GOOGLE_PLACES_API_KEY")
+    if not api:
+        raise HTTPException(status_code=503, detail="Our listing reader isn't switched on here.")
+    key = f"v2:scan:{what.lower()}:{where.lower()}:{brand.lower()}"
+    kept = store.get(key)
+    if not (kept and time.time() - kept.get("t", 0) < 86400):
+        kept = None
+        if not take_slot(f"findme:{person_key(who)}:{today()}", FINDME_DAILY):
+            raise HTTPException(status_code=429, detail=f"You've read {FINDME_DAILY} listings today. Reads open again tomorrow.")
+
+    def row(p: dict, is_brand: bool) -> dict:
+        r = findme._row(p)
+        site = findme.site_from(urlparse(r["website"]).hostname or "") if r.get("website") else ""
+        return {**r, "id": p.get("id") or "", "site": site or "", "brand": is_brand,
+                "km": round(findme.km(near, (r["lat"], r["lon"])), 1) if near and r.get("lat") is not None else None}
+
+    async def search(http: httpx.AsyncClient, q: str, n: int) -> list:
+        r = await http.post(findme.PLACES_URL, json={"textQuery": q, "pageSize": n, **({"locationBias": {"circle": {"center": {"latitude": near[0], "longitude": near[1]}, "radius": 15000.0}}} if near else {})},
+                            headers={"X-Goog-Api-Key": api, "X-Goog-FieldMask": findme.PLACES_MASK}, timeout=12)
+        r.raise_for_status()
+        return r.json().get("places") or []
+
+    async def read_one(http: httpx.AsyncClient, p: dict) -> dict:
+        t0 = time.time()
+        out = {"id": p["id"], "site": p["site"], "let_in": None, "facts": 0, "card": "none"}
+        if p["site"]:
+            try:
+                k = await findme.knock(http, f"https://{p['site']}/", findme.VISITORS[0]["ua"])
+                out["let_in"] = findme.verdict_of(k) == "let in"
+                out["facts"] = len((findme.facts_on_page(k["body"]) if out["let_in"] else {}).get("types") or [])
+                out["card"] = (await findme.read_agent(http, p["site"])).get("state", "missing")
+            except Exception:   # one slow or odd site never stops the sweep
+                out["card"] = "missing"
+        out["ms"] = int((time.time() - t0) * 1000)
+        return out
+
+    async def gen():
+        if kept:
+            for ev in kept["events"]:
+                yield sse_event(ev[0], ev[1])
+            return
+        events = []
+
+        def emit(kind: str, payload: dict) -> str:
+            events.append((kind, payload))
+            return sse_event(kind, payload)
+        try:
+            async with httpx.AsyncClient(timeout=8, follow_redirects=False) as http:
+                yield emit("stage", {"text": f"Engaging our Presence agent: sweeping Google's listings for {what} near {where}"})
+                places = await search(http, f"{what} in {where}", V2_SCAN_ROWS)
+                rows = [row(p, bool(brand) and brand.lower().split()[0] in (p.get("displayName") or {}).get("text", "").lower()) for p in places]
+                if brand:
+                    seen = {r["id"] for r in rows}
+                    for p in await search(http, f"{brand} in {where}", 5):
+                        if p.get("id") not in seen:
+                            rows.append(row(p, True))
+                rows = [r for r in rows if r.get("lat") is not None][:V2_SCAN_ROWS + 5]
+                yield emit("found", {"places": rows, "at": now_iso()})
+                yield emit("stage", {"text": f"Reading each one as a shopper's agent does: its website, the facts on its page, its agent card"})
+                sem = asyncio.Semaphore(4)
+
+                async def guarded(p):
+                    async with sem:
+                        return await read_one(http, p)
+                for fut in asyncio.as_completed([guarded(p) for p in rows]):
+                    yield emit("read", await fut)
+            yield emit("done", {"n": len(rows), "at": now_iso()})
+            store.put(key, {"t": time.time(), "events": events})
+        except (httpx.HTTPError, ValueError):
+            yield sse_event("error", {"text": "Google's listings didn't answer. Try again in a minute."})
+        except Exception as exc:
+            log.exception("v2 scan failed")
+            yield sse_event("error", {"text": journey_failure(exc)})
+
+    record(request, who, "v2scan", area=where)
+    return StreamingResponse(gen(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
 @app.post("/api/v2/check")
 async def v2_check(request: Request, body: dict):
     """Why this business cannot transact with agents today: the public read, the fifteen steps, the rung reached."""
@@ -1731,6 +1830,56 @@ async def v2_check(request: Request, body: dict):
 @app.post("/api/v2/build")
 async def v2_build(request: Request, body: dict):
     """Builds the business's Store Agent from its public read plus sample stock, and opens its doors. One worker call, under $0.06."""
+    last = None
+    async for kind, payload in v2_build_steps(request, body):
+        if kind == "error":
+            raise HTTPException(status_code=502, detail=payload["text"])
+        if kind == "built":
+            last = payload
+    return last
+
+
+@app.post("/api/v2/build/stream")
+async def v2_build_stream(request: Request, body: dict):
+    """The same build, each stage as it happens: the listing read, the site, the card looked for, the model writing, the graph, the card, the host, the live ping."""
+    if not session_name(request):
+        raise HTTPException(status_code=401, detail="Sign in first.")
+
+    async def gen():
+        try:
+            async for kind, payload in v2_build_steps(request, body):
+                yield sse_event(kind, payload)
+        except HTTPException as exc:
+            yield sse_event("error", {"text": str(exc.detail)})
+        except Exception as exc:
+            log.exception("v2 build failed")
+            yield sse_event("error", {"text": journey_failure(exc)})
+    return StreamingResponse(gen(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+def v2_graph(facts: dict, st: dict, read: dict) -> list:
+    """The knowledge graph as nodes: what was read and from where, what the demo loads as sample, what is still missing."""
+    L = read.get("listing") or {}
+    web = read.get("web") or {}
+    types = (web.get("facts") or {}).get("types") or []
+    node = lambda k, v, state, src: {"k": k, "v": v, "state": state, "src": src}
+    out = [node("Business", facts.get("name") or "", "read", "Google listing"),
+           node("Branch", st["branch"].get("name") or "", "read", "Google listing"),
+           node("Address", L.get("address") or facts.get("address") or "", "read" if (L.get("address") or facts.get("address")) else "missing", "Google listing"),
+           node("Rating", f"{L['rating']}★ from {int(L.get('reviews') or 0):,} reviews" if L.get("rating") else "", "read" if L.get("rating") else "missing", "Google listing"),
+           node("About", facts.get("about") or st.get("about") or "", "read" if facts.get("about") else "written", "listing and site" if facts.get("about") else "its reviews"),
+           node("Manner", st.get("personality") or "", "written", "its reviews"),
+           node("Hours", f"{facts['opens']} to {facts['closes']}" if facts.get("opens") and facts.get("closes") else "not published", "read" if facts.get("opens") else "missing", "site"),
+           node("Phone", facts.get("phone") or "not published", "read" if facts.get("phone") else "missing", "listing"),
+           node("Facts on its page", f"{len(types)} kinds: {', '.join(types[:3])}" if types else "none a machine can read", "read" if types else "missing", "home page"),
+           node("Catalogue", f"{len(st['items'])} items with prices", "sample", "loaded for this demo"),
+           node("Stock", f"per item at {st['branch'].get('name') or 'the branch'}", "sample", "loaded for this demo"),
+           node("Limits", f"{st['limits'].get('max_discount_pct', 0)}% max discount · {st['limits'].get('max_qty_per_hold', 0)} per hold · holds to {st['limits'].get('holds_until', '22:00')}", "sample", "loaded for this demo")]
+    return out
+
+
+async def v2_build_steps(request: Request, body: dict):
+    """The build, one stage at a time. Yields (kind, payload); the last is ("built", the public Store Agent)."""
     who = session_name(request)
     if not who:
         raise HTTPException(status_code=401, detail="Sign in first.")
@@ -1741,33 +1890,57 @@ async def v2_build(request: Request, body: dict):
         raise HTTPException(status_code=400, detail="Name the brand or its website.")
     near = tuple(float(x) for x in body["near"]) if isinstance(body.get("near"), list) and len(body["near"]) == 2 else None
     place = " ".join(str(body.get("place") or "").split())[:60]
+    yield "stage", {"step": "listing", "text": f"Reading {brand or site}'s Google listing"}
     read = await v2_read_business(request, who, brand or site, site, near, place)
-    kind = storeagent.kind_of(str(body.get("ask") or ""), (read.get("listing") or {}).get("type") or "")
+    L = read.get("listing") or {}
+    yield "listing", {"name": L.get("name"), "address": L.get("address"), "rating": L.get("rating"), "reviews": L.get("reviews"), "type": L.get("type"), "website": L.get("website"), "maps": L.get("maps"), "state": L.get("state"), "kept": read.get("kept", False)}
+    web = read.get("web") or {}
+    visits = [v for v in web.get("visits") or [] if v.get("kind") != "claimed search crawler"]
+    yield "web", {"host": web.get("host") or (site or ""), "let_in": sum(1 for v in visits if v.get("verdict") == "let in"), "visitors": len(visits), "facts": (web.get("facts") or {}).get("types") or [], "llms_txt": bool(web.get("llms_txt")), "site": site}
+    A = read.get("agent") or {}
+    yield "agent", {"state": A.get("state") or "missing", "card": A.get("card") or (f"https://{site}/.well-known/agent-card.json" if site else "")}
+    kind = storeagent.kind_of(str(body.get("ask") or ""), L.get("type") or "")
     facts = agentpack.prefill(read, site or slug)
     facts["site"] = site or slug
-    facts["name"] = storeagent.brand_display(brand, read.get("listing") or {}) or facts.get("name") or brand
+    facts["name"] = storeagent.brand_display(brand, L) or facts.get("name") or brand
     existing = store.get(v2_key(slug))
     if existing and not body.get("fresh"):
-        return v2_public(existing, request)
-    check_daily_cap()
-    if not take_slot(f"v2store:{person_key(who)}:{today()}", V2_DAILY_STORES):
-        raise HTTPException(status_code=429, detail=f"You've built {V2_DAILY_STORES} Store Agents today. More tomorrow.")
-    meter = SpendMeter()
-    budget = max(100, min(int(body.get("budget_inr") or 2000), 5_000_000)) if str(body.get("budget_inr") or "").isdigit() else 2000
-    sysm, inp = storeagent.demo_prompt(facts, kind, str(body.get("what") or ""), budget)
+        yield "stage", {"step": "model", "text": f"{facts['name']}'s Store Agent was built today; reading it back", "kept": True}
+        st = existing["store"]
+    else:
+        check_daily_cap()
+        if not take_slot(f"v2store:{person_key(who)}:{today()}", V2_DAILY_STORES):
+            raise HTTPException(status_code=429, detail=f"You've built {V2_DAILY_STORES} Store Agents today. More tomorrow.")
+        meter = SpendMeter()
+        budget = max(100, min(int(body.get("budget_inr") or 2000), 5_000_000)) if str(body.get("budget_inr") or "").isdigit() else 2000
+        sysm, inp = storeagent.demo_prompt(facts, kind, str(body.get("what") or ""), budget)
+        yield "stage", {"step": "model", "text": f"Writing {facts['name']}'s manner from {int(L.get('reviews') or 0):,} reviews and its listing, and a sample shelf for one branch"}
+        try:
+            drafted = await ask_json(sysm, inp, storeagent.DEMO_SCHEMA, model=WORKER_MODEL, meter=meter, max_tokens=1800, cap=DEMO_CAP_USD)
+        finally:
+            store.add_spend(today(), meter.dollars)
+        st = storeagent.clean_store(drafted, facts, L, kind, str(body.get("what") or ""), budget)
+        if not st["items"]:
+            raise HTTPException(status_code=502, detail="The sample stock came back empty. Try again.")
+        facts["about"] = facts.get("about") or st["about"]
+        existing = {"slug": slug, "site": site, "brand": facts["name"], "kind": kind, "facts": facts, "store": st, "token": storeagent.token(),
+                    "holds": [], "calls": [], "by": who, "at": now_iso(), "read_at": read.get("at"), "spent_usd": round(meter.dollars, 4)}
+        store.put(v2_key(slug), existing)
+        record(request, who, "v2build", area=slug)
+    yield "graph", {"nodes": v2_graph(facts, st, read)}
+    public = v2_public(existing, request)
+    yield "card", {"card": public["card"], "tools": [t["name"] for t in storeagent.TOOLS]}
+    yield "host", {"a2a": public["doors"]["a2a"], "card_url": public["doors"]["card"], "mcp": public["doors"]["mcp"], "web": public["doors"]["web"]}
+    t0 = time.time()
+    ok = False
     try:
-        drafted = await ask_json(sysm, inp, storeagent.DEMO_SCHEMA, model=WORKER_MODEL, meter=meter, max_tokens=1800, cap=DEMO_CAP_USD)
-    finally:
-        store.add_spend(today(), meter.dollars)
-    st = storeagent.clean_store(drafted, facts, read.get("listing") or {}, kind, str(body.get("what") or ""), budget)
-    if not st["items"]:
-        raise HTTPException(status_code=502, detail="The sample stock came back empty. Try again.")
-    facts["about"] = facts.get("about") or st["about"]
-    kept = {"slug": slug, "site": site, "brand": facts["name"], "kind": kind, "facts": facts, "store": st, "token": storeagent.token(),
-            "holds": [], "calls": [], "by": who, "at": now_iso(), "read_at": read.get("at"), "spent_usd": round(meter.dollars, 4)}
-    store.put(v2_key(slug), kept)
-    record(request, who, "v2build", area=slug)
-    return v2_public(kept, request)
+        async with httpx.AsyncClient(timeout=8) as http:
+            r = await http.get(public["doors"]["card"])
+            ok = r.status_code == 200 and (r.json().get("name") or "") != ""
+    except Exception:
+        ok = False
+    yield "live", {"ok": ok, "ms": int((time.time() - t0) * 1000), "url": public["doors"]["card"]}
+    yield "built", public
 
 
 def v2_public(kept: dict, request: Request) -> dict:
@@ -2002,19 +2175,26 @@ async def v2_talk(request: Request, body: dict):
     tool = [{"name": "ask_store_agent", "description": f"Sends one message to the Store Agent of {kept['brand']} over A2A and returns its reply.",
              "input_schema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"], "additionalProperties": False}}]
 
-    async def over_a2a(http: httpx.AsyncClient, text: str) -> tuple[str, str]:
-        """The real wire first: our own A2A endpoint over HTTP. If this host cannot reach itself, the same agent answers in-process, and says so."""
+    async def over_a2a(http: httpx.AsyncClient, text: str) -> dict:
+        """The real wire first: our own A2A endpoint over HTTP. If this host cannot reach itself, the same agent answers in-process, and says so.
+        Returns the reply with the raw message sent and received, and the tool steps the store took to answer."""
+        before = len(v2_store(kept["slug"]).get("calls") or [])
+        sent = {"jsonrpc": "2.0", "id": uuid.uuid4().hex[:8], "method": "message/send",
+                "params": {"message": {"role": "user", "kind": "message", "messageId": uuid.uuid4().hex[:8], "parts": [{"kind": "text", "text": text}]}}}
+        reply, door, got = "", "a2a-local", None
         try:
-            r = await http.post(endpoint, json={"jsonrpc": "2.0", "id": uuid.uuid4().hex[:8], "method": "message/send",
-                                                "params": {"message": {"role": "user", "kind": "message", "messageId": uuid.uuid4().hex[:8], "parts": [{"kind": "text", "text": text}]}}}, timeout=70)
+            r = await http.post(endpoint, json=sent, timeout=70)
             r.raise_for_status()
             got = r.json()
             if "result" in got:
-                return " ".join(p.get("text", "") for p in got["result"].get("parts", [])), "a2a"
+                reply, door = " ".join(p.get("text", "") for p in got["result"].get("parts", [])), "a2a"
         except (httpx.HTTPError, ValueError):
-            pass
-        reply, _ = await store_turn(v2_store(kept["slug"]), text, "a2a-local")
-        return reply, "a2a-local"
+            got = None
+        if door != "a2a":
+            reply, _ = await store_turn(v2_store(kept["slug"]), text, "a2a-local")
+        calls = (v2_store(kept["slug"]).get("calls") or [])[before:]
+        return {"text": reply, "door": door, "raw_sent": sent, "raw_got": got,
+                "tools": [{"tool": c.get("tool"), "args": c.get("args") or {}, "said": c.get("said") or ""} for c in calls]}
 
     async def gen():
         meter = SpendMeter()
@@ -2025,8 +2205,7 @@ async def v2_talk(request: Request, body: dict):
                 async with httpx.AsyncClient() as http:
                     for t in (f"Do you have {kept['store']['items'][0]['name']} at {kept['store']['branch']['name']}?", f"Hold one under {agent.get('owner_first') or 'Alex'} until 6 pm."):
                         yield sse_event("turn", {"who": "you", "text": t})
-                        reply, door = await over_a2a(http, t)
-                        yield sse_event("turn", {"who": "store", "text": reply, "door": door})
+                        yield sse_event("turn", {"who": "store", **(await over_a2a(http, t))})
                 yield sse_event("result", {"summary": "The hold landed on the counter.", "holds": v2_store(kept["slug"]).get("holds", [])[-3:], "spent_usd": 0})
                 return
             msgs = [{"role": "user", "content": "Start the errand now."}]
@@ -2048,9 +2227,9 @@ async def v2_talk(request: Request, body: dict):
                         said = agentpack._text((c.input or {}).get("text"), 400)
                         turns += 1
                         yield sse_event("turn", {"who": "you", "text": said})
-                        reply, door = await over_a2a(http, said)
-                        yield sse_event("turn", {"who": "store", "text": reply, "door": door})
-                        results.append({"type": "tool_result", "tool_use_id": c.id, "content": reply})
+                        got = await over_a2a(http, said)
+                        yield sse_event("turn", {"who": "store", **got})
+                        results.append({"type": "tool_result", "tool_use_id": c.id, "content": got["text"]})
                     msgs.append({"role": "user", "content": results})
             yield sse_event("result", {"summary": "The errand ran out of turns before it finished.", "holds": v2_store(kept["slug"]).get("holds", [])[-3:], "spent_usd": round(meter.dollars, 4), "turns": turns})
         except SpendCapReached as exc:

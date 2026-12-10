@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/si-design.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <style>
   /* Tarun's palette and type (the SingleInterface V2 site, 9 Dec), for this demo: night ground, paper ink, amber "speak" as the one accent;
      shine, sense and spark for information, build and alarm; Instrument Serif headlines, Inter body, JetBrains Mono. */
@@ -172,6 +174,54 @@
   .err{margin-top:14px;border-left:2px solid var(--red);padding:8px 12px;background:var(--red-tint);border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.5}
   .fold{margin-top:14px} .fold summary{cursor:pointer;list-style:none;font-size:13px;color:var(--accent)} .fold summary::-webkit-details-marker{display:none} .fold summary::after{content:" ›"} .fold[open] summary::after{content:" ⌄"}
   pre{font:12px/1.5 var(--mono);background:var(--field,rgba(255,255,255,.04));border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;max-height:280px;color:var(--ink-2);margin:10px 0 0}
+
+  /* the sweep: a map, a radar, pins born as each listing is read */
+  .scan{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;height:400px;background:var(--land);margin-top:4px}
+  #map{position:absolute;inset:0} .leaflet-container{background:var(--land);font-family:var(--sans)} .leaflet-tooltip{background:var(--surface);color:var(--ink);border:1px solid var(--line-2);font:500 12px var(--sans);box-shadow:none}
+  .leaflet-control-attribution{background:transparent!important;color:var(--ink-3)!important;font-size:9.5px;opacity:.6} .leaflet-control-attribution a{color:var(--ink-2)!important}
+  .radar{position:absolute;width:1400px;height:1400px;margin:-700px 0 0 -700px;border-radius:50%;pointer-events:none;z-index:450;opacity:0;transition:opacity .4s;
+         background:conic-gradient(from 0deg,transparent 0deg 315deg,rgba(255,181,71,.05) 325deg,rgba(255,181,71,.32) 359.4deg,rgba(255,236,200,.95) 360deg)} .radar.on{opacity:1}
+  .pin{width:12px;height:12px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px rgba(108,198,255,.2),0 0 14px rgba(108,198,255,.6);transition:all .4s var(--ease);transform:scale(0)}
+  .pin.in{transform:scale(1)} .pin.pop{animation:pop .6s var(--ease)} @keyframes pop{0%{transform:scale(2.6)}100%{transform:scale(1)}}
+  .pin.brand{background:var(--accent);box-shadow:0 0 0 3px rgba(255,181,71,.22),0 0 16px var(--accent-glow)} .pin.home{background:#fff;width:16px;height:16px;transform:scale(1);box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+  .pin.pick{width:18px;height:18px;background:var(--green);box-shadow:0 0 0 6px rgba(82,201,143,.25),0 0 26px rgba(82,201,143,.8)}
+  .counts{display:grid;grid-template-columns:repeat(4,1fr);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+  .counts b{display:block;font:200 30px var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums} .counts span{font-size:11.5px;color:var(--ink-3)}
+  .now{margin-top:12px;font-size:12.5px;color:var(--ink-2);display:flex;gap:8px;align-items:center;min-height:20px}
+  .births{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin-top:10px}
+  .birth{padding:12px 0;border-bottom:1px solid var(--line);animation:rise .45s var(--ease) both;cursor:pointer} .birth:hover .bn{color:var(--accent)}
+  .birth .n{display:flex;justify-content:space-between;gap:8px;align-items:baseline} .birth .bn{font-size:14px;transition:color .15s} .birth .n>span:last-child{font-size:12px;color:var(--ink-3);white-space:nowrap}
+  .birth .d{font-size:12.5px;color:var(--ink-3);margin-top:2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .birth .src{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font:500 9.5px var(--mono);letter-spacing:.06em;color:var(--ink-3)} .birth .src i{font-style:normal} .birth .src i.y{color:var(--green)} .birth .src i.n{color:var(--red)}
+  .birth.pick .bn{color:var(--green)} .tagb{display:inline-block;font:500 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-left:6px;vertical-align:1px}
+  /* steps that happen one after another, each with its evidence */
+  .dflow{margin-top:18px} .dstep{display:grid;grid-template-columns:28px 1fr;gap:12px;padding-bottom:16px;position:relative;animation:rise .5s var(--ease) both}
+  .dstep:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;border-left:1px solid var(--line-2)}
+  .dstep .no{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font:500 11px var(--mono);color:var(--ink-3);background:var(--bg)}
+  .dstep.done .no{border-color:var(--green);color:var(--green)} .dstep.now .no{border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px -4px var(--accent)} .dstep.shut .no{border-color:var(--red);color:var(--red)} .dstep.gap .no{border-color:var(--amber);color:var(--amber)}
+  .dstep .t{font-size:14px;color:var(--ink-2);line-height:1.5;padding-top:4px} .dstep .tt{display:block;font-size:15px;font-weight:500;color:var(--ink)} .dstep .ev{margin-top:6px;font-size:13.5px;color:var(--ink-2);line-height:1.55}
+  .dstep .ev .chips{margin-top:6px} .dstep .why{margin-top:8px;padding-left:12px;border-left:1px solid var(--line);font-size:12.5px;color:var(--ink-3);line-height:1.5;max-width:640px} .dstep .why .mono{color:var(--accent);margin-right:6px}
+  .dstep .mono.addr{font-size:12px;color:var(--ink);word-break:break-all}
+  .funnel .dstep{padding-bottom:10px} .funnel .dstep .tt{font-size:14px} .funnel .cnt{font:300 20px var(--sans);color:var(--ink);letter-spacing:-.02em;margin-left:8px;vertical-align:-1px} .funnel .cnt.bad{color:var(--red)} .funnel .cnt.ok{color:var(--green)}
+  .chip.sm{font-size:10.5px;padding:2px 8px}
+  /* the knowledge graph: nodes, each with its state and source */
+  .graph{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 14px;margin-top:8px}
+  .gnode{display:grid;grid-template-columns:8px minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line);animation:rise .45s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms)}
+  .gnode i{width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--ink-3)} .gnode.read i{background:var(--green);box-shadow:0 0 8px rgba(82,201,143,.6)} .gnode.written i{background:var(--blue);box-shadow:0 0 8px rgba(108,198,255,.6)} .gnode.sample i{background:var(--amber);box-shadow:0 0 8px var(--accent-glow)} .gnode.missing i{background:var(--red)}
+  .gnode .k{font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)} .gnode .v{font-size:13.5px;color:var(--ink);line-height:1.4;margin-top:2px} .gnode .s{font-size:11.5px;color:var(--ink-3);margin-top:2px}
+  .gkey{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:11.5px;color:var(--ink-3)} .gkey i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
+  /* data landing on a connector */
+  .cn .land{margin-top:6px;font-size:12.5px;color:var(--green);animation:rise .4s var(--ease) both} .cn .land::before{content:"↓ ";color:var(--green)}
+  /* the talk, turn by turn, with the message each way */
+  .htalk{margin-top:18px} .htalk .turn{display:grid;grid-template-columns:28px 1fr;gap:12px;position:relative;padding-bottom:14px;animation:rise .5s var(--ease) both}
+  .htalk .turn:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;border-left:1px solid var(--line-2)}
+  .htalk .no{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font:500 11px var(--mono);color:var(--ink-3);background:var(--bg)}
+  .htalk .bub{padding:11px 14px;border-radius:14px;background:var(--field,rgba(255,255,255,.04));border:1px solid var(--line);font-size:14.5px;line-height:1.5;color:var(--ink);margin-bottom:8px;max-width:680px}
+  .htalk .bub i{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:var(--ink-3);margin-bottom:4px}
+  :root[data-theme="night"] .htalk .bub.them{background:var(--accent);color:#120d05;border-color:transparent} :root[data-theme="night"] .htalk .bub.them i{color:rgba(18,13,5,.62)}
+  .htalk .tools{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px} .htalk .tools span{font-size:12px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:99px;padding:3px 10px;background:var(--bg)} .htalk .tools span b{font-weight:500;color:var(--ink)}
+  .htalk details{max-width:680px;margin:-2px 0 8px} .htalk summary{cursor:pointer;list-style:none;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding:2px 0} .htalk summary::-webkit-details-marker{display:none}
+  .htalk pre{margin:6px 0 0;max-height:240px}
   @media (max-width:900px){
     .app{height:auto;min-height:100vh} header.top{position:sticky;top:0;height:56px;padding:0 10px;gap:8px} .who{display:none}
     .steps{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
@@ -180,7 +230,9 @@
     .scene{min-height:60vh} .pane{position:relative;display:none;padding:20px 16px 40px;overflow:visible} .pane.on{display:block}
     .phases,.doors,.split,.two{grid-template-columns:1fr} .ladder{flex-wrap:wrap} .ladder div{flex:1 1 33%;border-bottom:1px solid var(--line)} .f{grid-template-columns:1fr}
     .cta .btn{flex:1;justify-content:center} .ticket{grid-template-columns:auto minmax(0,1fr)} .ticket .code{grid-column:1/-1;text-align:left} .ticket .code small{text-align:left}
-    .stats.c3{grid-template-columns:repeat(3,minmax(0,1fr))} .stats b{font-size:26px}
+    .stats.c3{grid-template-columns:1fr} .stats.c3>div{border-left:0;border-bottom:1px solid var(--line);padding:12px 0} .stats.c3>div:last-child{border-bottom:0} .stats b{font-size:28px}
+    .cn{grid-template-columns:22px minmax(0,1fr)} .cn .pill{grid-column:2;justify-self:start;margin-top:6px}
+    .scan{height:300px} .births{grid-template-columns:1fr} .counts{grid-template-columns:repeat(2,1fr);gap:8px 0} .graph{grid-template-columns:1fr}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -215,7 +267,17 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const inr = (n) => "INR " + Math.round(+n || 0).toLocaleString("en-IN");
-  const STEPS = ["The ask", "Brand or any", "Why it can't", "What it needs", "Build its agent", "What to add", "The errand", "The doors", "The counter"];
+  // one clock for every time on screen: "18:00" reads as "6 pm", "18:30" as "6:30 pm"
+  const tm = (hhmm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ""); if (!m) return hhmm || ""; const h = +m[1], mi = m[2]; return `${h % 12 || 12}${mi === "00" ? "" : ":" + mi} ${h < 12 ? "am" : "pm"}`; };
+  // one age for every read: "just now", "4 min ago", "6 h ago", "yesterday"
+  const ago = (iso) => { const t = Date.parse(iso || ""); if (!t) return ""; const m = Math.round((Date.now() - t) / 60000); if (m < 1) return "just now"; if (m < 60) return `${m} min ago`; const h = Math.round(m / 60); if (h < 24) return `${h} h ago`; const d = Math.round(h / 24); return d === 1 ? "yesterday" : `${d} days ago`; };
+  const numWord = (n) => ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n] || String(n);
+  // the skills in the business's words; the tool names stay inside the code
+  const SKILL = { search_catalog: "searching the catalogue", check_local_stock: "checking stock at a branch", negotiate_bundle_quote: "quoting a bundle within limits", reserve_in_store_pickup: "holding an item at the counter", "payment link": "sending a payment link", "follow up": "following up by name" };
+  const skill = (k) => SKILL[k] || k;
+  const DOOR = { a2a: "A2A", mcp: "MCP", web: "Storefront", whatsapp: "WhatsApp" };
+  const CALL = { search_catalog: "Searched the catalogue", check_local_stock: "Checked stock", negotiate_bundle_quote: "Quoted a bundle", reserve_in_store_pickup: "Held an item" };
+  const STEPS = ["The ask", "The sweep", "Why it can't", "What it needs", "Build its agent", "What to add", "The errand", "The doors", "The counter"];
   const KEY = "am.v2";
   let S = load();
   let ME = null;
@@ -235,12 +297,13 @@
   function agent() {
     const first = ((ME && ME.name) || "you").split(" ")[0];
     const o = S.agent || {};
-    return { name: o.name || `${first[0].toUpperCase() + first.slice(1)}'s agent`, owner: ME && ME.name || "you", owner_first: o.owner || first[0].toUpperCase() + first.slice(1),
+    const ownerFirst = (o.owner || first)[0].toUpperCase() + (o.owner || first).slice(1);   // the name the counter calls: the person's own, from sign-in unless they set it
+    return { name: o.name || `${ownerFirst}'s agent`, owner: ME && ME.name || "you", owner_first: ownerFirst,
              city: o.city || "Gurugram", budget_inr: o.budget_inr || 2000, pickup: o.pickup || "6 pm today", near: o.near || null, place: o.place || "" };
   }
   function meLine() {
     const a = agent();
-    return `<div class="me"><div class="av">${esc(a.name[0])}</div><div class="t"><b>${esc(a.name)}</b> shops for ${esc(a.owner_first)} in ${esc(a.city)} · budget ${inr(a.budget_inr)} · pickup by ${esc(a.pickup)}</div><button class="ch" data-change>Change</button></div>`;
+    return `<div class="me"><div class="av">${esc(a.name[0])}</div><div class="t"><b>${esc(a.name)}</b> · shops in ${esc(a.city)} · budget ${inr(a.budget_inr)} · pickup by ${esc(a.pickup)}</div><button class="ch" data-change>Change</button></div>`;
   }
   function openSheet() {
     const a = agent();
@@ -283,6 +346,15 @@
   function scene(html) { $("#scene").innerHTML = `<div class="pane on">${html}</div>`; }
   const words = (h) => h.trim().split(/\s+/).map((t, i) => `<span class="w"><span style="--i:${i}">${t}</span></span>`).join(" ");   // each word rises on its own, 70 ms apart; tags stay inside their word
   function hero(eyebrow, h, lede) { return `<div class="eyebrow">${esc(eyebrow)}</div><h1 class="h-hero">${words(h)}</h1>${lede ? `<p class="lede">${lede}</p>` : ""}`; }
+  const stageL = (t) => `<span class="dots"><i></i><i></i><i></i></span><span>${t}</span>`;
+  async function sse(url, body, on) {   // one reader for every stream on this page: each event lands as it is sent
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || `That didn't go through (${r.status}).`); }
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf("\n\n")) >= 0) { const chunk = buf.slice(0, i); buf = buf.slice(i + 2); const ev = /^event: (\w+)/m.exec(chunk), dm = /^data: (.*)$/m.exec(chunk); if (!ev || !dm) continue; let d; try { d = JSON.parse(dm[1]); } catch { continue; } await on(ev[1], d); } }
+  }
+  const dstep = (cls, n, title, body, why) => `<div class="dstep ${cls}" style="--i:${n - 1}"><div class="no">${cls === "done" ? "✓" : cls === "shut" ? "✗" : n}</div><div class="t"><b class="tt">${title}</b>${body ? `<div class="ev">${body}</div>` : ""}${why ? `<div class="why"><span class="mono">Why</span> ${why}</div>` : ""}</div></div>`;
   function thinking(text) { return `<div class="think"><span class="dots"><i></i><i></i><i></i></span><span>${esc(text)}</span> <span data-sec>0s</span></div>`; }
   let tick = null;
   function startTick() { clearInterval(tick); const t0 = Date.now(); tick = setInterval(() => { document.querySelectorAll("[data-sec]").forEach((x) => x.textContent = Math.round((Date.now() - t0) / 1000) + "s"); }, 500); }
@@ -315,35 +387,81 @@
     ta.focus();
   }
 
-  // ---------------------------------------------------------------- 2. brand or any
+  // ---------------------------------------------------------------- 2. the sweep: every listing near the person, each read as a shopper's agent reads it
+  let scanMap = null, scanPins = {}, scanLayer = null, radarOn = false;
+  const counts = (f, w, li, ag) => `<div><b>${f}</b><span>Found on Google</span></div><div><b>${w}</b><span>Have a website</span></div><div><b>${li}</b><span>Let an assistant in</span></div><div><b>${ag}</b><span>Have an agent</span></div>`;
+  const srcRow = (p, rd) => `<div class="src"><i class="y">✓ LISTING</i><i class="${p.site ? "y" : "n"}">${p.site ? "✓" : "✗"} WEBSITE</i>${rd ? `<i class="${rd.let_in ? "y" : rd.let_in === false ? "n" : ""}">${rd.let_in ? "✓" : rd.let_in === false ? "✗" : "–"} AGENTS IN</i><i class="${rd.facts ? "y" : "n"}">${rd.facts ? `✓ ${rd.facts}` : "✗"} FACTS</i><i class="${rd.card === "found" ? "y" : "n"}">${rd.card === "found" ? "✓" : "✗"} AGENT CARD</i>` : `<i>… READING</i>`}</div>`;
+  const birth = (p, rd, i) => `<div class="birth" data-id="${esc(p.id)}" style="--i:${i}"><div class="n"><span class="bn">${esc(p.name)}${p.brand ? `<span class="tagb">brand</span>` : ""}</span><span>${p.rating ? `${p.rating}★ · ${(p.reviews || 0).toLocaleString("en-IN")}` : "no rating"}${p.km != null ? ` · ${p.km} km` : ""}</span></div><div class="d">${esc(p.address)}</div>${srcRow(p, rd)}</div>`;
   function s2() {
-    const a = agent(), r = S.read || {};
-    side(hero("02 · Brand or any", `A brand in mind, or <em>any</em>?`,
-      `${esc(a.name)} reads the ask: <b>${esc(r.what)}</b>${r.brand ? `, from <b>${esc(r.brand)}</b>` : ""}, a <b>${esc(r.kind.toLowerCase())}</b> business, near ${esc(a.city)}. One question before it goes.`) + meLine());
-    scene(`<div class="say"><div class="av"></div><div class="bub">${r.brand ? `You said <b>${esc(r.brand)}</b>. Shall I go to them, or scan ${esc(a.city)} for the best-ranked ${esc(r.what)} and pick?` : `No brand named. Shall I scan ${esc(a.city)} for the best-ranked ${esc(r.what)}, or do you have one in mind?`}</div></div>
-      <div class="cta">${r.brand ? `<button class="btn primary" id="goBrand">Go to ${esc(r.brand)}</button>` : ""}<button class="btn ${r.brand ? "ghost" : "primary"}" id="goAny">Scan ${esc(a.city)} for ${esc(r.what)}</button></div>
+    const a = agent(), r = S.read || {}, brand = r.brand || "";
+    const kept = S.scan && S.scan.what === r.what && S.scan.brand === brand && S.scan.where === a.city ? S.scan : null;
+    side(hero("02 · The sweep", `${esc(a.name)} sweeps <em>${esc(a.city)}</em> for ${esc(r.what)}.`,
+      `Every listing Google ranks for <b>${esc(r.what)}</b> near ${esc(a.city)}${brand ? `, and <b>${esc(brand)}</b>'s own branches` : ""}. Each one is read the way a shopper's agent reads it: its website, the facts on its page, its agent card.`) + meLine()
+      + `<div class="counts" id="counts">${counts(0, 0, 0, 0)}</div><div class="now" id="stageLine">${stageL("Starting the sweep…")}</div>`);
+    scene(`<div class="scan"><div id="map"></div><div class="radar" id="radar"></div></div>
+      <div id="lead"></div>
       <details class="fold"><summary>Or name a brand or paste its website</summary><div class="composer" style="margin-top:10px"><textarea id="brandIn" style="min-height:52px" placeholder="haldiram.com, or Bikanervala"></textarea><button class="send" id="brandGo" aria-label="Use">➤</button></div></details>
-      <div id="cands"></div>`);
-    if ($("#goBrand")) $("#goBrand").onclick = () => { S.brand = { name: r.brand, site: r.site || "" }; go(3); };
+      <div class="births" id="births"></div>`);
     $("#brandGo").onclick = () => { const v = $("#brandIn").value.trim(); if (!v) return; const site = /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(v.replace(/^https?:\/\//, "").split("/")[0]) ? v.replace(/^https?:\/\//, "").split("/")[0].toLowerCase() : ""; S.brand = { name: site ? "" : v, site }; go(3); };
-    $("#goAny").onclick = async () => {
-      const box = $("#cands"); $("#goAny").disabled = true;
-      box.innerHTML = `<div class="say"><div class="av"></div><div class="bub">Scanning ${esc(a.city)} for the best-ranked ${esc(r.what)}…${thinking("Engaging our Presence agent: reading Google's listings")}</div></div>`; startTick();
-      try { const got = await api("/api/v2/candidates", { what: r.what, where: a.city }); stopTick();
-        if (!got.rows.length) { box.innerHTML = `<div class="err">Google lists nothing for “${esc(r.what)}” in ${esc(a.city)}. Try a wider word, or name a brand above.</div>`; $("#goAny").disabled = false; return; }
-        box.innerHTML = `<div class="say"><div class="av"></div><div class="bub">Google ranks these ${got.rows.length} for <b>${esc(r.what)}</b> in ${esc(a.city)}. Tap the one to go to; I'd take the first.</div></div>
-          <div class="rows cands">${got.rows.map((x, i) => `<div class="row" style="--i:${i}" data-pick="${i}"><div class="n">#${x.rank}</div><div><div class="t">${esc(x.name)}</div><div class="d">${esc(x.address)}${x.rating ? ` · ${x.rating}★ from ${(x.reviews || 0).toLocaleString("en-IN")} reviews` : ""}${x.site ? ` · ${esc(x.site)}` : " · no website on the listing"}</div></div><span class="pill ${x.site ? "ok" : "warn"}">${x.site ? "Has a site" : "No site"}</span></div>`).join("")}</div>`;
-        box.querySelectorAll("[data-pick]").forEach((el) => el.onclick = () => { const x = got.rows[+el.dataset.pick]; S.brand = { name: x.name, site: x.site || "", listing: x }; go(3); });
-      } catch (e) { stopTick(); box.innerHTML = `<div class="err">${esc(e.message)}</div>`; $("#goAny").disabled = false; }
+    const home = a.near || [28.4595, 77.0266];
+    scanMap = L.map("map", { zoomControl: false, attributionControl: true, maxZoom: 17 }).setView(home, 12);
+    const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+    L.tileLayer(esri + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors", maxNativeZoom: 16, maxZoom: 18 }).addTo(scanMap);
+    L.tileLayer(esri + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 16, maxZoom: 18, pane: "overlayPane" }).addTo(scanMap);
+    L.marker(home, { icon: L.divIcon({ className: "", html: `<div class="pin home"></div>`, iconSize: [16, 16] }) }).addTo(scanMap).bindTooltip(`${esc(a.owner_first)} · ${esc(a.city)}`);
+    scanLayer = L.layerGroup().addTo(scanMap); scanPins = {};
+    const SC = kept || { what: r.what, where: a.city, brand, places: [], reads: {}, done: false };
+    let f = 0, w = 0, li = 0, ag = 0;
+    const tally = () => { const ps = SC.places, rd = SC.reads; f = ps.length; w = ps.filter((p) => p.site).length; li = ps.filter((p) => rd[p.id] && rd[p.id].let_in).length; ag = ps.filter((p) => rd[p.id] && rd[p.id].card === "found").length; $("#counts").innerHTML = counts(f, w, li, ag); };
+    const place = (ps) => { ps.forEach((p) => { const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="pin ${p.brand ? "brand" : ""}" data-pin="${esc(p.id)}"></div>`, iconSize: [12, 12] }) }).addTo(scanLayer).bindTooltip(esc(p.name)); scanPins[p.id] = m; });
+      if (ps.length) scanMap.fitBounds(L.latLngBounds([home, ...ps.map((p) => [p.lat, p.lon])]).pad(0.12), { animate: !kept, duration: 1.2 }); };
+    const pinEl = (id) => document.querySelector(`[data-pin="${CSS.escape(id)}"]`);
+    const born = (p, rd, i) => { const el = pinEl(p.id); if (el) el.className = `pin in pop ${p.brand ? "brand" : ""}`; const b = $("#births"); const old = b.querySelector(`[data-id="${CSS.escape(p.id)}"]`); if (old) old.outerHTML = birth(p, rd, i); else b.insertAdjacentHTML("afterbegin", birth(p, rd, i)); tally(); };
+    const radar = (on) => { const el = $("#radar"); if (!el) return; radarOn = on; if (!on) { el.classList.remove("on"); return; } const c = scanMap.latLngToContainerPoint(home); el.style.left = c.x + "px"; el.style.top = c.y + "px"; el.classList.add("on"); const t0 = performance.now(); const spin = () => { if (!radarOn || !$("#radar")) return; el.style.transform = `rotate(${((performance.now() - t0) / 8000 * 360) % 360}deg)`; requestAnimationFrame(spin); }; requestAnimationFrame(spin); };
+    const finish = () => {
+      radar(false); S.scan = SC; keep();
+      const ps = SC.places, rd = SC.reads, mine = ps.filter((p) => p.brand).sort((x, y) => (x.km ?? 99) - (y.km ?? 99)), first = ps[0];
+      const bits = `${w} of ${f} have a website, ${li} let an assistant in, and <b>${ag} ${ag === 1 ? "has" : "have"} an agent</b> it could talk to.`;
+      $("#stageLine").innerHTML = `<span class="chip ok">done</span><span>${f} listings read</span>`;
+      const pickOf = (p) => ({ name: p.brand && brand ? brand : p.name, site: p.site || (p.brand ? r.site || "" : ""), listing: p });
+      if (brand) {
+        const near = mine[0];
+        $("#lead").innerHTML = `<div class="say"><div class="av"></div><div class="bub">Google ranks <b>${f}</b> for ${esc(r.what)} near ${esc(a.city)}. ${bits} ${mine.length ? `<b>${esc(brand)}</b> has ${mine.length} ${mine.length === 1 ? "branch" : "branches"} in the sweep; the nearest is ${esc(near.name)}, ${near.km != null ? `${near.km} km away` : "close by"}.` : `<b>${esc(brand)}</b> has no branch in the sweep; I can still go to it by name.`}</div></div>
+          <div class="cta"><button class="btn primary" id="goBrand">Go to ${esc(brand)}${near ? ` · ${esc(branchWord(near.name, brand))}` : ""}</button><button class="btn ghost" id="goAny">Pick another from the sweep</button></div>`;
+        if (near) { const el = pinEl(near.id); if (el) el.classList.add("pick"); const b = $("#births").querySelector(`[data-id="${CSS.escape(near.id)}"]`); if (b) b.classList.add("pick"); }
+        $("#goBrand").onclick = () => { S.brand = near ? pickOf(near) : { name: brand, site: r.site || "" }; go(3); };
+        $("#goAny").onclick = () => { $("#goAny").className = "btn done"; $("#goAny").textContent = "Tap one below"; $("#births").scrollIntoView({ behavior: "smooth", block: "start" }); };
+      } else {
+        $("#lead").innerHTML = `<div class="say"><div class="av"></div><div class="bub">Google ranks <b>${f}</b> for ${esc(r.what)} near ${esc(a.city)}. ${bits} I'd take Google's first, <b>${esc(first ? first.name : "")}</b>; tap another below to go there instead.</div></div>
+          <div class="cta"><button class="btn primary" id="goAny">Go to ${esc(first ? first.name : "the first")}</button></div>`;
+        if (first) { const el = pinEl(first.id); if (el) el.classList.add("pick"); }
+        $("#goAny").onclick = () => { if (first) { S.brand = pickOf(first); go(3); } };
+      }
+      $("#births").querySelectorAll(".birth").forEach((el) => el.onclick = () => { const p = ps.find((x) => x.id === el.dataset.id); if (p) { S.brand = pickOf(p); go(3); } });
     };
+    if (kept) { place(SC.places); SC.places.forEach((p, i) => born(p, SC.reads[p.id], i)); finish(); return; }
+    (async () => {
+      radar(true); let i = 0;
+      try {
+        await sse("/api/v2/scan", { what: r.what, where: a.city, brand, near: a.near }, (ev, d) => {
+          if (ev === "stage") $("#stageLine").innerHTML = stageL(esc(d.text));
+          else if (ev === "found") { SC.places = d.places; place(d.places); tally(); }
+          else if (ev === "read") { SC.reads[d.id] = d; const p = SC.places.find((x) => x.id === d.id); if (p) { $("#stageLine").innerHTML = stageL(`Read ${esc(p.name)}: ${p.site ? `${d.let_in ? "its site let our agent in" : d.let_in === false ? "its site turned our agent away" : "its site did not answer"}, ${d.card === "found" ? "an agent card" : "no agent card"}` : "no website on the listing"}`); born(p, d, i++); } }
+          else if (ev === "done") { SC.done = true; finish(); }
+          else if (ev === "error") { radar(false); $("#stageLine").innerHTML = `<span class="chip bad">stopped</span><span>${esc(d.text)}</span>`; $("#lead").innerHTML = `<div class="err">${esc(d.text)}</div><div class="cta"><button class="btn primary" id="goBrand">Go to ${esc(brand || "the brand")} anyway</button></div>`; if ($("#goBrand")) $("#goBrand").onclick = () => { S.brand = { name: brand, site: r.site || "" }; go(3); }; }
+        });
+        if (!SC.done) throw new Error("The sweep closed before it finished. Try again.");
+      } catch (e) { radar(false); if (!SC.done) { $("#stageLine").innerHTML = `<span class="chip bad">stopped</span><span>${esc(e.message)}</span>`; $("#lead").innerHTML = `<div class="err">${esc(e.message)}</div><div class="cta"><button class="btn ghost" id="again">Try again</button><button class="btn primary" id="goBrand">Go to ${esc(brand || "the brand")} anyway</button></div>`; $("#again").onclick = () => s2(); $("#goBrand").onclick = () => { S.brand = { name: brand, site: r.site || "" }; go(3); }; } }
+    })();
   }
+  const branchWord = (listing, brand) => { const t = listing.replace(new RegExp(`^${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}['’]?s?\\s*[-–·,|]?\\s*`, "i"), "").trim(); return t || listing; };
 
   // ---------------------------------------------------------------- 3. why it can't transact
   async function s3() {
     const a = agent(), b = S.brand || {}, r = S.read || {};
     const label = b.name || b.site;
     side(hero("03 · Why it can't transact", `${esc(a.name)} goes to <em>${esc(S.check ? S.check.brand : label)}</em>${S.check && S.check.branch ? `, ${esc(S.check.branch)}` : ""}.`,
-      `It reads the business the way every assistant does: its Google listing, its website's doors, its agent card. Then it says why it can or cannot buy.`) + meLine());
+      `${S.scan && S.scan.done ? `First it rejects, in order, every listing in the sweep that an agent cannot transact with. Then it reads <b>${esc(S.check ? S.check.brand : label)}</b> door by door: its Google listing, its website, its agent card.` : `It reads the business the way every assistant does: its Google listing, its website's doors, its agent card. Then it says why it can or cannot buy.`}`) + meLine());
     if (!S.check) {
       scene(`<div class="say"><div class="av"></div><div class="bub">Reading ${esc(label)} as an assistant would…${thinking("Engaging our Presence agent")}</div>
         <div class="steplog" id="log"><div>Finding the Google listing near ${esc(a.city)}</div></div></div>`); startTick();
@@ -357,12 +475,13 @@
     }
     const c = S.check, R = c.ready, L = c.listing || {};
     const can = R.can_transact;
-    const letIn = (c.visits || []).filter((v) => v.kind === "shopper agent"), inN = letIn.filter((v) => v.verdict === "let in").length;
+    const letIn = (c.visits || []).filter((v) => v.kind !== "claimed search crawler"), inN = letIn.filter((v) => v.verdict === "let in").length;
     scene(`<div class="say"><div class="av"></div><div class="bub">${can ? `<b>${esc(c.brand)} can transact.</b> Its agent answers, and I can hold or buy.` : `<b>${esc(c.brand)} can be found. I cannot buy from it.</b> ${L.state === "found" ? `Google lists it (${L.rating ? `${L.rating}★ from ${(L.reviews || 0).toLocaleString("en-IN")} reviews` : "no rating shown"})` : "I am not even sure which listing is theirs"}, but there is no agent to ask, no stock I can read and nothing I can hold. A person would have to phone.`}</div></div>
+      ${funnelHTML()}
       <div class="stats c3">
-        <div><b class="${R.in_place >= 10 ? "ok" : R.in_place >= 4 ? "warn" : "bad"}">${R.in_place} of ${R.total}</b><span>steps to agent-ready in place</span><small>${R.partly} partly · read ${esc((c.at || "").slice(11, 16))} UTC</small></div>
+        <div><b class="${R.in_place >= 10 ? "ok" : R.in_place >= 4 ? "warn" : "bad"}">${R.in_place} of ${R.total}</b><span>steps to agent-ready in place</span><small>${R.partly ? `${R.partly} partly · ` : ""}read ${esc(ago(c.at) || "today")}</small></div>
         <div><b class="${R.rung >= 3 ? "ok" : R.rung >= 0 ? "warn" : "bad"}">${esc(R.rung_name === "none" ? "none" : R.rung_name)}</b><span>the rung it reaches today</span><small>of Answer · Recommend · Book · Hold · Pay · Follow up</small></div>
-        <div><b class="${!letIn.length ? "warn" : inN === letIn.length ? "ok" : "bad"}">${letIn.length ? `${inN} of ${letIn.length}` : "—"}</b><span>shopper assistants let into the site</span><small>${letIn.length ? "our agent, ChatGPT, Claude and Perplexity, browsing for a person" : "no website to knock on"}</small></div>
+        <div><b class="${!letIn.length ? "warn" : inN === letIn.length ? "ok" : "bad"}">${letIn.length ? `${inN} of ${letIn.length}` : "—"}</b><span>shopper assistants let into the site</span><small>${letIn.length ? "our agent, ChatGPT, Claude, Perplexity and ChatGPT's index" : "no website to knock on"}</small></div>
       </div>
       <div class="rows">
         <div class="row" style="--i:0"><div class="n">01</div><div><div class="t">Its Google listing</div><div class="d">${esc(R.presence.said)}</div>${R.presence.fix ? `<div class="fx">${esc(R.presence.fix)}</div>` : ""}</div><span class="pill ${pill(R.presence.state)}">${word(R.presence.state)}</span></div>
@@ -374,11 +493,23 @@
     $("#n4").onclick = () => go(4);
   }
 
+  function funnelHTML() {   // the checks a shopper's agent runs, in order; every drop named with the check it failed
+    const SC = S.scan; if (!SC || !SC.done || !SC.places.length) return "";
+    const ps = SC.places, rd = (p) => SC.reads[p.id] || {};
+    const checks = [["Found on Google", () => true, ""], ["Has a website on its listing", (p) => !!p.site, "no website"], ["Lets a shopper's agent in", (p) => rd(p).let_in === true, "turned away"],
+      ["Publishes facts a machine can read", (p) => rd(p).facts > 0, "no facts"], ["Has an agent to talk to", (p) => rd(p).card === "found", "no agent card"], ["Stock an agent can read", () => false, "no stock to read"], ["A hold an agent can place", () => false, "nothing to hold"]];
+    let alive = ps.slice(); const rows = [];
+    checks.forEach(([name, test, word], i) => { const pass = alive.filter(test), drop = alive.filter((p) => !test(p)); const n = pass.length;
+      rows.push(dstep(n ? (drop.length ? "gap" : "done") : "shut", i + 1, `${name}<span class="cnt ${n ? (drop.length ? "" : "ok") : "bad"}">${n} of ${alive.length}</span>`,
+        drop.length ? `<div class="chips">${drop.slice(0, 5).map((p) => `<span class="chip bad sm">${esc(p.name)} · ${word}</span>`).join("")}${drop.length > 5 ? `<span class="chip plain sm">+${drop.length - 5} more</span>` : ""}</div>` : "", "")); alive = pass; });
+    return `<div class="dflow funnel"><div class="eyebrow" style="margin:18px 0 8px">${esc(agent().name)} rejects, in order</div>${rows.join("")}<p class="quiet" style="margin:0 0 6px">None of the ${ps.length} can transact today. It goes to the one you asked for and reads it door by door.</p></div>`;
+  }
+
   // ---------------------------------------------------------------- 4. what it needs
   function s4() {
     const c = S.check; if (!c) return go(3);
     const R = c.ready, goal = 3;
-    side(hero("04 · What it needs", `Fifteen steps to <em>agent-ready</em>. ${R.in_place} are in place.`,
+    side(hero("04 · What it needs", `Fifteen steps to <em>agent-ready</em>. ${numWord(R.in_place)} ${R.in_place === 1 ? "is" : "are"} in place.`,
       `Connect what the stores already run, build the brain, publish the agent. ${esc(c.brand)} stands on <b>${esc(R.rung_name === "none" ? "no rung" : R.rung_name)}</b> today; a hold at the counter needs <b>Hold</b>.`)
       + `<div class="note">Steps marked "not visible" are set inside the brand. From outside, nothing published shows them; an assistant has to assume they are absent.</div>`);
     const phases = ["Connect", "Build", "Publish"];
@@ -389,28 +520,44 @@
     $("#n5").onclick = () => go(5);
   }
 
-  // ---------------------------------------------------------------- 5. build its agent
+  // ---------------------------------------------------------------- 5. build its agent: each stage as it happens
+  function buildStep(id, cls, title, body, why) { const el = document.getElementById(`b-${id}`); const html = dstep(cls, [...document.querySelectorAll("#bsteps .dstep")].length + (el ? 0 : 1), title, body, why).replace('class="dstep', `id="b-${id}" class="dstep`); if (el) el.outerHTML = html; else $("#bsteps").insertAdjacentHTML("beforeend", html); }
+  const G = { read: "read from its public data", written: "written by the model from its reviews", sample: "sample data, loaded for this demo", missing: "not published" };
+  function buildLog(ev, d, c, a) {   // one event of the build becomes one step with its evidence
+    if (ev === "stage" && d.step === "listing") buildStep("listing", "now", `Reads ${esc(c.brand)}'s Google listing`, "", "");
+    else if (ev === "listing") buildStep("listing", d.state === "found" ? "done" : "gap", `Reads its Google listing${d.kept ? " <span class=\"chip plain sm\">from today's read</span>" : ""}`, d.name ? `<div class="chips"><span class="chip ok">${esc(d.name)}</span>${d.type ? `<span class="chip plain">${esc(d.type)}</span>` : ""}${d.rating ? `<span class="chip plain">${d.rating}★ · ${(d.reviews || 0).toLocaleString("en-IN")} reviews</span>` : ""}${d.website ? `<span class="chip info">${esc(d.website.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</span>` : `<span class="chip warn">no website on the listing</span>`}</div>${d.address ? `<div class="quiet" style="margin-top:4px">${esc(d.address)}</div>` : ""}` : "No listing we can be sure is theirs.", "");
+    else if (ev === "web") buildStep("web", d.site ? (d.let_in ? "done" : "shut") : "gap", d.site ? `Reads ${esc(d.site)} as an assistant` : "Looks for a website", d.site ? `<div class="chips"><span class="chip ${d.let_in === d.visitors ? "ok" : d.let_in ? "warn" : "bad"}">${d.let_in} of ${d.visitors} assistants let in</span><span class="chip ${d.facts.length ? "ok" : "warn"}">${d.facts.length ? `${d.facts.length} kinds of facts: ${esc(d.facts.slice(0, 3).join(", "))}` : "no facts a machine can read"}</span><span class="chip ${d.llms_txt ? "ok" : "plain"}">${d.llms_txt ? "llms.txt" : "no llms.txt"}</span>${d.host ? `<span class="chip plain">hosted on ${esc(d.host)}</span>` : ""}</div>` : "The listing names no website, so there is nothing to read.", "");
+    else if (ev === "agent") buildStep("agent", d.state === "found" ? "done" : "shut", `Looks for its agent card`, `<span class="mono addr">${esc((d.card || "").replace(/^https?:\/\//, ""))}</span> · <span class="chip ${d.state === "found" ? "ok" : "bad"} sm">${d.state === "found" ? "found" : "nothing there"}</span>`, "");
+    else if (ev === "stage" && d.step === "model") buildStep("model", "now", esc(d.text), d.kept ? "" : `<div class="think" style="margin:4px 0 0">${stageL("Engaging our Store Agent builder")} <span data-sec>0s</span></div>`, "");
+    else if (ev === "graph") { buildStep("model", "done", `Writes its manner and a sample shelf for one branch`, "", ""); buildStep("graph", "done", `Builds the knowledge graph: ${d.nodes.length} nodes`, `<div class="graph">${d.nodes.map((n, i) => `<div class="gnode ${n.state}" style="--i:${i}"><i></i><div><div class="k">${esc(n.k)}</div><div class="v">${esc(n.v || "—")}</div><div class="s">${esc(n.src)}</div></div></div>`).join("")}</div><div class="gkey"><span><i style="background:var(--green)"></i>${G.read}</span><span><i style="background:var(--blue)"></i>${G.written}</span><span><i style="background:var(--amber)"></i>${G.sample}</span><span><i style="background:var(--red)"></i>${G.missing}</span></div>`, ""); }
+    else if (ev === "card") buildStep("card", "done", `Writes its agent card and ${d.tools.length} tools`, `<div class="chips">${d.tools.map((t) => `<span class="chip info">${esc(skill(t))}</span>`).join("")}</div>`, "");
+    else if (ev === "host") buildStep("host", "done", `Hosts it, on our servers`, `<div class="quiet">A2A, for any agent</div><span class="mono addr">${esc(d.a2a.replace(/^https?:\/\//, ""))}</span><div class="quiet" style="margin-top:6px">Its card, at the standard address</div><span class="mono addr">${esc(d.card_url.replace(/^https?:\/\//, ""))}</span>`, "");
+    else if (ev === "live") buildStep("live", d.ok ? "done" : "shut", d.ok ? `Pings it over the open internet: answers in ${d.ms} ms` : `Pings it over the open internet: no answer yet`, "", "");
+  }
   async function s5() {
     const c = S.check, a = agent(), b = S.brand || {}; if (!c) return go(3);
     side(hero("05 · Build its agent", `${esc(a.name)} builds <em>${esc(c.brand)}</em>'s Store Agent.`,
-      `From public data alone: the listing, the site, its reviews. Then it says, plainly, what that agent can and cannot do.`));
-    if (!S.built) {
-      scene(`<div class="say"><div class="av"></div><div class="bub">Building ${esc(c.brand)}'s agent at run time…${thinking("Engaging our Store Agent builder")}</div>
-        <div class="steplog" id="log"><div>Reading the listing and home page into facts</div></div></div>`); startTick();
-      const log = (t) => { const el = $("#log"); if (!el) return; el.lastElementChild.classList.add("done"); el.insertAdjacentHTML("beforeend", `<div>${esc(t)}</div>`); };
-      setTimeout(() => log("Writing its manner from its own words and reviews"), 2200);
-      setTimeout(() => log("Drafting sample stock for one branch, labelled as sample"), 4800);
-      setTimeout(() => log("Writing the A2A card and the four tools"), 8000);
-      try { S.built = await api("/api/v2/build", { brand: b.name, site: b.site, ask: S.ask, what: (S.read || {}).what, near: a.near, place: a.place, budget_inr: a.budget_inr }); keep(); }
-      catch (e) { stopTick(); scene(`<div class="err">${esc(e.message)}</div><div class="cta"><button class="btn ghost" id="again">Try again</button></div>`); $("#again").onclick = () => s5(); return; }
-      stopTick();
-    }
-    const B = S.built, before = B.before;
-    scene(`<div class="say"><div class="av"></div><div class="bub"><b>${esc(B.card.name)}</b> exists. Manner: ${esc((B.store.personality || "plain and exact").replace(/\.$/, ""))}. From public data it can do ${before.can.length} things and cannot do ${before.cannot.length}.</div></div>
-      <div class="two"><div class="can"><h4>Can, from public data</h4><ul>${before.can.map((x, i) => `<li style="--i:${i}">${esc(x)}</li>`).join("") || `<li>Nothing yet</li>`}</ul></div><div class="cant"><h4>Cannot, yet</h4><ul>${before.cannot.map((x, i) => `<li style="--i:${i}">${esc(x)}</li>`).join("")}</ul></div></div>
-      <details class="fold"><summary>Its agent card (A2A 1.0), as any agent reads it</summary><pre>${esc(JSON.stringify(B.card, null, 2))}</pre></details>
-      <div class="cta"><button class="btn primary" id="n6">Add what it needs</button></div>`);
-    $("#n6").onclick = () => go(6);
+      `Watch it being built: the listing and site read into facts, its manner written from its reviews, the knowledge graph, the card, the address it answers at. Then what it can and cannot do from public data alone.`));
+    scene(`<div class="say"><div class="av"></div><div class="bub" id="blead">Building ${esc(c.brand)}'s Store Agent at run time…</div></div><div class="dflow" id="bsteps"></div><div id="bresult"></div>`);
+    const result = () => {
+      const B = S.built, before = B.before;
+      $("#blead").innerHTML = `<b>${esc(B.card.name)}</b> exists. Manner: ${esc((B.store.personality || "plain and exact").replace(/\.$/, ""))}. From public data it can do ${before.can.length} things and cannot do ${before.cannot.length}.`;
+      $("#bresult").innerHTML = `<div class="two"><div class="can"><h4>Can, from public data</h4><ul>${before.can.map((x, i) => `<li style="--i:${i}">${esc(x)}</li>`).join("") || `<li>Nothing yet</li>`}</ul></div><div class="cant"><h4>Cannot, yet</h4><ul>${before.cannot.map((x, i) => `<li style="--i:${i}">${esc(x)}</li>`).join("")}</ul></div></div>
+        <details class="fold"><summary>Its agent card (A2A 1.0), as any agent reads it</summary><pre>${esc(JSON.stringify(B.card, null, 2))}</pre></details>
+        <div class="cta"><button class="btn primary" id="n6">Add what it needs</button></div>`;
+      $("#n6").onclick = () => go(6);
+    };
+    if (S.built) { (S.buildLog || []).forEach(([ev, d]) => buildLog(ev, d, c, a)); result(); return; }
+    startTick(); const log = [];
+    try {
+      await sse("/api/v2/build/stream", { brand: b.name, site: b.site, ask: S.ask, what: (S.read || {}).what, near: a.near, place: a.place, budget_inr: a.budget_inr }, async (ev, d) => {
+        if (ev === "built") { S.built = d; S.buildLog = log; keep(); return; }
+        if (ev === "error") throw new Error(d.text);
+        log.push([ev, d]); buildLog(ev, d, c, a);
+      });
+      stopTick(); if (!S.built) throw new Error("The build closed before it finished. Try again.");
+      result();
+    } catch (e) { stopTick(); $("#bresult").innerHTML = `<div class="err">${esc(e.message)}</div><div class="cta"><button class="btn ghost" id="again">Try again</button></div>`; $("#again").onclick = () => s5(); }
   }
 
   // ---------------------------------------------------------------- 6. what to add: knowledge and connectors
@@ -420,37 +567,37 @@
       `${esc(B.brand)} adds ${B.gaps.length} items to the knowledge base and connects ${B.connectors.length} systems. Each connector brings one kind of data and unlocks one skill, and the rung it reaches.`)
       + `<div class="note">For this demo the stock, prices and limits are sample data, loaded for one branch and labelled so on every screen.</div>`);
     scene(`<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)"><div><h4 class="mono" style="color:var(--amber)">Knowledge base: add</h4><ul style="list-style:none;margin:0;padding:0">${B.gaps.map((g, i) => `<li style="--i:${i};padding:8px 0;border-bottom:1px solid var(--line);font-size:14px">${esc(g)}</li>`).join("")}</ul></div>
-      <div><h4 class="mono" style="color:var(--accent)">Connectors</h4><div class="board" id="board">${B.connectors.map((k, i) => `<div class="cn" style="--i:${i}"><div class="k">${i + 1}</div><div><div class="t">${esc(k.name)}</div><div class="d">brings ${esc(k.brings)} · unlocks <code>${esc(k.skill)}</code></div></div><span class="pill info">${esc(k.rung)}</span></div>`).join("")}</div></div></div>
+      <div><h4 class="mono" style="color:var(--accent)">Connectors</h4><div class="board" id="board">${B.connectors.map((k, i) => `<div class="cn" style="--i:${i}"><div class="k">${i + 1}</div><div><div class="t">${esc(k.name)}</div><div class="d">brings ${esc(k.brings)} · unlocks ${esc(skill(k.skill))}</div></div><span class="pill info">${esc(k.rung)}</span></div>`).join("")}</div></div></div>
       <div class="cta"><button class="btn primary" id="connect">Connect ${B.connectors.length} systems with sample data</button></div>`);
     $("#connect").onclick = () => { const btn = $("#connect"); btn.disabled = true; btn.textContent = "Connecting…";
-      const rows = [...document.querySelectorAll("#board .cn")]; rows.forEach((el, i) => setTimeout(() => { el.classList.add("on"); el.querySelector(".pill").className = "pill ok"; }, 350 + i * 420));
-      setTimeout(() => { btn.className = "btn done"; btn.textContent = `✓ ${B.connectors.length} connected`; $("#scene .pane").insertAdjacentHTML("beforeend", `<div class="say"><div class="av"></div><div class="bub">Now it can do ${B.can.can.length} things: ${esc(B.can.can.slice(-4).map((x, i) => i ? x[0].toLowerCase() + x.slice(1) : x).join(", "))}. Let me run your errand again.</div></div><div class="cta"><button class="btn primary" id="n7">Run the errand: ${esc((S.read || {}).what)}</button></div>`); $("#n7").onclick = () => go(7); $("#n7").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 500 + rows.length * 420); };
+      const st = B.store, LAND = { search_catalog: `${st.items.length} items with prices, from the sample catalogue`, check_local_stock: `stock per item at ${st.branch.name}, by the hour`, negotiate_bundle_quote: `${st.limits.max_discount_pct}% max discount · ${st.limits.max_qty_per_hold} per hold`, reserve_in_store_pickup: `hold queue open on the counter screen · pickup codes`, "payment link": `a payment link within limits (sample)`, "follow up": `first name only, for the counter` };
+      const rows = [...document.querySelectorAll("#board .cn")]; rows.forEach((el, i) => setTimeout(() => { el.classList.add("on"); el.querySelector(".pill").className = "pill ok"; const k = B.connectors[i]; if (k && LAND[k.skill]) el.children[1].insertAdjacentHTML("beforeend", `<div class="land">${esc(LAND[k.skill])}</div>`); }, 350 + i * 420));
+      setTimeout(() => { btn.className = "btn done"; btn.textContent = `✓ ${B.connectors.length} connected`; $("#scene .pane").insertAdjacentHTML("beforeend", `<div class="say"><div class="av"></div><div class="bub">Now it can do ${B.can.can.length} things: ${esc(B.can.can.map((x, i) => i ? x[0].toLowerCase() + x.slice(1) : x).join(", "))}. Let me run your errand again.</div></div><div class="cta"><button class="btn primary" id="n7">Run the errand: ${esc((S.read || {}).what)}</button></div>`); $("#n7").onclick = () => go(7); $("#n7").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 500 + rows.length * 420); };
   }
 
-  // ---------------------------------------------------------------- 7. the errand, over A2A, until the hold lands
+  // ---------------------------------------------------------------- 7. the errand, over A2A, turn by turn, until the hold lands
   function s7() {
     const B = S.built, a = agent(); if (!B) return go(5);
     side(hero("07 · The errand", `${esc(a.name)} asks. <em>${esc(B.brand)}</em>'s agent answers.`,
-      `Two agents, in words, over the open A2A protocol: stock, price together, the hold. Your agent stays inside ${inr(a.budget_inr)}; the store's stays inside its ${B.store.limits.max_discount_pct}% limit.`) + meLine());
+      `Two agents, in words, over the open A2A protocol: stock, price together, the hold. Every message each way is shown, and each step the store's agent took to answer. Your agent stays inside ${inr(a.budget_inr)}; the store's stays inside its ${B.store.limits.max_discount_pct}% limit.`) + meLine());
     const T = S.talk || { turns: [], result: null };
+    const say = (who, body) => `<div class="bub ${who}"><i>${who === "you" ? esc(a.name) : esc(B.brand) + "'s Store Agent"}</i>${body}</div>`;
+    const raw = (label, obj) => obj ? `<details><summary>${label}</summary><pre>${esc(JSON.stringify(obj, null, 2))}</pre></details>` : "";
     const draw = () => {
-      scene(`<div class="talk" id="talk">${T.turns.map((t) => `<div class="msg ${t.who}"><div class="tagm">${t.who === "you" ? esc(a.name.split("'")[0]) : esc(B.brand.split(" ")[0])}</div><div class="b">${esc(t.text)}${t.door ? `<span class="door">over ${t.door === "a2a" ? "A2A · " + esc(B.doors.a2a.replace(/^https?:\/\//, "")) : "A2A, in process"}</span>` : ""}</div></div>`).join("")}
-        ${T.running ? `<div class="msg you"><div class="tagm"></div><div>${thinking("Talking")}</div></div>` : ""}</div>
-        ${T.result ? (T.result.holds && T.result.holds.length ? `<div class="ticket"><div class="no">#${T.result.holds.at(-1).ticket}<small>In-store pickup hold</small></div><div class="w"><b>${T.result.holds.at(-1).qty} × ${esc(T.result.holds.at(-1).unit)} of ${esc(T.result.holds.at(-1).item)}</b> at the ${esc(T.result.holds.at(-1).branch)} counter for <b>${esc(T.result.holds.at(-1).name)}</b> until ${esc(T.result.holds.at(-1).until)} today · ${inr(T.result.holds.at(-1).price_inr)}<br><span class="quiet">${esc(T.result.summary)}</span></div><div class="code">${esc(T.result.holds.at(-1).code)}<small>pickup code</small></div></div>` : `<div class="note">${esc(T.result.summary)}</div>`) : ""}
+      const groups = []; T.turns.forEach((t) => { if (t.who === "you" || !groups.length) groups.push([t]); else groups[groups.length - 1].push(t); });
+      const intro = T.turns.length || T.running ? `<div class="turn" style="--i:0"><div class="no">0</div><div>${say("you", `<span class="quiet">Reads its card at</span> ${esc(B.doors.card.replace(/^https?:\/\//, ""))}`)}${say("them", `<b>${esc(B.card.name)}</b>. ${(B.card.skills || []).length || 4} skills: ${esc(Object.keys(SKILL).slice(0, 4).map(skill).join(", "))}. Talks at ${esc(B.doors.a2a.replace(/^https?:\/\//, ""))}. No login.`)}</div></div>` : "";
+      const rows = groups.map((g, i) => `<div class="turn" style="--i:${i + 1}"><div class="no">${i + 1}</div><div>${g.map((t) => t.who === "you" ? `${say("you", `<span class="quiet">Asks:</span> ${esc(t.text)}`)}` : `${say("them", esc(t.text))}${t.tools && t.tools.length ? `<div class="tools">${t.tools.map((x) => `<span><b>${esc(CALL[x.tool] || x.tool)}</b> · ${esc(Object.values(x.args || {}).filter((v) => v !== "" && v != null).join(" · "))}${x.said ? ` → ${esc(x.said.slice(0, 90))}` : ""}</span>`).join("")}</div>` : ""}${raw("Show the message your agent sent", t.raw_sent)}${raw(`Show its reply${t.door === "a2a" ? " · over A2A, " + esc(B.doors.a2a.replace(/^https?:\/\//, "")) : " · A2A, in process"}`, t.raw_got)}`).join("")}</div></div>`);
+      scene(`<div class="htalk" id="talk">${intro}${rows.join("")}${T.running ? `<div class="turn"><div class="no">${groups.length + 1}</div><div>${thinking("Talking")}</div></div>` : ""}</div>
+        ${T.result ? (T.result.holds && T.result.holds.length ? `<div class="ticket"><div class="no">#${T.result.holds.at(-1).ticket}<small>In-store pickup hold</small></div><div class="w"><b>${T.result.holds.at(-1).qty} × ${esc(T.result.holds.at(-1).unit)} of ${esc(T.result.holds.at(-1).item)}</b> at the ${esc(T.result.holds.at(-1).branch)} counter for <b>${esc(T.result.holds.at(-1).name)}</b> until ${esc(tm(T.result.holds.at(-1).until))} today · ${inr(T.result.holds.at(-1).price_inr)}</div><div class="code">${esc(T.result.holds.at(-1).code)}<small>pickup code</small></div></div>` : `<div class="note">${esc(T.result.summary)}</div>`) : ""}
         ${T.error ? `<div class="err">${esc(T.error)}</div>` : ""}
         <div class="cta">${!T.turns.length && !T.running ? `<button class="btn primary" id="run">Send ${esc(a.name)}: ${esc((S.read || {}).what)}</button>` : ""}${T.result ? `<button class="btn primary" id="n8">Open the doors to any assistant</button><button class="btn ghost sm" id="rerun">Run it again</button>` : ""}</div>`);
       if ($("#run")) $("#run").onclick = run; if ($("#rerun")) $("#rerun").onclick = () => { S.talk = null; s7(); }; if ($("#n8")) $("#n8").onclick = () => go(8);
-      const tk = $("#talk"); if (tk) tk.lastElementChild && tk.lastElementChild.scrollIntoView({ block: "nearest" });
+      const tk = $("#talk"); if (tk && T.running && tk.lastElementChild) tk.lastElementChild.scrollIntoView({ block: "nearest" });
     };
     const run = async () => {
       T.turns = []; T.result = null; T.error = null; T.running = true; S.talk = T; keep(); draw(); startTick();
       try {
-        const r = await fetch("/api/v2/talk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: B.slug, ask: S.ask, agent: a }) });
-        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || `That didn't go through (${r.status}).`); }
-        const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
-        for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true });
-          let i; while ((i = buf.indexOf("\n\n")) >= 0) { const chunk = buf.slice(0, i); buf = buf.slice(i + 2); const ev = /^event: (\w+)/m.exec(chunk), dm = /^data: (.*)$/m.exec(chunk); if (!ev || !dm) continue; const d = JSON.parse(dm[1]);
-            if (ev[1] === "turn") T.turns.push(d); if (ev[1] === "result") T.result = d; if (ev[1] === "error") T.error = d.text; S.talk = T; keep(); draw(); } }
+        await sse("/api/v2/talk", { slug: B.slug, ask: S.ask, agent: a }, (ev, d) => { if (ev === "turn") T.turns.push(d); if (ev === "result") T.result = d; if (ev === "error") T.error = d.text; S.talk = T; keep(); draw(); });
       } catch (e) { T.error = e.message; }
       T.running = false; stopTick(); S.talk = T; keep(); draw();
     };
@@ -489,8 +636,10 @@
       <details class="fold"><summary>Shelf now</summary><div id="stock"></div></details>`);
     $("#resetStore").onclick = async () => { await api(`/api/v2/reset/${B.slug}`, {}); tickLive(); };
     const tickLive = async () => { if ((S.step || 1) !== 9) return clearInterval(poll); try { const L = await api(`/api/v2/live/${B.slug}`);
-      $("#calls").innerHTML = L.calls.length ? [...L.calls].reverse().map((c) => `<div class="call"><span class="at">${esc(c.at)}</span><div><code>${esc(c.tool)}</code> <span class="quiet">${esc(Object.entries(c.args || {}).map(([k, v]) => `${k}: ${v}`).join(" · "))}</span><div class="s">${esc(c.said)}</div></div><span class="pill ${c.door === "mcp" ? "info" : c.door === "web" ? "warn" : "ok"}">${esc(c.door)}</span></div>`).join("") : `<div class="empty">Waiting for the first call…</div>`;
-      $("#holds").innerHTML = L.holds.length ? [...L.holds].reverse().map((h) => `<div class="hold"><div class="no">#${h.ticket}</div><div class="w"><b>${h.qty} × ${esc(h.unit)} of ${esc(h.item)}</b> for ${esc(h.name)}<br><small>until ${esc(h.until)} · ${inr(h.price_inr)} · placed ${esc(h.at)}</small></div><div class="cd">${esc(h.code)}</div></div>`).join("") : `<div class="empty">No holds yet. When one lands here it also pops on the counter screen.</div>`;
+      const callRow = (c) => `<div class="call"><span class="at">${esc(tm(c.at))}</span><div><b>${esc(CALL[c.tool] || c.tool)}</b> <span class="quiet">${esc(Object.values(c.args || {}).filter((v) => v !== "" && v != null).join(" · "))}</span><div class="s">${esc(c.said)}</div></div><span class="pill ${c.door === "mcp" ? "info" : c.door === "web" ? "warn" : "ok"}">${esc(DOOR[c.door] || c.door)}</span></div>`;
+      const calls = [...L.calls].reverse(), FEW = 5;
+      $("#calls").innerHTML = calls.length ? calls.slice(0, FEW).map(callRow).join("") + (calls.length > FEW ? `<details class="fold"><summary>See all ${calls.length}</summary>${calls.slice(FEW).map(callRow).join("")}</details>` : "") : `<div class="empty">Waiting for the first call…</div>`;
+      $("#holds").innerHTML = L.holds.length ? [...L.holds].reverse().map((h) => `<div class="hold"><div class="no">#${h.ticket}</div><div class="w"><b>${h.qty} × ${esc(h.unit)} of ${esc(h.item)}</b> for ${esc(h.name)}<br><small>until ${esc(tm(h.until))} · ${inr(h.price_inr)} · placed ${esc(tm(h.at))}</small></div><div class="cd">${esc(h.code)}</div></div>`).join("") : `<div class="empty">No holds yet. When one lands here it also pops on the counter screen.</div>`;
       $("#stock").innerHTML = `<div class="rows">${L.stock.map((s, i) => `<div class="row" style="--i:0;padding:8px 0"><div class="n"></div><div><div class="t" style="font-size:13.5px">${esc(s.name)} <span class="quiet">· ${esc(s.unit)} · ${inr(s.price_inr)}</span></div></div><span class="pill ${s.stock ? "ok" : "bad"}">${s.stock} on shelf</span></div>`).join("")}</div>`; } catch {} };
     clearInterval(poll); tickLive(); poll = setInterval(tickLive, 2500);
   }
